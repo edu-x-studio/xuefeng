@@ -178,6 +178,22 @@ class Major(Base):
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now, onupdate=_now)
 
 
+class EmploymentPath(Base):
+    """专业→职业族→岗位映射（S2 派生数据，按 major 关联 majors 表，不复制主数据）。"""
+
+    __tablename__ = "employment_paths"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    major: Mapped[str] = mapped_column(String(64), index=True)
+    family: Mapped[str] = mapped_column(String(64), index=True)
+    jobs: Mapped[str] = mapped_column(Text, default="[]")               # JSON 数组
+    evidence: Mapped[str] = mapped_column(String(255), default="")
+    source_year: Mapped[int] = mapped_column(Integer, default=0)
+    data_source: Mapped[str] = mapped_column(String(16), default="estimated")
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now, onupdate=_now)
+    __table_args__ = (UniqueConstraint("major", "family", name="uq_employment_path"),)
+
+
 class Resource(Base):
     """开源资源中心条目。"""
 

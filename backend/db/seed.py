@@ -17,12 +17,12 @@ from datetime import datetime, timezone
 from sqlalchemy import select
 
 from .database import session_scope
-from .models import (AdminUser, AdmissionBaseline, EliteUniversity, Major,
-                     Resource, Setting, University)
+from .models import (AdminUser, AdmissionBaseline, EliteUniversity, EmploymentPath,
+                     Major, Resource, Setting, University)
 
 DATA_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "data"))
 SHARED_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "shared"))
-TARGETS = ("universities", "admission", "content", "admin")
+TARGETS = ("universities", "admission", "content", "employment", "admin")
 
 DEFAULT_ADMIN_USER = os.environ.get("XUEFENG_ADMIN_USER", "admin")
 DEFAULT_ADMIN_PASSWORD = os.environ.get("XUEFENG_ADMIN_PASSWORD", "xuefeng@2026")
@@ -393,6 +393,57 @@ def sync_content(session) -> dict:
     return stat
 
 
+def sync_employment(session) -> dict:
+    """专业→职业族→岗位映射 → employment_paths 表（S2 派生数据）。
+
+    按 (major, family) 唯一键 upsert；evidence 缺失或空的行跳过（不编造无来源数据）。
+    """
+    path = os.path.join(DATA_DIR, "employment_paths.json")
+    if not os.path.exists(path):
+        return _empty_stat()
+    data = _read_json(path)
+    stat = _empty_stat()
+    paths = data.get("paths", [])
+
+    existing = {(e.major, e.family): e for e in session.scalars(select(EmploymentPath)).all()}
+    seen: set[tuple[str, str]] = set()
+    for it in paths:
+        major = (it.get("major") or "").strip()
+        family = (it.get("family") or "").strip()
+        evidence = (it.get("evidence") or "").strip()
+        if not major or not family or not evidence:
+            stat["skipped"] += 1
+            continue
+        key = (major, family)
+        if key in seen:  # 源文件内重复
+            stat["skipped"] += 1
+            continue
+        seen.add(key)
+        payload = {
+            "jobs": json.dumps(it.get("jobs") or [], ensure_ascii=False),
+            "evidence": evidence[:255],
+            "source_year": int(it.get("source_year") or 0),
+            "data_source": it.get("data_source") or "estimated",
+        }
+        row = existing.get(key)
+        if row is None:
+            session.add(EmploymentPath(major=major, family=family, **payload))
+            stat["inserted"] += 1
+        else:
+            changed = any(getattr(row, k) != v for k, v in payload.items())
+            if changed:
+                for k, v in payload.items():
+                    setattr(row, k, v)
+                stat["updated"] += 1
+            else:
+                stat["skipped"] += 1
+        stat["total"] += 1
+
+    _set_setting(session, "employment_meta", json.dumps(data.get("meta", {}), ensure_ascii=False))
+    session.flush()
+    return stat
+
+
 def hash_password(password: str, salt: str | None = None) -> tuple[str, str]:
     """PBKDF2-HMAC-SHA256（20 万次迭代）。"""
     salt = salt or secrets.token_hex(16)
@@ -433,6 +484,8 @@ def _run(session, targets: list[str]) -> dict:
         result["admission"] = sync_admission(session)
     if "content" in targets:
         result["content"] = sync_content(session)
+    if "employment" in targets:
+        result["employment"] = sync_employment(session)
     if "admin" in targets:
         ensure_admin(session)
         result["admin"] = {"total": 1, "inserted": 0, "updated": 0, "skipped": 1}
@@ -455,6 +508,8 @@ def sync_all(targets: list[str] | None = None, force: bool = False) -> dict:
                                  os.path.join(DATA_DIR, "admission_official_2024.json"))
             elif target == "content":
                 sig = _signature(os.path.join(SHARED_DIR, "content.json"))
+            elif target == "employment":
+                sig = _signature(os.path.join(DATA_DIR, "employment_paths.json"))
             else:
                 sig = "-"
             if not force and _get_setting(session, sig_key) == sig:

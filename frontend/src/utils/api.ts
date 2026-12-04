@@ -96,6 +96,12 @@ export const api = {
   // S1 同分去向：按位次区间查「同分考生实际去了哪些院校」（复用投档线）
   sameRankSchools: (params) => request("GET", "/api/same-rank/schools", params),
   sameRankCoverage: () => request("GET", "/api/same-rank/coverage"),
+  // S2 查就业：专业 → 职业族 → 岗位映射
+  employmentJobs: (major: string) => request("GET", "/api/employment/jobs", { major }),
+  employmentFamilies: () => request("GET", "/api/employment/families"),
+  employmentMajors: (job: string) => request("GET", "/api/employment/majors", { job }),
+  // 全量映射：图谱页一次加载按 major 建 map（避免 N+1 请求）
+  employmentPaths: () => request("GET", "/api/employment/paths"),
 };
 
 export default api;

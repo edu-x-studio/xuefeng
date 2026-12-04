@@ -46,6 +46,7 @@ from services import major_groups as MG
 from services import school_lines as SL
 from services import verdict as VD
 from services import same_rank as SR
+from services import employment as EM
 from services import observability as OBS
 from services import db_config as DBC
 from db import init_db
@@ -540,6 +541,31 @@ def same_rank_schools(province: str, subject: str,
 def same_rank_coverage():
     """同分去向可用性：哪些省/年份有逐校投档线。"""
     return SR.coverage()
+
+
+@app.get("/api/employment/jobs")
+def employment_jobs(major: str = Query(..., min_length=1, max_length=64)):
+    """查就业：某专业的职业族 + 岗位清单（精确匹配 major）。"""
+    return EM.jobs_of(major)
+
+
+@app.get("/api/employment/families")
+def employment_families():
+    """查就业：全部职业族 + 收录专业数（供筛选器）。"""
+    return EM.families()
+
+
+@app.get("/api/employment/majors")
+def employment_majors(job: str = Query(..., min_length=1, max_length=64),
+                     limit: int = Query(50, ge=1, le=200)):
+    """查就业反向：某岗位可来自哪些专业（子串匹配岗位名）。"""
+    return EM.majors_of(job, limit=limit)
+
+
+@app.get("/api/employment/paths")
+def employment_paths():
+    """查就业全量映射：供图谱页一次加载按 major 建 map（避免 N+1 请求）。"""
+    return EM.paths()
 
 
 if __name__ == "__main__":

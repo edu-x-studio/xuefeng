@@ -234,6 +234,77 @@ function demoSameRankSchools(rank, delta) {
   };
 }
 
+// S2 查就业演示数据：专业→职业族→岗位（示意，非官方逐专业统计）
+const DEMO_EMPLOYMENT: Record<string, any[]> = {
+  "计算机科学与技术": [
+    { family: "互联网与AI", jobs: ["后端开发工程师", "前端开发工程师", "算法工程师", "数据分析师", "产品经理", "测试开发工程师"], evidence: "演示：依据计算机类教学质量标准 + 招聘岗位通行称谓", source_year: 2026, data_source: "estimated" },
+    { family: "软件与信息安全", jobs: ["软件开发工程师", "安全工程师"], evidence: "演示：依据计算机类教学质量标准", source_year: 2026, data_source: "estimated" },
+  ],
+  "软件工程": [
+    { family: "互联网与AI", jobs: ["后端开发工程师", "前端开发工程师", "算法工程师", "测试开发工程师"], evidence: "演示：依据计算机类教学质量标准", source_year: 2026, data_source: "estimated" },
+  ],
+  "临床医学": [
+    { family: "临床医学", jobs: ["临床医师", "医学影像诊断医师", "儿科医师"], evidence: "演示：依据临床医学类教学质量标准", source_year: 2026, data_source: "estimated" },
+  ],
+  "会计学": [
+    { family: "财会与审计", jobs: ["会计", "审计师", "财务分析师", "税务专员"], evidence: "演示：依据工商管理类教学质量标准", source_year: 2026, data_source: "estimated" },
+  ],
+  "电气工程及其自动化": [
+    { family: "电气与电力", jobs: ["电气工程师", "电力系统工程师", "继电保护工程师"], evidence: "演示：依据电气类教学质量标准", source_year: 2026, data_source: "estimated" },
+  ],
+  "法学": [
+    { family: "法律实务", jobs: ["律师", "企业法务", "知识产权代理"], evidence: "演示：依据法学类教学质量标准", source_year: 2026, data_source: "estimated" },
+  ],
+};
+
+function demoEmploymentJobs(major) {
+  const paths = DEMO_EMPLOYMENT[major] || [];
+  if (!paths.length) {
+    return { ok: false, error: `演示数据暂无「${major}」的就业出口`, major };
+  }
+  return {
+    ok: true, major, count: paths.length, families: paths,
+    notes: ["演示数据：岗位为示意，正式填报请以官方数据为准。"],
+  };
+}
+
+function demoEmploymentFamilies() {
+  const fams = new Map();
+  for (const major of Object.keys(DEMO_EMPLOYMENT)) {
+    for (const p of DEMO_EMPLOYMENT[major]) {
+      fams.set(p.family, (fams.get(p.family) || 0) + 1);
+    }
+  }
+  return {
+    ok: true, count: fams.size,
+    families: Array.from(fams, ([family, major_count]) => ({ family, major_count })),
+  };
+}
+
+function demoEmploymentMajors(job) {
+  const hits = [];
+  for (const major of Object.keys(DEMO_EMPLOYMENT)) {
+    for (const p of DEMO_EMPLOYMENT[major]) {
+      if (p.jobs.some((j) => j.includes(job) || job.includes(j))) {
+        hits.push({ major, family: p.family, jobs: p.jobs, source_year: p.source_year });
+      }
+    }
+  }
+  return { ok: true, job, count: hits.length, matched_total: hits.length, majors: hits };
+}
+
+function demoEmploymentPaths() {
+  const paths = [];
+  for (const major of Object.keys(DEMO_EMPLOYMENT)) {
+    for (const p of DEMO_EMPLOYMENT[major]) paths.push({ major, ...p });
+  }
+  return {
+    ok: true, count: paths.length,
+    major_count: Object.keys(DEMO_EMPLOYMENT).length,
+    majors: Object.keys(DEMO_EMPLOYMENT), paths,
+  };
+}
+
 export function resolveDemo(method: string, path: string, data?: unknown): unknown {
     const d = (data || {}) as Record<string, any>;
   if (method === "GET" && path === "/api/verdict") {
@@ -256,6 +327,18 @@ export function resolveDemo(method: string, path: string, data?: unknown): unkno
   }
   if (method === "GET" && path === "/api/same-rank/coverage") {
     return { ok: true, provinces: ["演示省"], years: [{ year: 2025, provinces: ["演示省"] }] };
+  }
+  if (method === "GET" && path === "/api/employment/jobs") {
+    return demoEmploymentJobs(d.major);
+  }
+  if (method === "GET" && path === "/api/employment/families") {
+    return demoEmploymentFamilies();
+  }
+  if (method === "GET" && path === "/api/employment/majors") {
+    return demoEmploymentMajors(d.job);
+  }
+  if (method === "GET" && path === "/api/employment/paths") {
+    return demoEmploymentPaths();
   }
   // 其余接口（核验 / 等位分等）演示模式暂不覆盖。
   return undefined;

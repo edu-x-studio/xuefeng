@@ -52,10 +52,48 @@
               <text>🔗 核验口径：{{ shortVerify(m.verify) }}</text>
               <text class="copy">复制</text>
             </view>
+            <view class="emp-toggle" @click="toggleEmp(m.name)">
+              <text class="k">💼 就业出口（{{ empOf(m.name).length ? empOf(m.name).length + ' 个职业族' : '暂未收录' }}）</text>
+              <text class="emp-arrow">{{ empOpen[m.name] ? '收起 ▲' : '展开 ▼' }}</text>
+            </view>
+            <view v-if="empOpen[m.name]" class="emp-box">
+              <block v-if="empOf(m.name).length">
+                <view v-for="p in empOf(m.name)" :key="p.family" class="emp-family">
+                  <text class="emp-fname">{{ p.family }}</text>
+                  <view class="emp-jobs">
+                    <wd-tag v-for="j in p.jobs" :key="j" type="default" plain>{{ j }}</wd-tag>
+                  </view>
+                  <text class="emp-ev">{{ p.evidence }}（{{ p.source_year }} 年整理 · 通用推导）</text>
+                </view>
+              </block>
+              <text v-else class="emp-none">该专业暂未收录出口数据（仅展示已整理映射的专业，不编造）。</text>
+            </view>
           </view>
         </view>
 
         <view v-if="!majors.length" class="empty">没有匹配的专业，试试其他关键词。</view>
+      </block>
+
+      <!-- ---------------- S2 按就业查（职业族 → 专业） ---------------- -->
+      <block v-if="view === 'employment'">
+        <view class="emp-note">从职业族反查可对应的专业。岗位为通用职业分类推导，非官方逐专业就业统计。</view>
+        <scroll-view class="filters" scroll-x="true">
+          <view class="chips">
+            <wd-tag v-for="f in familyOptions" :key="f" :type="curFamily === f || (!curFamily && f === '全部职业族') ? 'primary' : 'default'"
+                    :plain="!(curFamily === f || (!curFamily && f === '全部职业族'))" round
+                    @click="curFamily = f === '全部职业族' ? '' : f">{{ f }}</wd-tag>
+          </view>
+        </scroll-view>
+        <view class="count">共 {{ reverseMajors.length }} 个专业{{ !empLoaded ? '（数据加载中或后端未连接）' : '' }}</view>
+        <view class="grid">
+          <view v-for="m in reverseMajors" :key="m.major" class="rmcard">
+            <view class="mhead"><text class="mname">{{ m.major }}</text></view>
+            <view class="tags">
+              <wd-tag v-for="j in m.jobs" :key="j" type="default" plain>{{ j }}</wd-tag>
+            </view>
+          </view>
+        </view>
+        <view v-if="!reverseMajors.length" class="empty">暂无该职业族的专业映射。</view>
       </block>
 
       <!-- ---------------- 学校图谱 ---------------- -->
@@ -200,6 +238,7 @@ import { onLoad } from "@dcloudio/uni-app";
 import { useToast } from "wot-design-uni";
 import { CATS, VIEW_LABEL, ensureContent } from "@/utils/content";
 import { themeVars } from "@/utils/theme";
+import { api } from "@/utils/api";
 
 const toast = useToast();
 
@@ -216,6 +255,7 @@ const termCatData = ref<any[]>([]);
 
 const segs = [
   { key: "major", name: "专业图谱" },
+  { key: "employment", name: "按就业查" },
   { key: "school", name: "学校图谱" },
   { key: "term", name: "术语图谱" },
 ];
@@ -241,6 +281,62 @@ function copyVerify(s: any) {
     data: s,
     success: () => toast.show("核验口径已复制"),
   });
+}
+
+/* ---------- S2 查就业：专业 → 职业族 → 岗位 ---------- */
+// major → 该专业的职业族/岗位路径数组（一次加载全量映射建 map，避免 N+1 请求）
+const empMap = ref<Record<string, any[]>>({});
+const empOpen = reactive<Record<string, boolean>>({});      // 卡片展开态：major -> bool
+const empLoaded = ref(false);
+function toggleEmp(name: string) { empOpen[name] = !empOpen[name]; }
+function empOf(name: string): any[] { return empMap.value[name] || []; }
+
+// 反向查：职业族 → 专业清单（本地从全量映射反推，无需额外请求）
+const empFamilies = ref<{ family: string; major_count: number }[]>([]);
+const curFamily = ref("");
+const familyOptions = computed(() => ["全部职业族", ...empFamilies.value.map((f) => f.family)]);
+const reverseMajors = computed(() => {
+  const paths = Object.values(empMap.value).flat();
+  const filtered = curFamily.value && curFamily.value !== "全部职业族"
+    ? paths.filter((p) => p.family === curFamily.value)
+    : paths;
+  const map = new Map<string, Set<string>>();
+  for (const p of filtered) {
+    if (!map.has(p.major)) map.set(p.major, new Set());
+    p.jobs.forEach((j: string) => map.get(p.major)!.add(j));
+  }
+  return Array.from(map, ([major, jobs]) => ({ major, jobs: Array.from(jobs) }))
+    .sort((a, b) => a.major.localeCompare(b.major, "zh"));
+});
+
+async function loadEmployment() {
+  try {
+    const r: any = await api.employmentPaths();
+    if (r && r.ok) {
+      const map: Record<string, any[]> = {};
+      for (const p of r.paths || []) {
+        if (!map[p.major]) map[p.major] = [];
+        map[p.major].push(p);
+      }
+      empMap.value = map;
+      // 职业族计数
+      const fc: Record<string, number> = {};
+      for (const p of r.paths || []) fc[p.family] = (fc[p.family] || 0) + 1;
+      // 这里 major_count 用「有多少专业」而非路径数，改用 majors 去重
+      const famSet: Record<string, Set<string>> = {};
+      for (const p of r.paths || []) {
+        if (!famSet[p.family]) famSet[p.family] = new Set();
+        famSet[p.family].add(p.major);
+      }
+      empFamilies.value = Object.keys(fc)
+        .map((f) => ({ family: f, major_count: famSet[f].size }))
+        .sort((a, b) => b.major_count - a.major_count || a.family.localeCompare(b.family, "zh"));
+      empLoaded.value = true;
+    }
+  } catch (e) {
+    // 后端未连接时静默降级：图谱主体不受影响，就业出口区显示「暂未收录」
+    empLoaded.value = false;
+  }
 }
 
 /* ---------- 学校图谱 ---------- */
@@ -386,6 +482,8 @@ onLoad(async () => {
   glossaryEdges.value = gl.edges || [];
   termCatData.value = (gl.meta && gl.meta.categories) || [];
   MAJORS_DATA.value = data.MAJORS || [];
+  // S2：就业出口映射按需加载（失败静默降级，不影响图谱主体）
+  loadEmployment();
 });
 </script>
 
@@ -429,6 +527,29 @@ onLoad(async () => {
   font-size: 21rpx; color: var(--xf-match);
 }
 .copy { color: var(--xf-gold); }
+
+/* S2 就业出口（专业卡内展开） */
+.emp-toggle {
+  display: flex; justify-content: space-between; align-items: center; gap: 12rpx;
+  margin-top: 14rpx; padding-top: 14rpx; border-top: 1px solid var(--xf-line);
+}
+.emp-arrow { font-size: 20rpx; color: var(--xf-gold); }
+.emp-box {
+  margin-top: 12rpx; background: var(--xf-bg); border-radius: 12rpx; padding: 14rpx;
+}
+.emp-family { padding: 8rpx 0; }
+.emp-family + .emp-family { border-top: 1px solid var(--xf-line); }
+.emp-fname { display: block; font-size: 23rpx; font-weight: 600; color: var(--xf-match); margin-bottom: 8rpx; }
+.emp-jobs { display: flex; flex-wrap: wrap; gap: 10rpx; }
+.emp-ev { display: block; margin-top: 8rpx; font-size: 19rpx; color: var(--xf-text-4); line-height: 1.6; }
+.emp-none { font-size: 21rpx; color: var(--xf-text-4); line-height: 1.6; }
+/* S2 按就业查 */
+.emp-note {
+  font-size: 21rpx; color: var(--xf-est); line-height: 1.6;
+  background: var(--xf-surface); border-left: 4rpx solid var(--xf-gold);
+  border-radius: 8rpx; padding: 12rpx 16rpx; margin-bottom: 16rpx;
+}
+.rmcard { background: var(--xf-surface); border: 1px solid var(--xf-line); border-radius: 16rpx; padding: 18rpx 22rpx; }
 
 /* 学校图谱 */
 .panel { background: var(--xf-surface); border: 1px solid var(--xf-line); border-radius: 16rpx; padding: 22rpx; margin-bottom: 20rpx; }

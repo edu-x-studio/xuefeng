@@ -186,6 +186,42 @@ function demoControlLines(year, province) {
   };
 }
 
+function demoSameRankSchools(rank, delta) {
+  const d = Math.max(500, Math.min(Number(delta || 3000), 50000));
+  const r = Number(rank) || 40000;
+  // 示意院校：按位次偏移生成，非真实投档线
+  const seeds = [
+    ["示例大学（冲）", -Math.round(d * 0.8), 612, "estimated_real"],
+    ["示例理工（稳）", -Math.round(d * 0.2), 601, "official"],
+    ["示例师范（稳）", Math.round(d * 0.15), 594, "estimated_real"],
+    ["示例财经（保）", Math.round(d * 0.6), 583, "official"],
+  ];
+  const rows = seeds.map(([name, gap, score, ds]) => ({
+    university: name,
+    min_score: score,
+    min_rank: r + gap,
+    gap_rank: gap,
+    band: gap < 0 ? "ahead" : gap > 0 ? "behind" : "near",
+    batch: "本科批",
+    group_code: "",
+    line_year: 2025,
+    data_source: ds,
+    source_url: "",
+  }));
+  rows.sort((a, b) => Math.abs(a.gap_rank) - Math.abs(b.gap_rank));
+  return {
+    ok: true, province: "演示省", subject: "物理类", user_rank: r,
+    year: 2025, delta: d, count: rows.length, matched_total: rows.length,
+    official: rows.filter((x) => x.data_source === "official").length,
+    rows,
+    notes: [
+      "演示数据：院校与投档线为示意，仅用于体验界面。",
+      "正式填报请以各省教育考试院官方数据为准。",
+    ],
+    data_source: "demo",
+  };
+}
+
 export function resolveDemo(method, path, data) {
   const d = data || {};
   if (method === "GET" && path === "/api/verdict") {
@@ -202,6 +238,12 @@ export function resolveDemo(method, path, data) {
   }
   if (method === "GET" && path === "/api/admission/control-lines") {
     return demoControlLines(d.year, d.province);
+  }
+  if (method === "GET" && path === "/api/same-rank/schools") {
+    return demoSameRankSchools(d.rank, d.delta);
+  }
+  if (method === "GET" && path === "/api/same-rank/coverage") {
+    return { ok: true, provinces: ["演示省"], years: [{ year: 2025, provinces: ["演示省"] }] };
   }
   // 其余接口（核验 / 等位分等）演示模式暂不覆盖。
   return undefined;

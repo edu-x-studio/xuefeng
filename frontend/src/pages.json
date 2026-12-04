@@ -8,7 +8,6 @@
   "pages": [
     { "path": "pages/verdict/verdict", "style": { "navigationBarTitleText": "我能上哪" } },
     { "path": "pages/recommend/recommend", "style": { "navigationBarTitleText": "院校池·冲稳保" } },
-    { "path": "pages/sameRank/sameRank", "style": { "navigationBarTitleText": "同分去向" } },
     { "path": "pages/plan/plan", "style": { "navigationBarTitleText": "志愿表" } },
     { "path": "pages/verify/verify", "style": { "navigationBarTitleText": "查专业·能上哪档" } },
     { "path": "pages/about/about", "style": { "navigationBarTitleText": "我的" } }
@@ -17,6 +16,10 @@
     {
       "root": "subpackages/compass",
       "pages": [{ "path": "compass", "style": { "navigationBarTitleText": "历年省控线" } }]
+    },
+    {
+      "root": "subpackages/sameRank",
+      "pages": [{ "path": "sameRank", "style": { "navigationBarTitleText": "同分去向" } }]
     },
     {
       "root": "subpackages/diagnose",

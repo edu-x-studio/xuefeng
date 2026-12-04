@@ -405,9 +405,9 @@ function goDiagnose() {
 function goCompass() {
   uni.navigateTo({ url: "/subpackages/compass/compass" });
 }
-// S1 同分去向：带当前档案条件进入
+// S1 同分去向：带当前档案条件进入（分包页）
 function goSameRank() {
-  uni.navigateTo({ url: "/pages/sameRank/sameRank" });
+  uni.navigateTo({ url: "/subpackages/sameRank/sameRank" });
 }
 </script>
 

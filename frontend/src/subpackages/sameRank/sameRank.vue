@@ -103,10 +103,10 @@
 
 <script setup>
 import { ref, onMounted } from "vue";
-import { api } from "@/utils/api.js";
+import { api } from "@/utils/api";
 import { useToast } from "wot-design-uni";
-import { themeVars } from "@/utils/theme.js";
-import { getProfile } from "@/utils/profile.js";
+import { themeVars } from "@/utils/theme";
+import { getProfile } from "@/utils/profile";
 
 const toast = useToast();
 

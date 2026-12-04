@@ -194,6 +194,29 @@ class EmploymentPath(Base):
     __table_args__ = (UniqueConstraint("major", "family", name="uq_employment_path"),)
 
 
+class CivilServiceStat(Base):
+    """公考统计：按 考试×年份×scope×key 的招录概览（官方职位表聚合，S3）。"""
+
+    __tablename__ = "civil_service_stats"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    exam: Mapped[str] = mapped_column(String(16), index=True)                 # 国考 / 省考
+    year: Mapped[int] = mapped_column(Integer, index=True)
+    scope: Mapped[str] = mapped_column(String(16), default="major")           # summary / major / position
+    key: Mapped[str] = mapped_column(String(64), index=True)                  # 专业大类/"ALL"/职位标识
+    positions: Mapped[int] = mapped_column(Integer, default=0)
+    recruits: Mapped[int] = mapped_column(Integer, default=0)
+    applicants: Mapped[int] = mapped_column(Integer, default=0)
+    ratio: Mapped[int] = mapped_column(Integer, default=0)                    # 报录比（倍）
+    ease: Mapped[str] = mapped_column(String(16), default="")
+    data_source: Mapped[str] = mapped_column(String(16), default="official")
+    source_year: Mapped[int] = mapped_column(Integer, default=0)
+    source_url: Mapped[str] = mapped_column(String(512), default="")
+    note: Mapped[str] = mapped_column(Text, default="")
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now, onupdate=_now)
+    __table_args__ = (UniqueConstraint("exam", "year", "scope", "key", name="uq_cs_stat"),)
+
+
 class Resource(Base):
     """开源资源中心条目。"""
 

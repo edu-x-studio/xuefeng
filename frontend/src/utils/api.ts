@@ -102,6 +102,10 @@ export const api = {
   employmentMajors: (job: string) => request("GET", "/api/employment/majors", { job }),
   // 全量映射：图谱页一次加载按 major 建 map（避免 N+1 请求）
   employmentPaths: () => request("GET", "/api/employment/paths"),
+  // S3 查考公：国考招录大盘 / 专业能报 / 易考排行
+  civilOverview: () => request("GET", "/api/civil-service/overview"),
+  civilByMajor: (major: string) => request("GET", "/api/civil-service/by-major", { major }),
+  civilRanking: (params) => request("GET", "/api/civil-service/ranking", params),
 };
 
 export default api;

@@ -17,12 +17,13 @@ from datetime import datetime, timezone
 from sqlalchemy import select
 
 from .database import session_scope
-from .models import (AdminUser, AdmissionBaseline, EliteUniversity, EmploymentPath,
-                     Major, Resource, Setting, University)
+from .models import (AdminUser, AdmissionBaseline, CivilServiceStat,
+                     EliteUniversity, EmploymentPath, Major, Resource, Setting,
+                     University)
 
 DATA_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "data"))
 SHARED_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "shared"))
-TARGETS = ("universities", "admission", "content", "employment", "admin")
+TARGETS = ("universities", "admission", "content", "employment", "civil_service", "admin")
 
 DEFAULT_ADMIN_USER = os.environ.get("XUEFENG_ADMIN_USER", "admin")
 DEFAULT_ADMIN_PASSWORD = os.environ.get("XUEFENG_ADMIN_PASSWORD", "xuefeng@2026")
@@ -444,6 +445,84 @@ def sync_employment(session) -> dict:
     return stat
 
 
+def sync_civil_service(session) -> dict:
+    """公考招录数据 → civil_service_stats 表（S3）。
+
+    以 (exam, year, scope, key) 为唯一键 upsert；无 source_url 的行跳过（不编造无来源数据）。
+    summary 用 key="ALL"；major 用专业大类名；position 用「部门·职位」标识。
+    """
+    path = os.path.join(DATA_DIR, "civil_service.json")
+    if not os.path.exists(path):
+        return _empty_stat()
+    data = _read_json(path)
+    stat = _empty_stat()
+
+    rows_to_seed = []
+    for s in data.get("summaries", []):
+        rows_to_seed.append({
+            "exam": s.get("exam") or "国考", "year": int(s.get("year") or 0), "scope": "summary",
+            "key": "ALL", "positions": int(s.get("positions") or 0),
+            "recruits": int(s.get("recruits") or 0), "applicants": int(s.get("applicants") or 0),
+            "ratio": int(s.get("ratio") or 0), "ease": "",
+            "data_source": s.get("data_source") or "official",
+            "source_year": int(s.get("source_year") or 0),
+            "source_url": s.get("source_url") or "", "note": s.get("note") or "",
+        })
+    for m in data.get("by_major", []):
+        rows_to_seed.append({
+            "exam": m.get("exam") or "国考", "year": int(m.get("year") or 0), "scope": "major",
+            "key": m.get("major") or "", "positions": 0,
+            "recruits": int(m.get("recruits") or 0), "applicants": 0,
+            "ratio": 0, "ease": m.get("ease") or "",
+            "data_source": m.get("data_source") or "estimated",
+            "source_year": int(m.get("source_year") or 0),
+            "source_url": m.get("source_url") or "", "note": m.get("note") or "",
+        })
+    for p in data.get("positions", []):
+        rows_to_seed.append({
+            "exam": p.get("exam") or "国考", "year": int(p.get("year") or 0), "scope": "position",
+            "key": f"{p.get('dept','')}·{p.get('position','')}"[:64],
+            "positions": 1, "recruits": int(p.get("recruits") or 0),
+            "applicants": int(p.get("applicants") or 0), "ratio": 0, "ease": "",
+            "data_source": p.get("data_source") or "official",
+            "source_year": int(p.get("source_year") or 0),
+            "source_url": p.get("source_url") or "", "note": p.get("note") or "",
+        })
+
+    existing = {(e.exam, e.year, e.scope, e.key): e
+                for e in session.scalars(select(CivilServiceStat)).all()}
+    seen: set[tuple] = set()
+    for row in rows_to_seed:
+        if not row["key"] or not row["source_url"]:
+            stat["skipped"] += 1
+            continue
+        key = (row["exam"], row["year"], row["scope"], row["key"])
+        if key in seen:
+            stat["skipped"] += 1
+            continue
+        seen.add(key)
+        existing_row = existing.get(key)
+        if existing_row is None:
+            session.add(CivilServiceStat(**row))
+            stat["inserted"] += 1
+        else:
+            changed = any(getattr(existing_row, k) != v for k, v in row.items())
+            if changed:
+                for k, v in row.items():
+                    setattr(existing_row, k, v)
+                stat["updated"] += 1
+            else:
+                stat["skipped"] += 1
+        stat["total"] += 1
+
+    _set_setting(session, "civil_service_meta", json.dumps(data.get("meta", {}), ensure_ascii=False))
+    # 专业→大类映射单独存，供 by_major 关联 212 专业到招录大类
+    _set_setting(session, "civil_service_major_map",
+                 json.dumps(data.get("major_to_category", {}), ensure_ascii=False))
+    session.flush()
+    return stat
+
+
 def hash_password(password: str, salt: str | None = None) -> tuple[str, str]:
     """PBKDF2-HMAC-SHA256（20 万次迭代）。"""
     salt = salt or secrets.token_hex(16)
@@ -486,6 +565,8 @@ def _run(session, targets: list[str]) -> dict:
         result["content"] = sync_content(session)
     if "employment" in targets:
         result["employment"] = sync_employment(session)
+    if "civil_service" in targets:
+        result["civil_service"] = sync_civil_service(session)
     if "admin" in targets:
         ensure_admin(session)
         result["admin"] = {"total": 1, "inserted": 0, "updated": 0, "skipped": 1}
@@ -510,6 +591,8 @@ def sync_all(targets: list[str] | None = None, force: bool = False) -> dict:
                 sig = _signature(os.path.join(SHARED_DIR, "content.json"))
             elif target == "employment":
                 sig = _signature(os.path.join(DATA_DIR, "employment_paths.json"))
+            elif target == "civil_service":
+                sig = _signature(os.path.join(DATA_DIR, "civil_service.json"))
             else:
                 sig = "-"
             if not force and _get_setting(session, sig_key) == sig:

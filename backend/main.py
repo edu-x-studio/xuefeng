@@ -47,6 +47,7 @@ from services import school_lines as SL
 from services import verdict as VD
 from services import same_rank as SR
 from services import employment as EM
+from services import civil_service as CS
 from services import observability as OBS
 from services import db_config as DBC
 from db import init_db
@@ -566,6 +567,38 @@ def employment_majors(job: str = Query(..., min_length=1, max_length=64),
 def employment_paths():
     """查就业全量映射：供图谱页一次加载按 major 建 map（避免 N+1 请求）。"""
     return EM.paths()
+
+
+@app.get("/api/civil-service/overview")
+def civil_overview(exam: str = Query("国考", max_length=16)):
+    """查考公：国考招录总览（各年度招录/报名/报录比，可溯源）。"""
+    r = CS.overview(exam)
+    if not r["ok"]:
+        raise HTTPException(404, r["error"])
+    repo.record_event("civil_service")
+    return r
+
+
+@app.get("/api/civil-service/by-major")
+def civil_by_major(major: str = Query(..., min_length=1, max_length=64)):
+    """查考公：具体专业 → 所属招录大类的招录规模（业绩粒度诚实标注）。"""
+    r = CS.by_major(major)
+    if not r["ok"]:
+        raise HTTPException(404, r["error"])
+    repo.record_event("civil_service", major_name=major)
+    return r
+
+
+@app.get("/api/civil-service/ranking")
+def civil_ranking(scope: str = Query("major", pattern="^(major|position|summary)$"),
+                  year: int = Query(2026, ge=2000, le=2100),
+                  limit: int = Query(20, ge=1, le=100)):
+    """查考公：按招录人数排行（热门专业大类 / 地区 / 职位）。"""
+    r = CS.ranking(scope, year, limit)
+    if not r["ok"]:
+        raise HTTPException(404, r["error"])
+    repo.record_event("civil_service", subject=scope)
+    return r
 
 
 if __name__ == "__main__":

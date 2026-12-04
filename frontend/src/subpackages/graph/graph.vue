@@ -68,6 +68,10 @@
               </block>
               <text v-else class="emp-none">该专业暂未收录出口数据（仅展示已整理映射的专业，不编造）。</text>
             </view>
+            <view class="cs-toggle" @click="goCivil(m.name)">
+              <text class="k">🏛 考公出口（该专业能报多少岗位）</text>
+              <text class="emp-arrow">查看 ›</text>
+            </view>
           </view>
         </view>
 
@@ -290,6 +294,10 @@ const empOpen = reactive<Record<string, boolean>>({});      // 卡片展开态�
 const empLoaded = ref(false);
 function toggleEmp(name: string) { empOpen[name] = !empOpen[name]; }
 function empOf(name: string): any[] { return empMap.value[name] || []; }
+// S3 考公出口：带专业名跳到查考公页
+function goCivil(name: string) {
+  uni.navigateTo({ url: "/subpackages/civilService/civilService?major=" + encodeURIComponent(name) });
+}
 
 // 反向查：职业族 → 专业清单（本地从全量映射反推，无需额外请求）
 const empFamilies = ref<{ family: string; major_count: number }[]>([]);
@@ -543,6 +551,10 @@ onLoad(async () => {
 .emp-jobs { display: flex; flex-wrap: wrap; gap: 10rpx; }
 .emp-ev { display: block; margin-top: 8rpx; font-size: 19rpx; color: var(--xf-text-4); line-height: 1.6; }
 .emp-none { font-size: 21rpx; color: var(--xf-text-4); line-height: 1.6; }
+.cs-toggle {
+  display: flex; justify-content: space-between; align-items: center; gap: 12rpx;
+  margin-top: 14rpx; padding-top: 14rpx; border-top: 1px solid var(--xf-line);
+}
 /* S2 按就业查 */
 .emp-note {
   font-size: 21rpx; color: var(--xf-est); line-height: 1.6;

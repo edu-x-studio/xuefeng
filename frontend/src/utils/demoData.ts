@@ -305,6 +305,42 @@ function demoEmploymentPaths() {
   };
 }
 
+// S3 查考公演示数据（示意，来源口径同真实数据）
+function demoCivilOverview() {
+  return {
+    ok: true, exam: "国考", count: 2,
+    summaries: [
+      { exam: "国考", year: 2026, scope: "summary", key: "ALL", positions: 20714, recruits: 38119, applicants: 3718000, ratio: 98, ease: "", data_source: "official", source_year: 2026, source_url: "https://www.china.com.cn/txt/2026-01/15/content_118281550.shtml", note: "演示：招录 38119 人/20714 职位，过审 371.8 万，报录比约 98:1，实际参考 283.1 万。" },
+      { exam: "国考", year: 2027, scope: "summary", key: "ALL", positions: 0, recruits: 35691, applicants: 0, ratio: 0, ease: "", data_source: "official", source_year: 2026, source_url: "https://news.qq.com/rain/a/20261014A09J4200", note: "演示：计划招录 35691 人，报名数据官方尚未公布。" },
+    ],
+    basis: "演示数据：国家公务员局公告（示意）",
+    note: "演示数据：正式报考请以国家公务员局官方公告为准。",
+  };
+}
+
+function demoCivilByMajor(major) {
+  const map = { "计算机科学与技术": "计算机类", "软件工程": "计算机类", "会计学": "财会审计类", "法学": "法学类", "财政学": "财政学类" };
+  const stats = { "计算机类": 8286, "财会审计类": 8799, "法学类": 6762, "财政学类": 12905 };
+  const cat = map[major] || (String(major).includes("计算机") ? "计算机类" : "");
+  if (!cat) return { ok: false, error: `演示数据暂无「${major}」对应的招录大类`, major };
+  const ease = stats[cat] >= 10000 ? "岗位充裕" : stats[cat] >= 7500 ? "较易" : "中等";
+  return {
+    ok: true, major, matched_category: cat, match_type: "category",
+    stats: [{ exam: "国考", year: 2026, scope: "major", key: cat, recruits: stats[cat], ratio: 0, ease, data_source: "estimated", source_year: 2026, source_url: "https://www.eol.cn/baokao/gk-wyw/20260929151843.html", note: "演示：第三方基于官方职位表统计" }],
+    notes: ["演示数据：公开数据仅到专业大类粒度。", "易考度为岗位充裕度代理指标，非真实录取概率。", "正式报考以当年职位表为准。"],
+  };
+}
+
+function demoCivilRanking() {
+  const rows = [
+    ["财政学类", 12905, "岗位充裕"], ["经济学类", 11972, "岗位充裕"],
+    ["金融学类", 9367, "较易"], ["财会审计类", 8799, "较易"],
+    ["计算机类", 8286, "较易"], ["法学类", 6762, "中等"],
+    ["经济与贸易类", 6429, "中等"], ["电子信息类", 6055, "中等"],
+  ].map(([key, recruits, ease]) => ({ key, recruits, ease, year: 2026, scope: "major", data_source: "estimated", source_year: 2026, source_url: "https://www.eol.cn/baokao/gk-wyw/20260929151843.html", note: "演示" }));
+  return { ok: true, scope: "major", year: 2026, count: rows.length, rows, note: "演示数据：按招录人数降序，仅供参考。" };
+}
+
 export function resolveDemo(method: string, path: string, data?: unknown): unknown {
     const d = (data || {}) as Record<string, any>;
   if (method === "GET" && path === "/api/verdict") {
@@ -339,6 +375,15 @@ export function resolveDemo(method: string, path: string, data?: unknown): unkno
   }
   if (method === "GET" && path === "/api/employment/paths") {
     return demoEmploymentPaths();
+  }
+  if (method === "GET" && path === "/api/civil-service/overview") {
+    return demoCivilOverview();
+  }
+  if (method === "GET" && path === "/api/civil-service/by-major") {
+    return demoCivilByMajor(d.major);
+  }
+  if (method === "GET" && path === "/api/civil-service/ranking") {
+    return demoCivilRanking();
   }
   // 其余接口（核验 / 等位分等）演示模式暂不覆盖。
   return undefined;

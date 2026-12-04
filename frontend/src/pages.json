@@ -22,6 +22,10 @@
       "pages": [{ "path": "sameRank", "style": { "navigationBarTitleText": "同分去向" } }]
     },
     {
+      "root": "subpackages/civilService",
+      "pages": [{ "path": "civilService", "style": { "navigationBarTitleText": "查考公" } }]
+    },
+    {
       "root": "subpackages/diagnose",
       "pages": [{ "path": "diagnose", "style": { "navigationBarTitleText": "八连问·自我诊断" } }]
     },

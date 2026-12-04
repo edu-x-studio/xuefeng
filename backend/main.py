@@ -45,6 +45,7 @@ from services import recommend as R
 from services import major_groups as MG
 from services import school_lines as SL
 from services import verdict as VD
+from services import same_rank as SR
 from services import observability as OBS
 from services import db_config as DBC
 from db import init_db
@@ -514,6 +515,31 @@ def school_lines(province: str, subject: str, university: str = None,
 def school_lines_coverage():
     """院校投档线覆盖概况：按年份统计行数、覆盖省份与院校数。"""
     return SL.coverage()
+
+
+# ---------------------------------------------------------------- 同分去向（S1）
+
+@app.get("/api/same-rank/schools")
+def same_rank_schools(province: str, subject: str,
+                      rank: int = Query(..., gt=0, le=A.MAX_USER_RANK),
+                      year: int = Query(None, ge=2000, le=2100),
+                      delta: int = Query(3000, ge=500, le=50000),
+                      limit: int = Query(30, ge=1, le=100)):
+    """同分去向：按位次区间查「同分考生实际去了哪些院校」（复用投档线，零新数据源）。
+
+    年份缺省取该省最新有数据的年份；每行标注 official / estimated_real 口径。
+    """
+    r = SR.schools_near_rank(province, subject, rank, year=year, delta=delta, limit=limit)
+    if not r["ok"]:
+        raise HTTPException(404, r["error"])
+    repo.record_event("same_rank", province=province, subject=subject, user_rank=rank)
+    return r
+
+
+@app.get("/api/same-rank/coverage")
+def same_rank_coverage():
+    """同分去向可用性：哪些省/年份有逐校投档线。"""
+    return SR.coverage()
 
 
 if __name__ == "__main__":

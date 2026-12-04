@@ -153,6 +153,17 @@
             </view>
             <app-icon name="chevron-right" color="#6f7683" :size="26"></app-icon>
           </view>
+
+          <view class="xf-action" @click="goSameRank">
+            <view class="xf-tile">
+              <app-icon name="chart" color="#c2c8d0" :size="32"></app-icon>
+            </view>
+            <view class="xf-action-label">
+              <text class="xf-action-title">看看同分的人去了哪</text>
+              <text class="xf-action-desc">按位次区间查院校投档线，含来源标注</text>
+            </view>
+            <app-icon name="chevron-right" color="#6f7683" :size="26"></app-icon>
+          </view>
         </view>
 
         <!-- S5-D 志愿表发现性：存在本机草稿时显式入口 + 红点提示 -->
@@ -393,6 +404,10 @@ function goDiagnose() {
 }
 function goCompass() {
   uni.navigateTo({ url: "/subpackages/compass/compass" });
+}
+// S1 同分去向：带当前档案条件进入
+function goSameRank() {
+  uni.navigateTo({ url: "/pages/sameRank/sameRank" });
 }
 </script>
 

@@ -1,0 +1,240 @@
+<template>
+  <wd-config-provider :theme="$theme.mode" :theme-vars="themeVars" :style="$theme.style">
+    <view class="page">
+      <view class="xf-hero">
+        <view class="xf-tile xf-tile--gold">
+          <app-icon name="chart" color="#ffd24d" :size="36"></app-icon>
+        </view>
+        <view class="xf-hero-body">
+          <text class="xf-h1">同分去向</text>
+          <text class="xf-sub">和你位次接近的人，去年实际去了哪些学校。基于院校投档线，可按位次范围放宽。</text>
+        </view>
+      </view>
+
+      <!-- 查询表单 -->
+      <view class="xf-card form">
+        <view class="filter-row">
+          <text class="filter-k">省份</text>
+          <scroll-view class="chips" scroll-x="true">
+            <view v-for="p in provinces" :key="p" class="chip" :class="{ on: p === province }" @click="province = p">{{ p }}</view>
+          </scroll-view>
+        </view>
+        <view class="filter-row">
+          <text class="filter-k">科类</text>
+          <view class="tag-row">
+            <view v-for="s in subjects" :key="s" class="tag" :class="{ on: s === subject }" @click="subject = s">{{ s }}</view>
+          </view>
+        </view>
+        <view class="filter-row">
+          <text class="filter-k">位次</text>
+          <wd-input v-model="rankStr" type="number" placeholder="输入你的全省位次" :clearable="false" />
+        </view>
+        <view class="filter-row">
+          <text class="filter-k">范围</text>
+          <view class="tag-row">
+            <view v-for="d in deltas" :key="d" class="tag" :class="{ on: delta === d }" @click="delta = d">±{{ d }}</view>
+          </view>
+        </view>
+        <wd-button type="primary" block @click="doSearch" :loading="loading">看看同分的人去了哪</wd-button>
+        <view class="form-hint">位次越小越靠前。留空年份时自动取该省最新有投档线的年份。</view>
+      </view>
+
+      <view v-if="err" class="err">
+        <app-icon name="alert" color="#ff8787" :size="26"></app-icon>
+        <text class="err-t">{{ err }}</text>
+      </view>
+
+      <!-- 结果 -->
+      <block v-if="result && result.ok">
+        <view class="result-head">
+          <text class="rh-title">{{ province }} · {{ subject }} · {{ result.year }} 年</text>
+          <text class="rh-sub">在你位次 ±{{ result.delta }} 内匹配到 {{ result.count }} 所院校</text>
+        </view>
+
+        <view class="legend">
+          <text class="lg-item"><text class="dot dot-ahead"></text>冲（院校位次更靠前）</text>
+          <text class="lg-item"><text class="dot dot-near"></text>稳（同档）</text>
+          <text class="lg-item"><text class="dot dot-behind"></text>保（院校位次更靠后）</text>
+        </view>
+
+        <view v-for="row in result.rows" :key="row.university + row.group_code" class="xf-card school">
+          <view class="school-top">
+            <text class="school-name">{{ row.university }}</text>
+            <text class="school-badge" :class="'band-' + row.band">{{ bandLabel(row.band) }}</text>
+          </view>
+          <view class="school-metrics">
+            <view class="metric">
+              <text class="m-v">{{ row.min_score || '—' }}</text>
+              <text class="m-k">最低分</text>
+            </view>
+            <view class="metric">
+              <text class="m-v">{{ fmtRank(row.min_rank) }}</text>
+              <text class="m-k">最低位次</text>
+            </view>
+            <view class="metric">
+              <text class="m-v" :class="gapCls(row.gap_rank)">{{ fmtGap(row.gap_rank) }}</text>
+              <text class="m-k">与你的位次差</text>
+            </view>
+          </view>
+          <view class="school-foot">
+            <text class="src-badge" :class="row.data_source === 'official' ? 'src-official' : 'src-est'">
+              {{ row.data_source === 'official' ? '官方·可溯源' : '公开数据估算' }}
+            </text>
+            <text v-if="row.batch" class="foot-batch">{{ row.batch }}</text>
+            <text v-if="row.source_url" class="foot-link" @click="open(row.source_url)">查看来源 ›</text>
+          </view>
+        </view>
+
+        <view class="notes">
+          <text v-for="(n, i) in result.notes" :key="i" class="note">· {{ n }}</text>
+        </view>
+      </block>
+
+      <view v-else-if="!loading" class="xf-card">
+        <view class="xf-empty">
+          <app-icon name="info" color="#4b515b" :size="56"></app-icon>
+          <text class="xf-empty-title">输入位次，看看同分去向</text>
+          <text class="xf-empty-desc">数据来自院校投档线，未导入投档线的省份会提示暂无。</text>
+        </view>
+      </view>
+    </view>
+  </wd-config-provider>
+</template>
+
+<script setup>
+import { ref, onMounted } from "vue";
+import { api } from "@/utils/api.js";
+import { useToast } from "wot-design-uni";
+import { themeVars } from "@/utils/theme.js";
+import { getProfile } from "@/utils/profile.js";
+
+const toast = useToast();
+
+const provinces = ref(["河南", "山东", "广东", "河北", "辽宁", "四川", "江苏", "湖南", "湖北", "福建", "安徽", "重庆"]);
+const subjects = ref(["物理类", "历史类", "综合"]);
+const deltas = ref([1000, 3000, 5000, 10000]);
+const province = ref("河南");
+const subject = ref("物理类");
+const rankStr = ref("");
+const delta = ref(3000);
+const loading = ref(false);
+const err = ref("");
+const result = ref(null);
+
+function bandLabel(b) {
+  return { ahead: "冲", near: "稳", behind: "保" }[b] || b;
+}
+function fmtRank(n) {
+  return n ? Number(n).toLocaleString() : "—";
+}
+function fmtGap(g) {
+  const n = Number(g);
+  return n === 0 ? "同位次" : (n < 0 ? "靠前 " : "靠后 ") + Math.abs(n).toLocaleString();
+}
+function gapCls(g) {
+  const n = Number(g);
+  return n < 0 ? "gap-ahead" : n > 0 ? "gap-behind" : "gap-near";
+}
+function open(url) {
+  // #ifdef H5
+  window.open(url, "_blank");
+  // #endif
+  // #ifndef H5
+  uni.setClipboardData({ data: url, success: () => toast.show("链接已复制") });
+  // #endif
+}
+
+async function doSearch() {
+  err.value = "";
+  result.value = null;
+  const rank = Number(rankStr.value);
+  if (!rank || rank < 1) {
+    err.value = "请输入有效的全省位次（正整数）";
+    return;
+  }
+  loading.value = true;
+  try {
+    const r = await api.sameRankSchools({
+      province: province.value,
+      subject: subject.value,
+      rank,
+      delta: delta.value,
+    });
+    if (r && r.ok) {
+      result.value = r;
+    } else {
+      err.value = (r && r.error) || "暂未匹配到同分院校";
+    }
+  } catch (e) {
+    err.value = e && e.message ? e.message : "查询失败，请稍后重试";
+  } finally {
+    loading.value = false;
+  }
+}
+
+onMounted(() => {
+  try {
+    const p = getProfile();
+    if (p && p.province) province.value = p.province;
+    if (p && p.subject) {
+      const s = String(p.subject);
+      subject.value = s.indexOf("综合") >= 0 ? "综合" : (s.indexOf("历史") >= 0 ? "历史类" : "物理类");
+    }
+    if (p && p.rank) rankStr.value = String(p.rank);
+  } catch (e) { /* 无档案时用默认值 */ }
+});
+</script>
+
+<style scoped>
+.page { padding: 32rpx 28rpx 80rpx; min-height: 100vh; background: var(--xf-bg); }
+.xf-hero { display: flex; gap: 24rpx; align-items: flex-start; margin-bottom: 32rpx; }
+.xf-hero-body { flex: 1; }
+.xf-h1 { display: block; font-size: 48rpx; font-weight: 700; color: var(--xf-text); }
+.xf-sub { display: block; margin-top: 12rpx; font-size: 25rpx; color: var(--xf-text-3); line-height: 1.6; }
+.xf-card { background: var(--xf-surface); border: 1rpx solid var(--xf-line); border-radius: var(--xf-r-md); padding: 28rpx; margin-bottom: 24rpx; }
+.form { display: flex; flex-direction: column; gap: 20rpx; }
+.filter-row { display: flex; align-items: center; gap: 16rpx; min-height: 64rpx; }
+.filter-k { width: 88rpx; flex-shrink: 0; font-size: 26rpx; color: var(--xf-text-3); }
+.chips { flex: 1; white-space: nowrap; }
+.chip { display: inline-block; padding: 10rpx 24rpx; margin-right: 12rpx; font-size: 26rpx; color: var(--xf-text-2); border: 1rpx solid var(--xf-line); border-radius: 100rpx; }
+.chip.on { color: #1a1a1a; background: #ffd24d; border-color: #ffd24d; font-weight: 600; }
+.tag-row { display: flex; flex-wrap: wrap; gap: 12rpx; }
+.tag { padding: 10rpx 24rpx; font-size: 26rpx; color: var(--xf-text-2); border: 1rpx solid var(--xf-line); border-radius: 100rpx; }
+.tag.on { color: #1a1a1a; background: #ffd24d; border-color: #ffd24d; font-weight: 600; }
+.form-hint { font-size: 23rpx; color: var(--xf-text-3); line-height: 1.5; }
+.err { display: flex; align-items: center; gap: 12rpx; padding: 24rpx; margin-bottom: 24rpx; background: rgba(255,119,119,0.08); border: 1rpx solid rgba(255,119,119,0.3); border-radius: var(--xf-r-md); }
+.err-t { font-size: 26rpx; color: #ff9b9b; line-height: 1.5; }
+.result-head { margin: 8rpx 0 20rpx; }
+.rh-title { display: block; font-size: 32rpx; font-weight: 700; color: var(--xf-text); }
+.rh-sub { display: block; margin-top: 8rpx; font-size: 24rpx; color: var(--xf-text-3); }
+.legend { display: flex; flex-wrap: wrap; gap: 20rpx; margin-bottom: 20rpx; }
+.lg-item { display: flex; align-items: center; gap: 8rpx; font-size: 23rpx; color: var(--xf-text-3); }
+.dot { width: 16rpx; height: 16rpx; border-radius: 50%; }
+.dot-ahead { background: #ff8f6b; }
+.dot-near { background: #ffd24d; }
+.dot-behind { background: #5fd87f; }
+.school-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 20rpx; }
+.school-name { font-size: 30rpx; font-weight: 600; color: var(--xf-text); }
+.school-badge { font-size: 22rpx; padding: 6rpx 18rpx; border-radius: 100rpx; }
+.band-ahead { color: #ff8f6b; background: rgba(255,143,107,0.12); }
+.band-near { color: #ffd24d; background: rgba(255,210,77,0.12); }
+.band-behind { color: #5fd87f; background: rgba(95,216,127,0.12); }
+.school-metrics { display: flex; gap: 12rpx; }
+.metric { flex: 1; background: var(--xf-bg); border-radius: 12rpx; padding: 16rpx 8rpx; text-align: center; }
+.m-v { display: block; font-size: 30rpx; font-weight: 700; color: var(--xf-text); }
+.m-k { display: block; margin-top: 6rpx; font-size: 22rpx; color: var(--xf-text-3); }
+.gap-ahead { color: #ff8f6b; }
+.gap-near { color: #ffd24d; }
+.gap-behind { color: #5fd87f; }
+.school-foot { display: flex; align-items: center; flex-wrap: wrap; gap: 16rpx; margin-top: 20rpx; }
+.src-badge { font-size: 21rpx; padding: 6rpx 16rpx; border-radius: 8rpx; }
+.src-official { color: #6db3f2; background: rgba(109,179,242,0.12); }
+.src-est { color: #9aa3b2; background: rgba(154,163,178,0.12); }
+.foot-batch { font-size: 22rpx; color: var(--xf-text-3); }
+.foot-link { font-size: 22rpx; color: #6db3f2; margin-left: auto; }
+.notes { margin-top: 8rpx; }
+.note { display: block; font-size: 22rpx; color: var(--xf-text-3); line-height: 1.6; margin-bottom: 8rpx; }
+.xf-empty { display: flex; flex-direction: column; align-items: center; padding: 60rpx 20rpx; gap: 16rpx; }
+.xf-empty-title { font-size: 30rpx; color: var(--xf-text-2); font-weight: 600; }
+.xf-empty-desc { font-size: 24rpx; color: var(--xf-text-3); text-align: center; line-height: 1.5; }
+</style>

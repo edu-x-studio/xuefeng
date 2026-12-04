@@ -93,6 +93,9 @@ export const api = {
   // S10-B 志愿个数上限：各省本科批/专科批配额 + 建议 冲/稳/保 分布
   volunteerLimit: (province: string) =>
     request("GET", "/api/admission/volunteer-limit", { province }),
+  // S1 同分去向：按位次区间查「同分考生实际去了哪些院校」（复用投档线）
+  sameRankSchools: (params) => request("GET", "/api/same-rank/schools", params),
+  sameRankCoverage: () => request("GET", "/api/same-rank/coverage"),
 };
 
 export default api;

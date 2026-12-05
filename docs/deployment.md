@@ -178,6 +178,40 @@ uvicorn main:app --host 0.0.0.0 --port 8000 --reload
 `main.py` 默认白名单（localhost 的 5173/8000/8080）是给 H5 跨域用的；
 小程序 `wx.request` 不走浏览器同源策略，不受 CORS 约束。
 
+**④ 前端连不上、后端日志却很干净：先按日志四象限定位，别急着改代码。**
+后端有访问日志中间件（`OBS.install`），每个到达后端的请求都会打一行
+`method / path / status`。所以「后端没异常」本身就分情况，先看日志里有没有这次请求：
+
+| 后端日志 | 结论 | 排查方向 |
+| --- | --- | --- |
+| 完全没有请求记录 | 请求根本没到后端 | base URL / 网络 / 监听地址（回到 ①②） |
+| 有记录但 404 | 路径真不匹配 | 前后端代码版本不同步，pull 最新代码 |
+| 有 200 但前端报错 | 到了后端，跨域或前端解析 | 看浏览器控制台 CORS / `detail` |
+| 有 OPTIONS 无后续 | 浏览器预检被拦 | 前端 origin 不在 CORS 白名单 |
+
+路径本身已核对：前端 `utils/api.ts` 调用的 `/api/health`、`/api/admission/search`、
+`/api/verdict`、`/api/same-rank/*`、`/api/employment/*`、`/api/civil-service/*`
+等，与 `main.py` 注册的路由一一对应——**先不要怀疑路径没匹配**。
+
+排查命令（按顺序跑，定位到哪一象限就停）：
+
+```bash
+# ① 后端在不在、绑哪个地址？（127.0.0.1:8000 就是问题所在）
+lsof -nP -iTCP:8000 -sTCP:LISTEN
+# ② 健康接口本机能否通？顺带看返回的 cors_origins 白名单
+curl -s http://localhost:8000/api/health | head -c 300
+curl -s http://<前端配的IP>:8000/api/health | head -c 300
+# ③ 当前 Mac 真实内网 IP（换 WiFi/断 VPN 后 .env.development 里写死的 IP 会失效）
+ipconfig getifaddr en0
+# ④ 前端 dev server 实际端口（默认 5173）
+lsof -nP -iTCP:5173 -sTCP:LISTEN
+```
+
+⚠️ 头号嫌疑：`frontend/.env.development` 的 `VITE_API_BASE` 若写成某个固定内网 IP
+（如 `172.0.100.x`，非标准私有网段，多为 VPN 虚拟地址），换网络后即失效。
+只在电脑浏览器预览就改回 `http://localhost:8000`；真机联调才用 ③ 查到的新 IP，
+并确保后端绑 `0.0.0.0`、手机同 WiFi、放行防火墙。
+
 ### D3. 真机预览（开发版）
 
 真机上 `localhost` 指向手机自己，必挂。联调步骤：

@@ -114,6 +114,8 @@ export const api = {
   // A2 数据溯源：用户侧查看本省数据来源 / 官方覆盖 / 体检摘要
   dataLineage: (params?: { province?: string; subject?: string; year?: number }) =>
     request("GET", "/api/data-lineage", params || {}),
+  // B2 数据覆盖矩阵：逐年 × 逐省的覆盖状态与缺口诚实分类
+  dataCoverage: () => request("GET", "/api/data-coverage"),
 };
 
 export default api;

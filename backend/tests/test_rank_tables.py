@@ -190,7 +190,8 @@ def test_years_overview_and_doc():
     assert years_desc == sorted(years_desc, reverse=True)
     y0 = ys[0]
     p0 = y0["provinces"][0]
-    assert set(p0) == {"province", "subjects", "rows", "source_url"}
+    # fetched_at 为真实抓取时间（向后兼容新增），用于采集台账时效信号
+    assert set(p0) == {"province", "subjects", "rows", "source_url", "fetched_at"}
     doc = RT.doc(y0["year"], p0["province"])
     assert doc and doc["meta"]["province"] == p0["province"]
     assert RT.doc(1999, "广东") is None

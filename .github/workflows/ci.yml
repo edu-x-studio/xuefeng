@@ -29,6 +29,10 @@ jobs:
         run: |
           python -c "from db import init_db; init_db()" && \
           python scripts/manage_data.py validate "$(python -c "import sys; sys.path.insert(0,'.'); from db import repository as repo; print(repo.active_year())")"
+      # 数据完整度 × 时效性快照：每次推送产出审计摘要，让覆盖变化/数据陈旧可见，
+      # 与本地 `python scripts/audit_data.py` 同一口径（不重造轮子）。
+      - name: Data completeness & freshness audit
+        run: python scripts/audit_data.py
       # C4：测试产物（.bk_tmp / __pycache__）长期会膨胀到几十 MB，CI 后置清理，
       # 避免临时目录把仓库体积越滚越大（本地可用同脚本 --dry-run 核对）。
       - name: Clean test temp artifacts (C4)

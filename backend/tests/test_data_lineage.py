@@ -53,3 +53,36 @@ def test_caveat_discipline():
     assert "estimated_real" in r["caveat"]
     assert "永不标官方" in r["caveat"]
     assert "不提升权威等级" in r["caveat"]
+
+
+def test_coverage_matrix_shape():
+    """覆盖矩阵：5 年 × 31 省 = 155 槽，两个数据集各自计数，缺口带原因。"""
+    r = DL.coverage()
+    assert r["ok"] is True
+    assert r["data_date"] == C.DATA_DATE
+    assert len(r["years"]) == 5
+    assert len(r["provinces"]) == 31
+    assert len(r["matrix"]) == 5
+    assert r["summary"]["slots"] == 155
+    assert 0 <= r["summary"]["rank_table_pct"] <= 100
+    assert 0 <= r["summary"]["control_line_pct"] <= 100
+    # 每个省年槽都明确标注了两个数据集是否覆盖
+    for row in r["matrix"]:
+        assert len(row["provinces"]) == 31
+        for prov, cell in row["provinces"].items():
+            assert isinstance(cell["rank_table"], bool)
+            assert isinstance(cell["control_line"], bool)
+            if not cell["rank_table"]:
+                assert cell["rank_gap_reason"] in r["gap_reason_labels"]
+
+
+def test_coverage_gap_reasons_honest():
+    """缺口原因必须诚实：西藏=官方不发布，不能显示成「同步即可得」。"""
+    r = DL.coverage()
+    y2026 = next(row for row in r["matrix"] if row["year"] == 2026)
+    assert y2026["provinces"]["西藏"]["rank_gap_reason"] == "official_not_published"
+    # 每个 reason 都有可读中文标签
+    for label in r["gap_reason_labels"].values():
+        assert label
+    # 不能出现「同步即可得」这类误导措辞
+    assert "同步即可" not in str(r["caveat"])

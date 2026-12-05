@@ -229,6 +229,15 @@ def data_lineage(province: str = Query("", max_length=32),
     return DL.lineage(province=province, subject=subject, year=year)
 
 
+@app.get("/api/data-coverage")
+def data_coverage():
+    """B2 数据覆盖矩阵：逐年 × 逐省的一分一段表/省控线覆盖 + 缺口诚实分类。
+
+    只读聚合，不触发抓取；供关于页与管理端展示「哪些数据有、哪些没有、为什么」。
+    """
+    return DL.coverage()
+
+
 @app.get("/api/admission/control-line-years")
 def control_line_years():
     """近五年官方省控线：可用年份、覆盖省份、来源链接（年度罗盘入口）。"""

@@ -17,6 +17,7 @@ from services import content as C
 from services import admission as A
 from services import school_lines as SL
 from services import data_quality as DQ
+from services import control_lines as CL
 
 
 def _health_summary() -> dict:
@@ -115,4 +116,99 @@ def lineage(province: str = "", subject: str = "", year: int | None = None) -> d
             "官方发布（可点开原始来源）与真实抓取/公开整理必须分档；"
             "estimated_real 永不标官方。同步只提升数据可用性，不提升权威等级。"
         ),
+    }
+
+
+# ---------------------------------------------------------------------------
+# 覆盖矩阵（B2）：按年 × 省展示一分一段表 / 省控线覆盖，缺口原因诚实分类。
+# ---------------------------------------------------------------------------
+_ALL_PROVINCES = [
+    "北京", "天津", "河北", "山西", "内蒙古", "辽宁", "吉林", "黑龙江",
+    "上海", "江苏", "浙江", "安徽", "福建", "江西", "山东", "河南",
+    "湖北", "湖南", "广东", "广西", "海南", "重庆", "四川", "贵州",
+    "云南", "西藏", "陕西", "甘肃", "青海", "宁夏", "新疆",
+]
+
+
+def _gap_reason(prov: str, year: int, rank_entry: dict) -> str:
+    """缺口原因分类——不臆造、不含糊，让用户知道「为什么没有」。"""
+    if prov == "西藏":
+        return "official_not_published"   # 西藏官方从不发布一分一段表
+    known = (rank_entry.get("known_gaps") or {}).get(str(year)) or \
+            (rank_entry.get("known_gaps") or {}).get(year)
+    if known:
+        text = str(known)
+        if "图片" in text or "OCR" in text or "JPG" in text:
+            return "image_only_no_ocr"
+        if "HTTPS" in text or "沙箱" in text or "不通" in text:
+            return "site_unreachable"
+        return "third_party_unavailable"
+    if rank_entry.get("status") == "blocked":
+        return "blocked"
+    return "source_not_published"          # 源站当年未发布 / 适配器未配
+
+
+def coverage() -> dict:
+    """数据覆盖矩阵：逐年 × 逐省的覆盖状态 + 缺口原因分类。
+
+    只读，复用 rank_sync.overview / control_lines.available_years 现成事实，
+    不触发任何抓取。所有缺口都给出诚实原因，绝不显示为「同步即可得」。
+    """
+    try:
+        from rank_sync import overview as rank_overview
+        ov = rank_overview()
+        rank_by_prov = {r["province"]: r for r in ov.get("provinces", [])}
+    except Exception:
+        rank_by_prov = {}
+
+    try:
+        cl = CL.available_years()
+        cl_by_year = {int(y): set(b.get("provinces", []))
+                      for y, b in cl.get("by_year", {}).items()}
+    except Exception:
+        cl_by_year = {}
+
+    years = sorted(set(list(cl_by_year.keys()) + [2022, 2023, 2024, 2025, 2026]), reverse=True)
+    matrix = []
+    for year in years:
+        row = {"year": year, "provinces": {}}
+        for prov in _ALL_PROVINCES:
+            re = rank_by_prov.get(prov, {})
+            rank_cov = year in (re.get("covered_years") or [])
+            cl_cov = prov in cl_by_year.get(year, set())
+            cell = {
+                "rank_table": rank_cov,
+                "control_line": cl_cov,
+            }
+            if not rank_cov:
+                cell["rank_gap_reason"] = _gap_reason(prov, year, re)
+            row["provinces"][prov] = cell
+        matrix.append(row)
+
+    # 汇总统计（供关于页一句话概览）
+    rank_total = sum(1 for r in matrix for c in r["provinces"].values() if c["rank_table"])
+    cl_total = sum(1 for r in matrix for c in r["provinces"].values() if c["control_line"])
+    slots = len(matrix) * len(_ALL_PROVINCES)
+    return {
+        "ok": True,
+        "data_date": C.DATA_DATE,
+        "years": years,
+        "provinces": _ALL_PROVINCES,
+        "matrix": matrix,
+        "summary": {
+            "slots": slots,
+            "rank_table_covered": rank_total,
+            "rank_table_pct": round(rank_total / slots * 100, 1) if slots else 0,
+            "control_line_covered": cl_total,
+            "control_line_pct": round(cl_total / slots * 100, 1) if slots else 0,
+        },
+        "gap_reason_labels": {
+            "official_not_published": "官方不发布该数据",
+            "image_only_no_ocr": "官方仅图片版、不做 OCR",
+            "site_unreachable": "源站不可达",
+            "blocked": "已探明硬阻碍",
+            "third_party_unavailable": "无可用第三方转录",
+            "source_not_published": "源站当年未发布/尚未采集",
+        },
+        "caveat": "缺口均如实标注原因；一分一段表覆盖不代表官方投档线覆盖，两者独立分档。",
     }

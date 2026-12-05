@@ -47,6 +47,8 @@ def years() -> list[dict]:
                 "subjects": sorted(subs.keys()),
                 "rows": sum(len(v["rows"]) for v in subs.values()),
                 "source_url": doc["meta"].get("source_url", ""),
+                # 真实抓取时间（向后兼容：新增键，不影响既有调用方）
+                "fetched_at": doc["meta"].get("fetched_at", ""),
             })
         if provs:
             out.append({"year": int(ydir.name), "provinces": provs})

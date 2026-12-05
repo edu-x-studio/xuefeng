@@ -225,6 +225,11 @@
                 <text class="src-entry-t">查看本省数据溯源（谁提供、多少行、何时更新）</text>
                 <app-icon name="chevron-right" color="#8f96a2" :size="22"></app-icon>
               </view>
+              <view class="src-entry" @click="coverageOpen = true">
+                <app-icon name="shield" color="#c2c8d0" :size="26"></app-icon>
+                <text class="src-entry-t">数据覆盖地图（哪些省/年份有数据、为什么缺）</text>
+                <app-icon name="chevron-right" color="#8f96a2" :size="22"></app-icon>
+              </view>
             </wd-collapse-item>
           </wd-collapse>
         </view>
@@ -269,6 +274,7 @@
       <text class="ver">v{{ version }} · 数据 {{ date }}</text>
     </view>
     <lineage-drawer v-model="lineageOpen" :province="pf.province" :subject="pf.subject" />
+    <coverage-drawer v-model="coverageOpen" />
     <wd-toast />
   </wd-config-provider>
 </template>
@@ -292,6 +298,7 @@ const schoolCount = ref(0);
 const open = ref<string[]>([]);
 const src = ref<Record<string, any>>({});
 const lineageOpen = ref(false);
+const coverageOpen = ref(false);
 
 const toast = useToast();
 

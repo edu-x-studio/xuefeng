@@ -117,7 +117,10 @@ def _actual_coverage() -> dict:
     for ynode in RT.years():
         for pnode in ynode["provinces"]:
             actual[_cell_key(ynode["year"], pnode["province"], "rank_table")] = {
-                "subjects": pnode["subjects"], "rows": pnode["rows"]}
+                "subjects": pnode["subjects"], "rows": pnode["rows"],
+                # 真实来源与抓取时间：自动标定的格子也有可追溯的时间信号
+                "source_url": pnode.get("source_url", ""),
+                "imported_at": pnode.get("fetched_at", "")}
 
     control_path = os.path.join(DATA_DIR, "admission_control_lines_2022_2026.json")
     try:
@@ -162,16 +165,25 @@ def matrix() -> dict:
                 "source_url": "", "source_org": "", "note": "库内已有数据（自动标定）",
                 "operator": "auto", "updated_at": None, "auto": True, **info,
             }
+            # 自动标定的格子用实测数据的真实抓取时间作时效信号（无则不填）
+            imported = info.get("imported_at")
+            if imported:
+                registered[key]["updated_at"] = imported
         else:
             cell["actual"] = info
     cells = {k: c for k, c in registered.items()}
+    # 顶层 updated_at：人工登记时间与自动标定时间的最大值（真实信号，不造假）
+    timestamps = [ledger["updated_at"]] + [
+        c.get("updated_at") for c in cells.values() if c.get("updated_at")]
+    timestamps = [t for t in timestamps if t]
+    top_updated = max(timestamps) if timestamps else None
     return {
         "years": years,
         "provinces": PROVINCES,
         "categories": CATEGORIES,
         "statuses": STATUSES,
         "cells": cells,
-        "updated_at": ledger["updated_at"],
+        "updated_at": top_updated,
         "counts": {
             "registered": len(ledger["cells"]),
             "actual_cells": len(actual),

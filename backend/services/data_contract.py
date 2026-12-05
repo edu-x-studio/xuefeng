@@ -136,6 +136,25 @@ def mark_derived(data: dict, fields: Iterable[str], *, note: str = "") -> dict:
     return data
 
 
+def mark_field_derived(data: dict, fields: Iterable[str], *, note: str = "") -> dict:
+    """给「部分字段」打派生标记，不改变顶层 data_source。
+
+    与 mark_derived() 的区别：后者把整个对象的 data_source 改成 derived，适用于
+    整个返回体都是派生的场景；本函数适用于「对象里既有官方事实字段、又有算法
+    派生字段」的混合场景（如 verdict 的 bands、civil_service 的 ease），只标记
+    哪些字段是派生的，避免把官方门槛一起降级。
+
+    写入 ``_derived_fields``（累积）与可选 ``_derived_note``，供前端/审计识别。
+    """
+    bucket = data.setdefault("_derived_fields", [])
+    for f in fields:
+        if f not in bucket:
+            bucket.append(f)
+    if note:
+        data["_derived_note"] = note
+    return data
+
+
 def contract() -> dict:
     """供 /api/data-contract 与前端对齐用的契约描述。"""
     return {

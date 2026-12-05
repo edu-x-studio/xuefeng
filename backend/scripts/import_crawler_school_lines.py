@@ -1,4 +1,9 @@
-"""真实院校投档线导入（S2）：从公开爬虫仓库拉取掌上高考 2025 真实录取记录。
+"""院校投档线导入（S2 / P6 降级）：从公开爬虫仓库拉取掌上高考 2025 真实录取记录。
+
+P6 纪律（third-party demotion）：第三方抓取数据默认 **不作为生产源**。
+- 不带参数运行 = validate-only，只产出校验报告（位次与一分一段交叉核对），不写库；
+- 写库需 ``--mode commit --allow-production`` 双重显式授权，并在报告中标注。
+- 已落库的 estimated_real 行保留但永不标官方（P0 契约 never_official）。
 
 数据来源（真实、可核验、可点击）
 --------------------------------
@@ -254,14 +259,30 @@ def import_all(commit: bool, max_workers: int = 6, only: list[str] | None = None
 
 
 def main() -> int:
-    ap = argparse.ArgumentParser(description="导入掌上高考2025 真实院校投档线（对置版式数据侧）")
-    ap.add_argument("--commit", action="store_true", help="真正写库（默认 dry-run）")
+    ap = argparse.ArgumentParser(
+        description="掌上高考2025 投档线：默认仅校验（validate-only），第三方数据不再作为生产源")
+    ap.add_argument("--mode", choices=("validate-only", "commit"), default="validate-only",
+                    help="validate-only（默认，只产出校验报告不写库）/ commit（需配合 --allow-production）")
+    ap.add_argument("--commit", action="store_true",
+                    help="兼容旧用法，等价于 --mode commit；仍需 --allow-production 才写库")
+    ap.add_argument("--allow-production", action="store_true",
+                    help="显式授权将第三方抓取数据写入生产库（P6：第三方默认只校验）")
     ap.add_argument("--max-workers", type=int, default=6)
     ap.add_argument("--only", help="仅重试指定院校（逗号分隔），用于补齐瞬断")
     ap.add_argument("--json", action="store_true")
     args = ap.parse_args()
+
+    commit = args.mode == "commit" or args.commit
+    # P6 纪律：第三方为生产源必须显式双重授权；否则强制降级为校验模式。
+    if commit and not args.allow_production:
+        print("[P6] 第三方抓取数据默认不作为生产源：已降级为 validate-only。"
+              "如确需入库，请显式追加 --allow-production。", file=sys.stderr)
+        commit = False
+
     only = [x.strip() for x in args.only.split(",")] if args.only else None
-    rep = import_all(commit=args.commit, max_workers=args.max_workers, only=only)
+    rep = import_all(commit=commit, max_workers=args.max_workers, only=only)
+    rep["mode"] = "commit" if commit else "validate-only"
+    rep["third_party_production_allowed"] = bool(commit and args.allow_production)
     print(json.dumps(rep, ensure_ascii=False, indent=2, default=str))
     return 0
 

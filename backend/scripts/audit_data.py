@@ -162,6 +162,19 @@ def section_completeness() -> dict:
         ep = json.load(open(os.path.join("data", "employment_paths.json"), encoding="utf-8"))
         out["employment"] = {"paths": len(ep.get("paths", [])),
                              "meta_keys": list(ep.get("meta", {}).keys())}
+        # P5：高校官方就业质量报告覆盖（事实层），与通用推导分列统计
+        erp = os.path.join("data", "employment_reports.json")
+        if os.path.exists(erp):
+            er = json.load(open(erp, encoding="utf-8"))
+            reports = er.get("reports", [])
+            off_paths = sum(len(r.get("paths", [])) for r in reports)
+            out["employment"].update({
+                "official_reports": len(reports),
+                "official_universities": len({r.get("university") for r in reports}),
+                "official_report_paths": off_paths,
+                "all_official_have_url": all(r.get("source_url") for r in reports),
+                "source_tier": er.get("meta", {}).get("source_tier", ""),
+            })
     except Exception as e:
         out["employment"] = {"error": str(e)}
     try:

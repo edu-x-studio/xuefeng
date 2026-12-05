@@ -27,7 +27,7 @@ def _row(r: CivilServiceStat) -> dict:
     # P0：data_source 经契约归一（third_party_transcribed → estimated），
     # 前端 credGrade 对 estimated 恒不标官方；ease 是派生代理指标，恒标 derived。
     source = r.data_source or "official"
-    return {
+    out = {
         "exam": r.exam, "year": int(r.year or 0), "scope": r.scope, "key": r.key,
         "positions": int(r.positions or 0), "recruits": int(r.recruits or 0),
         "applicants": int(r.applicants or 0), "ratio": int(r.ratio or 0),
@@ -35,10 +35,13 @@ def _row(r: CivilServiceStat) -> dict:
         "data_source": DC.normalize(source),
         "source_tier": source,  # 保留原始 tier 供审计
         "is_fact": DC.is_fact(source),
-        "ease_is_derived": True,  # 易考度是岗位充裕度代理，非真实录取概率
+        "ease_is_derived": True,  # 兼容旧字段；P6 统一由 _derived_fields 表达
         "source_year": int(r.source_year or 0), "source_url": r.source_url or "",
         "note": r.note or "",
     }
+    # P6：易考度是岗位充裕度代理，统一走契约标记，不改顶层 data_source。
+    return DC.mark_field_derived(
+        out, ["ease"], note="易考度为岗位充裕度代理指标，非真实录取概率。")
 
 
 def _major_map() -> dict[str, str]:

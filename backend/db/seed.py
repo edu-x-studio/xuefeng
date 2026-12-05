@@ -18,8 +18,8 @@ from sqlalchemy import select
 
 from .database import session_scope
 from .models import (AdminUser, AdmissionBaseline, CivilServiceStat,
-                     EliteUniversity, EmploymentPath, Major, Resource, Setting,
-                     University)
+                     EliteUniversity, EmploymentPath, EmploymentReport, Major,
+                     Resource, Setting, University)
 
 DATA_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "data"))
 SHARED_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "shared"))
@@ -441,7 +441,75 @@ def sync_employment(session) -> dict:
         stat["total"] += 1
 
     _set_setting(session, "employment_meta", json.dumps(data.get("meta", {}), ensure_ascii=False))
+
+    # P5：高校官方《就业质量报告》逐校转录（事实层），与通用推导并存，官方优先。
+    rstat = _sync_employment_reports(session)
+    stat["official_reports"] = rstat.get("reports", 0)
+    stat["official_paths"] = rstat.get("inserted", 0) + rstat.get("updated", 0)
     session.flush()
+    return stat
+
+
+def _sync_employment_reports(session) -> dict:
+    """高校官方就业质量报告逐条转录 → employment_reports 表（P5 事实层）。
+
+    按 (university, major, family) 幂等 upsert；无 source_url/evidence 的行跳过
+    （不编造无来源数据）。data_source 固定 official，前端 credGrade 落官方档。
+    """
+    path = os.path.join(DATA_DIR, "employment_reports.json")
+    if not os.path.exists(path):
+        return {"reports": 0, "inserted": 0, "updated": 0, "skipped": 0}
+    data = _read_json(path)
+    reports = data.get("reports", [])
+    stat = {"reports": 0, "inserted": 0, "updated": 0, "skipped": 0}
+
+    existing = {(e.university, e.major, e.family): e
+                for e in session.scalars(select(EmploymentReport)).all()}
+    seen: set[tuple[str, str, str]] = set()
+    for rep in reports:
+        university = (rep.get("university") or "").strip()
+        source_url = (rep.get("source_url") or "").strip()
+        if not university or not source_url:
+            stat["skipped"] += 1
+            continue
+        stat["reports"] += 1
+        for it in rep.get("paths", []):
+            major = (it.get("major") or "").strip()
+            family = (it.get("family") or "").strip()
+            evidence = (it.get("evidence") or "").strip()
+            if not major or not family or not evidence:
+                stat["skipped"] += 1
+                continue
+            key = (university, major, family)
+            if key in seen:
+                stat["skipped"] += 1
+                continue
+            seen.add(key)
+            payload = {
+                "jobs": json.dumps(it.get("jobs") or [], ensure_ascii=False),
+                "evidence": evidence,
+                "metric": (it.get("metric") or "").strip()[:32],
+                "report_title": (rep.get("report_title") or "")[:255],
+                "source_url": source_url,
+                "source_org": (rep.get("source_org") or "")[:128],
+                "report_year": int(rep.get("report_year") or 0),
+                "data_source": "official",
+            }
+            row = existing.get(key)
+            if row is None:
+                session.add(EmploymentReport(university=university, major=major,
+                                             family=family, **payload))
+                stat["inserted"] += 1
+            else:
+                changed = any(getattr(row, k) != v for k, v in payload.items())
+                if changed:
+                    for k, v in payload.items():
+                        setattr(row, k, v)
+                    stat["updated"] += 1
+                else:
+                    stat["skipped"] += 1
+    _set_setting(session, "employment_reports_meta",
+                 json.dumps(data.get("meta", {}), ensure_ascii=False))
     return stat
 
 
@@ -634,7 +702,8 @@ def sync_all(targets: list[str] | None = None, force: bool = False) -> dict:
             elif target == "content":
                 sig = _signature(os.path.join(SHARED_DIR, "content.json"))
             elif target == "employment":
-                sig = _signature(os.path.join(DATA_DIR, "employment_paths.json"))
+                sig = _signature(os.path.join(DATA_DIR, "employment_paths.json"),
+                                 os.path.join(DATA_DIR, "employment_reports.json"))
             elif target == "civil_service":
                 sig = _signature(os.path.join(DATA_DIR, "civil_service.json"),
                                  os.path.join(DATA_DIR, "civil_service_official.json"))

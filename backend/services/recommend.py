@@ -16,6 +16,7 @@
 因此每条推荐都带 ``basis`` 说明，前端需原样展示，避免把「院校池」误读成「能上」。
 """
 from . import admission as A
+from . import data_contract as DC
 from . import school_lines as SL
 
 # 层次 → 院校池筛选条件（tier 走 985/211 标记，其余走办学层次）
@@ -235,7 +236,7 @@ def recommend_schools(province: str, subject: str, user_rank: int,
         notes.insert(0, "该省尚未导入院校级投档线，院校行不含「去年最低分」；"
                         "可在管理端「校线导入」上传本省投档表后重新生成。")
 
-    return {
+    out = {
         "ok": True, "province": province, "subject": subject, "user_rank": user_rank,
         "major": major["name"] if major else None,
         "data_source": th.get("data_source", "estimated"),
@@ -245,6 +246,10 @@ def recommend_schools(province: str, subject: str, user_rank: int,
         "official_hits": official_hits,          # P3：official 占比供前端徽章/看板
         "notes": notes,
     }
+    # P6：层次判定/院校排序为算法派生；门槛与校线保留各自来源，顶层 data_source 不变。
+    return DC.mark_field_derived(
+        out, ["tiers", "summary"],
+        note="冲/稳/保层次与院校排序按位次算法派生；门槛/校线保留各自 data_source。")
 
 
 def _basis(tier: str, school_line_hits: int = 0, shared_with: str = None) -> str:

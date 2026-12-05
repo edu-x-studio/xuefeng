@@ -80,7 +80,7 @@
 
       <!-- ---------------- S2 按就业查（职业族 → 专业） ---------------- -->
       <block v-if="view === 'employment'">
-        <view class="emp-note">从职业族反查可对应的专业。岗位为通用职业分类推导，非官方逐专业就业统计。</view>
+        <view class="emp-note">从职业族反查可对应的专业。<text v-if="empOfficialUniversities > 0">其中 {{ empOfficialPaths }} 条来自 {{ empOfficialUniversities }} 所高校《就业质量报告》原文（标「官方」可点开核验）</text><text v-else>当前为通用职业分类推导，非官方逐专业就业统计。</text></view>
         <scroll-view class="filters" scroll-x="true">
           <view class="chips">
             <wd-tag v-for="f in familyOptions" :key="f" :type="curFamily === f || (!curFamily && f === '全部职业族') ? 'primary' : 'default'"
@@ -91,9 +91,15 @@
         <view class="count">共 {{ reverseMajors.length }} 个专业{{ !empLoaded ? '（数据加载中或后端未连接）' : '' }}</view>
         <view class="grid">
           <view v-for="m in reverseMajors" :key="m.major" class="rmcard">
-            <view class="mhead"><text class="mname">{{ m.major }}</text></view>
+            <view class="mhead">
+              <text class="mname">{{ m.major }}</text>
+              <text v-if="m.hasOfficial" class="emp-official-chip">官方报告</text>
+            </view>
             <view class="tags">
-              <wd-tag v-for="j in m.jobs" :key="j" type="default" plain>{{ j }}</wd-tag>
+              <wd-tag v-for="j in m.jobs" :key="j" :type="j.official ? 'success' : 'default'" plain>{{ j.label }}</wd-tag>
+            </view>
+            <view v-if="m.officialSource" class="emp-src" @click="open(m.officialSource)">
+              {{ m.officialUniversity }} · 查看报告 ↗
             </view>
           </view>
         </view>
@@ -301,6 +307,8 @@ function goCivil(name: string) {
 
 // 反向查：职业族 → 专业清单（本地从全量映射反推，无需额外请求）
 const empFamilies = ref<{ family: string; major_count: number }[]>([]);
+const empOfficialPaths = ref(0);
+const empOfficialUniversities = ref(0);
 const curFamily = ref("");
 const familyOptions = computed(() => ["全部职业族", ...empFamilies.value.map((f) => f.family)]);
 const reverseMajors = computed(() => {
@@ -308,13 +316,30 @@ const reverseMajors = computed(() => {
   const filtered = curFamily.value && curFamily.value !== "全部职业族"
     ? paths.filter((p) => p.family === curFamily.value)
     : paths;
-  const map = new Map<string, Set<string>>();
+  // P5：岗位带官方标记；同 major 保留一条官方来源供点击核验
+  const map = new Map<string, Map<string, { label: string; official: boolean }>>();
+  const sources = new Map<string, { url: string; university: string }>();
   for (const p of filtered) {
-    if (!map.has(p.major)) map.set(p.major, new Set());
-    p.jobs.forEach((j: string) => map.get(p.major)!.add(j));
+    if (!map.has(p.major)) map.set(p.major, new Map());
+    const isOfficial = p.data_source === "official" && !!p.source_url;
+    p.jobs.forEach((j: string) => {
+      const key = j + (isOfficial ? "#o" : "");
+      map.get(p.major)!.set(key, { label: j, official: isOfficial });
+    });
+    if (isOfficial && !sources.has(p.major)) {
+      sources.set(p.major, { url: p.source_url, university: p.university || p.source_org || "高校" });
+    }
   }
-  return Array.from(map, ([major, jobs]) => ({ major, jobs: Array.from(jobs) }))
-    .sort((a, b) => a.major.localeCompare(b.major, "zh"));
+  return Array.from(map, ([major, jobs]) => {
+    const src = sources.get(major);
+    return {
+      major,
+      jobs: Array.from(jobs.values()),
+      hasOfficial: !!src,
+      officialSource: src?.url || "",
+      officialUniversity: src?.university || "",
+    };
+  }).sort((a, b) => a.major.localeCompare(b.major, "zh"));
 });
 
 async function loadEmployment() {
@@ -327,6 +352,8 @@ async function loadEmployment() {
         map[p.major].push(p);
       }
       empMap.value = map;
+      empOfficialPaths.value = Number(r.official_count || 0);
+      empOfficialUniversities.value = Number(r.official_universities || 0);
       // 职业族计数
       const fc: Record<string, number> = {};
       for (const p of r.paths || []) fc[p.family] = (fc[p.family] || 0) + 1;
@@ -562,6 +589,11 @@ onLoad(async () => {
   border-radius: 0; padding: 12rpx 16rpx; margin-bottom: 16rpx;
 }
 .rmcard { background: var(--xf-surface); border: 1px solid var(--xf-line); border-radius: 0; padding: 18rpx 22rpx; }
+.emp-official-chip {
+  font-size: 18rpx; color: var(--xf-official); border: 1px solid var(--xf-official);
+  padding: 2rpx 10rpx; border-radius: 0; flex-shrink: 0;
+}
+.emp-src { font-size: 20rpx; color: var(--xf-official); margin-top: 10rpx; }
 
 /* 学校图谱 */
 .panel { background: var(--xf-surface); border: 1px solid var(--xf-line); border-radius: 0; padding: 22rpx; margin-bottom: 20rpx; }

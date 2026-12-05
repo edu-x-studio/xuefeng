@@ -247,3 +247,30 @@ S7-C 的「≥10 条校线 / ≥5 所院校」是经验值。S8-B 用
   KNOWN_GAPS；`source_archive.scan_gaps()` 将其登记为 `pending_manual`，每行挂**考试院官方链接**
   （G0 地基替换第三方镜像）供人工点击处理。浙江 2026 官网仅「二段线上」表（不含录取考生、
   位次系统性偏低），明确不取。
+
+### 第三波 P5 就业质量报告逐校转录
+- `employment_reports.json`：**23 所高校 / 37 条**《2024 届毕业生就业质量年度报告》官网原件转录，
+  每条带可点 `source_url`（高校信息公开网 / 就业网 / 教育部国家大学生就业服务平台 ncss.cn），
+  `data_source=official`。**含真正的「专业 → 行业 / 岗位」逐条数据**（湖北工程学院、华东师大传播学院、
+  闽南师大计算机/数学学院等），及全校去向分布佐证。
+- 新表 `employment_reports`（`db/models.py`）与通用推导 `employment_paths` 并存：
+  `sync_employment` 内 `_sync_employment_reports` 按 (university, major, family) 幂等 upsert，
+  无 source_url/evidence 跳过（不编造）。
+- `services/employment.py`：`paths()/jobs_of()/majors_of()/families()` 合并官方行（事实层，在前）
+  与推导行（派生层，在后），透传 `university/source_url/source_org`；图谱页按 `data_source`
+  显示「官方报告」徽章 + 可点来源链接。报告未覆盖的专业继续用通用推导并标 `derived/estimated`。
+- 数字照录报告原文、不做二次推算；抽检可点开核验。覆盖率诚实展示，不假装全国覆盖。
+
+### 第三波 P6 派生层升级 + 第三方降级为校验（最终数据血统）
+- **第三方默认只校验**：`scripts/import_crawler_school_lines.py` 默认 `--mode=validate-only`，
+  只产出校验报告不写库；写库需 `--mode commit --allow-production` 双重显式授权并在报告标注。
+  已落库 14023 行 `estimated_real`（掌上高考快照）保留但按 P0 契约永不标官方。
+- **派生字段统一走契约**：`data_contract.mark_field_derived()` 给「混合对象里的派生字段」
+  打 `_derived_fields` 标记而不降级顶层来源——`verdict.bands`（冲稳保位次倍数）、
+  `civil_service.ease`（岗位充裕度代理）、`recommend.tiers/summary`（层次判定/排序）。
+- `data_quality.third_party_validation_report()`：第三方快照/基线 14023 行标记为
+  `role=validation_only`、`is_fact=False`，只与官方转录交叉校验（7 处告警），不展示为事实。
+  `health_report()` 挂 `third_party_validation` + `contract_check`（unknown_sources 为空、合规）。
+- **最终 data_source 口径**：五档 `official / official_transcribed / derived / estimated / demo`，
+  全端归一无野值；`estimated_real / third_party_* / real / school_line` 一律归 `estimated`，
+  前端 `credGrade` 对估算档恒不标官方。事实层（考试院/教育部/高校官网原件 + 官方转录）才显示官方徽章。

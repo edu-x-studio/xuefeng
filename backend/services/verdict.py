@@ -11,6 +11,7 @@
 """
 
 from . import admission as A
+from . import data_contract as DC
 
 # 冲/稳/保：以「院校去年投档位次 / 你的位次」的倍数定义。
 #   0.70–0.92×：学校线在你之前 → 冲
@@ -250,7 +251,7 @@ def build(province: str, subject: str, user_rank: int) -> dict:
     else:
         basis = f"依据推算基线（{province}无官方省控线数据）"
 
-    return {
+    out = {
         "ok": True,
         "case": case,
         "province": province,
@@ -266,3 +267,8 @@ def build(province: str, subject: str, user_rank: int) -> dict:
         "basis": basis,
         "data_source": th.get("data_source"),
     }
+    # P6：冲稳保区间是「位次×倍数」算法派生，不是采集事实；门槛 gates 仍保留各自来源。
+    # 顶层 data_source 保持门槛口径不变，只对 bands 打派生标记。
+    return DC.mark_field_derived(
+        out, ["bands"],
+        note="冲/稳/保区间按位次倍数算法派生，非官方发布；门槛 gates 保留各自 data_source。")

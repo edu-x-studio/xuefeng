@@ -195,6 +195,32 @@ class EmploymentPath(Base):
     __table_args__ = (UniqueConstraint("major", "family", name="uq_employment_path"),)
 
 
+class EmploymentReport(Base):
+    """高校官方《就业质量报告》逐条转录（P5，事实层）。
+
+    与 EmploymentPath（通用职业分类推导，派生层）并存，服务层合并输出时本表优先。
+    每条带 source_url（高校官网报告页）+ source_org，data_source=official。
+    唯一键 (university, major, family) —— 同一专业可有多所高校的官方报告佐证。
+    """
+    __tablename__ = "employment_reports"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    university: Mapped[str] = mapped_column(String(128), index=True)
+    major: Mapped[str] = mapped_column(String(64), index=True)
+    family: Mapped[str] = mapped_column(String(64), index=True)
+    jobs: Mapped[str] = mapped_column(Text, default="[]")               # JSON 数组
+    evidence: Mapped[str] = mapped_column(Text, default="")             # 报告原文摘录（不截断）
+    metric: Mapped[str] = mapped_column(String(32), default="")         # 行业流向/职业流向/全校去向分布
+    report_title: Mapped[str] = mapped_column(String(255), default="")
+    source_url: Mapped[str] = mapped_column(String(512), default="")
+    source_org: Mapped[str] = mapped_column(String(128), default="")
+    report_year: Mapped[int] = mapped_column(Integer, default=0)
+    data_source: Mapped[str] = mapped_column(String(32), default="official")
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now, onupdate=_now)
+    __table_args__ = (UniqueConstraint("university", "major", "family",
+                                       name="uq_employment_report"),)
+
+
 class CivilServiceStat(Base):
     """公考统计：按 考试×年份×scope×key 的招录概览（官方职位表聚合，S3）。"""
 

@@ -175,6 +175,38 @@ def control_line_violations() -> list[dict]:
     return out
 
 
+def third_party_validation_report() -> dict:
+    """P6：第三方快照/基线降级为「仅校验」的对外说明与统计。
+
+    第三方（掌上高考快照 estimated_real、gaokao-advisor 基线、third_party_*）
+    不再作为生产展示源：它们只用于与官方转录做交叉印证。本函数给出可作为校验
+    的行数、告警数及降级说明，供健康报告与前端「数据血统」展示。
+    """
+    with session_scope() as s:
+        rows = s.execute(
+            select(SchoolLine.data_source, SchoolLine.min_score, SchoolLine.min_rank,
+                   SchoolLine.year, SchoolLine.province, SchoolLine.subject,
+                   SchoolLine.batch)
+        ).all()
+        third_sources = {"estimated_real", "estimated", "third_party", "third_party_text",
+                         "third_party_transcribed", "third_party_snapshot", "school_line", "real"}
+    third_rows = [r for r in rows if (r[0] or "estimated_real") in third_sources]
+    warnings = 0
+    for ds, score, rank, year, prov, subj, batch in third_rows:
+        if cross_check({"year": year, "province": prov, "subject": subj,
+                        "batch": batch, "min_score": score, "min_rank": rank}) is not None:
+            warnings += 1
+    return {
+        "role": "validation_only",
+        "third_party_rows": len(third_rows),
+        "cross_check_warnings": warnings,
+        "sources": sorted({(r[0] or "estimated_real") for r in third_rows}),
+        "is_fact": False,
+        "note": "第三方抓取/基线仅用于与官方转录交叉校验，不作为展示数据、永不标官方；"
+                "import_crawler_school_lines.py 默认 validate-only，入库需显式授权。",
+    }
+
+
 def health_report() -> dict:
     """一键体检：官方覆盖 / 溯源台账 / 落地区待办 / 交叉校验复检 / 跨年突变 / 种子一致性。"""
     from services import school_lines as SL  # 局部导入避免环
@@ -245,6 +277,7 @@ def health_report() -> dict:
             "samples": samples,
             "note": "checked=有一分一段表可比且偏差超阈值的行数；无表可比（年份/省份未同步）不计数；覆盖全部数据来源",
         },
+        "third_party_validation": third_party_validation_report(),
         "control_line_violations": {
             "count": len(violations), "samples": violations[:50],
             "note": "M15 型硬约束：投档分低于当年对应批次省控线的行（全来源），属确定性数据错误",

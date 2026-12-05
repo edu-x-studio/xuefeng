@@ -452,29 +452,72 @@ def sync_civil_service(session) -> dict:
     summary 用 key="ALL"；major 用专业大类名；position 用「部门·职位」标识。
     """
     path = os.path.join(DATA_DIR, "civil_service.json")
-    if not os.path.exists(path):
+    official_path = os.path.join(DATA_DIR, "civil_service_official.json")
+    if not os.path.exists(path) and not os.path.exists(official_path):
         return _empty_stat()
-    data = _read_json(path)
+    data = _read_json(path) if os.path.exists(path) else {}
+    # P1：官方公告数字（civil_service_official.json）优先；第三方 JSON 退为兜底。
+    official = _read_json(official_path) if os.path.exists(official_path) else {}
     stat = _empty_stat()
 
     rows_to_seed = []
-    for s in data.get("summaries", []):
+    # ---- 1) 官方 summary：国家公务员局公布的招录/过审数字，标 official ----
+    official_summary_keys: set[tuple] = set()
+    for s in official.get("summaries", []):
+        exam = s.get("exam") or "国考"
+        year = int(s.get("year") or 0)
+        official_summary_keys.add((exam, year, "summary", "ALL"))
         rows_to_seed.append({
-            "exam": s.get("exam") or "国考", "year": int(s.get("year") or 0), "scope": "summary",
+            "exam": exam, "year": year, "scope": "summary",
             "key": "ALL", "positions": int(s.get("positions") or 0),
             "recruits": int(s.get("recruits") or 0), "applicants": int(s.get("applicants") or 0),
             "ratio": int(s.get("ratio") or 0), "ease": "",
-            "data_source": s.get("data_source") or "official",
+            "data_source": "official",  # 官方源强制 official，不采信文件里的旧值
+            "source_year": int(s.get("source_year") or year),
+            "source_url": s.get("source_url") or "", "note": s.get("note") or "",
+        })
+    # ---- 2) 官方 by_major（职位表聚合产物，若工具已落库则优先）----
+    for m in official.get("by_major", []):
+        rows_to_seed.append({
+            "exam": m.get("exam") or "国考", "year": int(m.get("year") or 0), "scope": "major",
+            "key": m.get("major") or "", "positions": int(m.get("positions") or 0),
+            "recruits": int(m.get("recruits") or 0), "applicants": 0,
+            "ratio": 0, "ease": m.get("ease") or "",
+            "data_source": "official",
+            "source_year": int(m.get("source_year") or 0),
+            "source_url": m.get("source_url") or "", "note": m.get("note") or "",
+        })
+
+    # ---- 3) 第三方 summaries 兜底：官方已覆盖的同键跳过；其余降级标注 ----
+    for s in data.get("summaries", []):
+        exam = s.get("exam") or "国考"
+        year = int(s.get("year") or 0)
+        if (exam, year, "summary", "ALL") in official_summary_keys:
+            continue  # 官方数字优先，第三方同键不入库
+        rows_to_seed.append({
+            "exam": exam, "year": year, "scope": "summary",
+            "key": "ALL", "positions": int(s.get("positions") or 0),
+            "recruits": int(s.get("recruits") or 0), "applicants": int(s.get("applicants") or 0),
+            "ratio": int(s.get("ratio") or 0), "ease": "",
+            "data_source": "third_party_transcribed",  # P0 契约：第三方永不标官方
             "source_year": int(s.get("source_year") or 0),
             "source_url": s.get("source_url") or "", "note": s.get("note") or "",
         })
+    # ---- 4) 第三方 by_major：官方不发布此类汇总，保留但明确降级 ----
+    official_major_keys = {(m.get("exam") or "国考", int(m.get("year") or 0), m.get("major") or "")
+                           for m in official.get("by_major", [])}
     for m in data.get("by_major", []):
+        exam = m.get("exam") or "国考"
+        year = int(m.get("year") or 0)
+        major = m.get("major") or ""
+        if (exam, year, major) in official_major_keys:
+            continue  # 官方职位表聚合已覆盖该大类
         rows_to_seed.append({
-            "exam": m.get("exam") or "国考", "year": int(m.get("year") or 0), "scope": "major",
-            "key": m.get("major") or "", "positions": 0,
+            "exam": exam, "year": year, "scope": "major",
+            "key": major, "positions": 0,
             "recruits": int(m.get("recruits") or 0), "applicants": 0,
             "ratio": 0, "ease": m.get("ease") or "",
-            "data_source": m.get("data_source") or "estimated",
+            "data_source": "third_party_transcribed",  # P1：第三方二次统计降级
             "source_year": int(m.get("source_year") or 0),
             "source_url": m.get("source_url") or "", "note": m.get("note") or "",
         })
@@ -484,7 +527,7 @@ def sync_civil_service(session) -> dict:
             "key": f"{p.get('dept','')}·{p.get('position','')}"[:64],
             "positions": 1, "recruits": int(p.get("recruits") or 0),
             "applicants": int(p.get("applicants") or 0), "ratio": 0, "ease": "",
-            "data_source": p.get("data_source") or "official",
+            "data_source": "third_party_transcribed",
             "source_year": int(p.get("source_year") or 0),
             "source_url": p.get("source_url") or "", "note": p.get("note") or "",
         })
@@ -515,10 +558,11 @@ def sync_civil_service(session) -> dict:
                 stat["skipped"] += 1
         stat["total"] += 1
 
-    _set_setting(session, "civil_service_meta", json.dumps(data.get("meta", {}), ensure_ascii=False))
-    # 专业→大类映射单独存，供 by_major 关联 212 专业到招录大类
-    _set_setting(session, "civil_service_major_map",
-                 json.dumps(data.get("major_to_category", {}), ensure_ascii=False))
+    # meta 优先官方；专业→大类映射第三方 JSON 仍有价值（官方留空时兜底）
+    meta = official.get("meta") or data.get("meta", {})
+    _set_setting(session, "civil_service_meta", json.dumps(meta, ensure_ascii=False))
+    major_map = official.get("major_to_category") or data.get("major_to_category", {})
+    _set_setting(session, "civil_service_major_map", json.dumps(major_map, ensure_ascii=False))
     session.flush()
     return stat
 
@@ -592,7 +636,8 @@ def sync_all(targets: list[str] | None = None, force: bool = False) -> dict:
             elif target == "employment":
                 sig = _signature(os.path.join(DATA_DIR, "employment_paths.json"))
             elif target == "civil_service":
-                sig = _signature(os.path.join(DATA_DIR, "civil_service.json"))
+                sig = _signature(os.path.join(DATA_DIR, "civil_service.json"),
+                                 os.path.join(DATA_DIR, "civil_service_official.json"))
             else:
                 sig = "-"
             if not force and _get_setting(session, sig_key) == sig:

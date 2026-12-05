@@ -190,3 +190,35 @@ S7-C 的「≥10 条校线 / ≥5 所院校」是经验值。S8-B 用
      落地区待办、交叉校验复检、跨年突变、种子一致性。
 - **同键官方优先**（`map_for`）：同年同校 official 与 estimated_real 并存时，
   推荐取数以官方口径优先，且 `data_source` 透传真实来源（不再写死 `school_line`）。
+
+---
+
+## 第一波去第三方更新（P0–P2，2026-12-05）
+
+### P0 数据契约统一
+- 新增 `services/data_contract.py` 作为可信度口径**单一真源**：五档 tier
+  （official / official_transcribed / derived / estimated / demo）。
+- 纪律：`estimated_real` 及一切第三方别名**永不** is_fact / 永不标官方；
+  `official_transcribed` 须带 `source_url` + `sha256` 才算官方转录。
+- 前端 `theme.ts` 的 `credGrade` 与之逐字对齐；`data_lineage` / `data_quality`
+  引用统一契约，`health_report.contract_check` 会揪出未归一的野值 data_source。
+
+### P1 考公官方化
+| 数据 | 来源 | 口径 |
+| --- | --- | --- |
+| `civil_service_official.json` summaries | 国家公务员局招录/过审公告（人民网/中青报可核验） | ✅ `official`，带可点链接 |
+| `civil_service.json` by_major（按专业大类招录数） | 第三方基于官方职位表二次转录 | ⚠️ `third_party_transcribed`，**永不标官方** |
+| `scripts/import_civil_positions.py` | 解析官方职位表 xlsx → 聚合 major 行标 official | 工具就绪；拿到真实官方 xlsx 即可替换第三方大类 |
+| 易考度 ease | 项目自算岗位充裕度代理 | 🔧 `derived`，非真实录取概率 |
+
+- **诚实边界**：官方从不发布「按专业大类招录数」汇总，只有总量与逐岗位职位表。
+  故大类数字保持第三方转录并明示，绝不臆造为官方。
+- **站点变更**：scs.gov.cn 主站 2025-08 下线，招考信息迁至中央组织部（12371.cn），
+  专题站 gwy.cpta.com.cn 仍可查；official 链接以权威媒体可核验原文为准。
+
+### P2 志愿数 + 院校名单官方化
+- `volunteer_limits_official.json`：30 省志愿数上限，`source_url` 指向**本省考试院官网**
+  （依据教育部 2025-12 公布的 31 省考试院网址清单，官方域名），`data_source=official`；
+  **已去除 xinshinet.com 第三方来源**。冲/稳/保分布标记为 `derived`（算法建议，非官方规定）。
+- 院校名单：`universities_national.json`（2868 所）与 `universities.json`（112 所 / 39 个 985）
+  已是教育部官方名单，本次不改数据，新增契约测试锁定数量与来源标注。

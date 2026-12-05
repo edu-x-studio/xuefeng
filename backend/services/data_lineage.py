@@ -19,6 +19,7 @@ from services import school_lines as SL
 from services import data_quality as DQ
 from services import control_lines as CL
 from services import freshness as FR
+from services import data_contract as DC
 
 
 def _health_summary() -> dict:
@@ -85,6 +86,8 @@ def lineage(province: str = "", subject: str = "", year: int | None = None) -> d
         "province": prov,
         "subject": (subject or "").strip(),
         "year": year,
+        # P0：全端可信度口径单一真源（五档 tier + 判定规则），前端 theme.ts 与之逐字对齐
+        "contract": DC.contract(),
         "data_date": C.DATA_DATE,            # 仓库数据版本日期，不是用户点同步的时间
         # G3e：时效统一语义——DATA_DATE 是仓库版本日，数据实际时效见 freshness
         "data_date_semantics": "仓库数据版本日期（非数据实际观测日）",

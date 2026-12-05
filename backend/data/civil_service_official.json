@@ -1,0 +1,46 @@
+{
+  "meta": {
+    "data_date": "2026-12-05",
+    "basis": "中央机关及其直属机构招录公告与报名/过审情况公告（国家公务员局发布，权威媒体可核验）",
+    "source_type": "official_announcement",
+    "ease_rule": "",
+    "sources": {
+      "国考2026过审公告": "https://zqb.cyol.com/pc/content/202510/27/content_417869.html",
+      "国考2027招录公告": "https://edu.people.com.cn/BIG5/n1/2026/1013/c1006-40813765.html",
+      "历年趋势": "https://www.cet.com.cn/xwsd/10601385.shtml"
+    },
+    "note": "summaries 为国家公务员局公布的官方招录/过审数字（职位数/招录数/过审数/报录比），链接指向权威媒体可核验原文。by_major（按专业大类招录数）官方从不发布汇总，留空由第三方转录兜底并标注，绝不冒充官方。scs.gov.cn 主站 2025-08 下线、招考信息迁至中央组织部（12371.cn），专题站 gwy.cpta.com.cn 仍可查。"
+  },
+  "summaries": [
+    {
+      "exam": "国考", "year": 2022, "positions": 0, "recruits": 31242,
+      "applicants": 2123000, "ratio": 68, "ease": "",
+      "data_source": "official", "source_year": 2026,
+      "source_url": "https://www.cet.com.cn/xwsd/10601385.shtml",
+      "note": "计划招录 31242 人，过审 212.3 万，报录比约 68:1（历年趋势报告，官方数字）"
+    },
+    {
+      "exam": "国考", "year": 2025, "positions": 0, "recruits": 39700,
+      "applicants": 3416000, "ratio": 86, "ease": "",
+      "data_source": "official", "source_year": 2026,
+      "source_url": "https://www.cet.com.cn/xwsd/10601385.shtml",
+      "note": "计划招录 3.97 万人（历史峰值），过审 341.6 万，报录比约 86:1"
+    },
+    {
+      "exam": "国考", "year": 2026, "positions": 20714, "recruits": 38119,
+      "applicants": 3718000, "ratio": 98, "ease": "",
+      "data_source": "official", "source_year": 2026,
+      "source_url": "https://zqb.cyol.com/pc/content/202510/27/content_417869.html",
+      "note": "国家公务员局 2026-10-26 公布：招录 38119 人 / 20714 职位，过审 371.8 万（历史新高），报录比约 98:1。中国青年报报道可核验。"
+    },
+    {
+      "exam": "国考", "year": 2027, "positions": 19426, "recruits": 35691,
+      "applicants": 0, "ratio": 0, "ease": "",
+      "data_source": "official", "source_year": 2026,
+      "source_url": "https://edu.people.com.cn/BIG5/n1/2026/1013/c1006-40813765.html",
+      "note": "国家公务员局 2026-10-13 发布公告：计划招录 35691 人（约 3.57 万，较上年降 6.3%）、19426 个职位；报名/过审数据官方尚未公布，暂缺。人民网转述官方公告可核验。"
+    }
+  ],
+  "by_major": [],
+  "major_to_category": {}
+}

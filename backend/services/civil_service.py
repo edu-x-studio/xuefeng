@@ -20,14 +20,22 @@ from sqlalchemy import select
 from db.database import session_scope
 from db.models import CivilServiceStat
 from db.seed import _get_setting
+from services import data_contract as DC
 
 
 def _row(r: CivilServiceStat) -> dict:
+    # P0：data_source 经契约归一（third_party_transcribed → estimated），
+    # 前端 credGrade 对 estimated 恒不标官方；ease 是派生代理指标，恒标 derived。
+    source = r.data_source or "official"
     return {
         "exam": r.exam, "year": int(r.year or 0), "scope": r.scope, "key": r.key,
         "positions": int(r.positions or 0), "recruits": int(r.recruits or 0),
         "applicants": int(r.applicants or 0), "ratio": int(r.ratio or 0),
-        "ease": r.ease or "", "data_source": r.data_source or "official",
+        "ease": r.ease or "",
+        "data_source": DC.normalize(source),
+        "source_tier": source,  # 保留原始 tier 供审计
+        "is_fact": DC.is_fact(source),
+        "ease_is_derived": True,  # 易考度是岗位充裕度代理，非真实录取概率
         "source_year": int(r.source_year or 0), "source_url": r.source_url or "",
         "note": r.note or "",
     }
@@ -76,7 +84,7 @@ def overview(exam: str = "国考") -> dict:
         "count": len(rows),
         "summaries": [_row(r) for r in rows],
         "basis": meta.get("basis", ""),
-        "note": "招录/过审数字来自国家公务员局公告（经权威媒体转述）；正式报考以国家公务员局官方公告为准。",
+        "note": "总览为国家公务员局公布的官方招录/过审数字（每行 data_source=official，可点开核验）；正式报考以当年官方公告为准。",
     }
 
 
@@ -135,8 +143,9 @@ def _notes() -> list[str]:
     meta = _meta()
     rule = meta.get("ease_rule", "")
     return [
+        "专业大类招录数非国家公务员局发布的汇总：官方仅公布总量与逐岗位职位表，本行大类统计为第三方基于官方职位表的二次转录（data_source=third_party_transcribed，永不标官方）；拿到官方职位表可用 import_civil_positions.py 聚合成 official 行。",
         "公开数据仅到「专业大类」粒度，无 212 个具体专业的逐专业招录数；此处展示的是所属大类的招录规模。",
-        rule or "易考度为岗位充裕度代理指标，非真实录取概率。",
+        rule or "易考度为岗位充裕度代理指标（derived），非真实录取概率。",
         "占比为该类可报岗位占全部职位的比例，同一岗位常接受多个专业类，各类别不可加总。",
         "正式报考以当年职位表与招录机关解释为准。",
     ]

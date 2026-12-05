@@ -1,0 +1,304 @@
+{
+  "meta": {
+    "reference_year": 2025,
+    "data_date": "2026-12-05",
+    "source_type": "provincial_exam_authority",
+    "source": "各省教育考试院招生规定（志愿个数为政策事实）；官方入口依据教育部 2025-12 公布的 31 省考试院网址清单",
+    "source_url": "https://www.moe.gov.cn/jyb_xwfb/gzdt_gzdt/s5987/202512/W020251219306713842511.docx",
+    "note": "志愿个数是各省招生规定的政策事实，source_url 指向本省考试院官网供核验；每年可能调整，正式填报以本省考试院当年规定为准。已去除 xinshinet.com 第三方来源。",
+    "authority_list_source": "教育部《各省（区、市）教育招生考试机构网址及微信公众号》（2025-12 发布）"
+  },
+  "split_presets": {
+    "45": {
+      "reach": 7,
+      "match": 22,
+      "safe": 16
+    },
+    "96": {
+      "reach": 34,
+      "match": 29,
+      "safe": 33
+    },
+    "112": {
+      "reach": 40,
+      "match": 33,
+      "safe": 39
+    }
+  },
+  "split_presets_source": "derived",
+  "provinces": {
+    "辽宁": {
+      "mode": "专业+院校",
+      "undergrad": 112,
+      "junior": 60,
+      "source_url": "https://www.lnzsks.com/",
+      "source_org": "辽宁招生考试之窗",
+      "data_source": "official",
+      "source_is_official": true
+    },
+    "河北": {
+      "mode": "专业+院校",
+      "undergrad": 96,
+      "junior": 96,
+      "source_url": "http://www.hebeea.edu.cn/",
+      "source_org": "河北省教育考试院",
+      "data_source": "official",
+      "source_is_official": true
+    },
+    "山东": {
+      "mode": "专业+院校",
+      "undergrad": 96,
+      "junior": 96,
+      "source_url": "https://www.sdzk.cn/",
+      "source_org": "山东省教育招生考试院",
+      "data_source": "official",
+      "source_is_official": true
+    },
+    "重庆": {
+      "mode": "专业+院校",
+      "undergrad": 96,
+      "junior": 96,
+      "source_url": "https://www.cqksy.cn/",
+      "source_org": "重庆市教育考试院",
+      "data_source": "official",
+      "source_is_official": true
+    },
+    "贵州": {
+      "mode": "专业+院校",
+      "undergrad": 96,
+      "junior": 96,
+      "source_url": "https://zsksy.guizhou.gov.cn/",
+      "source_org": "贵州省招生考试院",
+      "data_source": "official",
+      "source_is_official": true
+    },
+    "青海": {
+      "mode": "专业+院校",
+      "undergrad": 96,
+      "junior": 96,
+      "source_url": "https://www.qhjyks.com/",
+      "source_org": "青海省教育考试网",
+      "data_source": "official",
+      "source_is_official": true
+    },
+    "浙江": {
+      "mode": "专业+院校",
+      "undergrad": 80,
+      "junior": 80,
+      "source_url": "https://www.zjzs.net/",
+      "source_org": "浙江省教育考试院",
+      "data_source": "official",
+      "source_is_official": true
+    },
+    "广东": {
+      "mode": "院校专业组",
+      "undergrad": 45,
+      "junior": 45,
+      "source_url": "https://eea.gd.gov.cn/",
+      "source_org": "广东省教育考试院",
+      "data_source": "official",
+      "source_is_official": true
+    },
+    "湖南": {
+      "mode": "院校专业组",
+      "undergrad": 45,
+      "junior": 30,
+      "source_url": "https://jyt.hunan.gov.cn/jyt/sjyt/hnsjyksy/",
+      "source_org": "湖南省教育考试院",
+      "data_source": "official",
+      "source_is_official": true
+    },
+    "湖北": {
+      "mode": "院校专业组",
+      "undergrad": 45,
+      "junior": 20,
+      "source_url": "https://www.hbea.edu.cn/",
+      "source_org": "湖北省教育考试院",
+      "data_source": "official",
+      "source_is_official": true
+    },
+    "安徽": {
+      "mode": "院校专业组",
+      "undergrad": 45,
+      "junior": 45,
+      "source_url": "https://www.ahzsks.cn/",
+      "source_org": "安徽省教育招生考试院",
+      "data_source": "official",
+      "source_is_official": true
+    },
+    "江西": {
+      "mode": "院校专业组",
+      "undergrad": 45,
+      "junior": 45,
+      "source_url": "http://www.jxeea.cn/",
+      "source_org": "江西省教育考试院",
+      "data_source": "official",
+      "source_is_official": true
+    },
+    "甘肃": {
+      "mode": "院校专业组",
+      "undergrad": 45,
+      "junior": 45,
+      "source_url": "https://www.ganseea.cn/",
+      "source_org": "甘肃省教育考试院",
+      "data_source": "official",
+      "source_is_official": true
+    },
+    "山西": {
+      "mode": "院校专业组",
+      "undergrad": 45,
+      "junior": 45,
+      "source_url": "http://www.sxkszx.cn/",
+      "source_org": "山西省招生考试管理中心",
+      "data_source": "official",
+      "source_is_official": true
+    },
+    "陕西": {
+      "mode": "院校专业组",
+      "undergrad": 45,
+      "junior": 45,
+      "source_url": "https://www.sneac.com/",
+      "source_org": "陕西招生考试信息网",
+      "data_source": "official",
+      "source_is_official": true
+    },
+    "宁夏": {
+      "mode": "院校专业组",
+      "undergrad": 45,
+      "junior": 45,
+      "source_url": "https://www.nxjyks.cn/",
+      "source_org": "宁夏教育考试院",
+      "data_source": "official",
+      "source_is_official": true
+    },
+    "内蒙古": {
+      "mode": "院校专业组",
+      "undergrad": 45,
+      "junior": 45,
+      "source_url": "https://www.nm.zsks.cn/",
+      "source_org": "内蒙古招生考试信息网",
+      "data_source": "official",
+      "source_is_official": true
+    },
+    "河南": {
+      "mode": "院校专业组",
+      "undergrad": 48,
+      "junior": 48,
+      "source_url": "https://www.haeea.cn/",
+      "source_org": "河南省教育考试院",
+      "data_source": "official",
+      "source_is_official": true
+    },
+    "江苏": {
+      "mode": "院校专业组",
+      "undergrad": 40,
+      "junior": 40,
+      "source_url": "https://www.jseea.cn/",
+      "source_org": "江苏省教育考试院",
+      "data_source": "official",
+      "source_is_official": true
+    },
+    "福建": {
+      "mode": "院校专业组",
+      "undergrad": 40,
+      "junior": 40,
+      "source_url": "https://www.eeafj.cn/",
+      "source_org": "福建省教育考试院",
+      "data_source": "official",
+      "source_is_official": true
+    },
+    "广西": {
+      "mode": "院校专业组",
+      "undergrad": 40,
+      "junior": 40,
+      "source_url": "https://www.gxeea.cn/",
+      "source_org": "广西招生考试院",
+      "data_source": "official",
+      "source_is_official": true
+    },
+    "云南": {
+      "mode": "院校专业组",
+      "undergrad": 40,
+      "junior": 20,
+      "source_url": "https://www.ynzs.cn/",
+      "source_org": "云南省招考频道",
+      "data_source": "official",
+      "source_is_official": true
+    },
+    "吉林": {
+      "mode": "院校专业组",
+      "undergrad": 40,
+      "junior": 40,
+      "source_url": "https://www.jleea.com.cn/",
+      "source_org": "吉林省教育考试院",
+      "data_source": "official",
+      "source_is_official": true
+    },
+    "黑龙江": {
+      "mode": "院校专业组",
+      "undergrad": 40,
+      "junior": 40,
+      "source_url": "https://www.lzk.hl.cn/",
+      "source_org": "黑龙江省招生考试信息港",
+      "data_source": "official",
+      "source_is_official": true
+    },
+    "天津": {
+      "mode": "院校专业组",
+      "undergrad": 75,
+      "junior": 20,
+      "source_url": "http://www.zhaokao.net/",
+      "source_org": "天津市教育招生考试院（天津招考资讯网）",
+      "data_source": "official",
+      "source_is_official": true
+    },
+    "北京": {
+      "mode": "院校专业组",
+      "undergrad": 30,
+      "junior": 20,
+      "source_url": "https://www.bjeea.cn/",
+      "source_org": "北京教育考试院",
+      "data_source": "official",
+      "source_is_official": true
+    },
+    "海南": {
+      "mode": "院校专业组",
+      "undergrad": 30,
+      "junior": 10,
+      "source_url": "https://ea.hainan.gov.cn/",
+      "source_org": "海南省考试局",
+      "data_source": "official",
+      "source_is_official": true
+    },
+    "上海": {
+      "mode": "院校专业组",
+      "undergrad": 24,
+      "junior": 8,
+      "source_url": "https://www.shmeea.edu.cn/",
+      "source_org": "上海市教育考试院",
+      "data_source": "official",
+      "source_is_official": true
+    },
+    "新疆": {
+      "mode": "旧高考",
+      "undergrad": 9,
+      "junior": 9,
+      "note": "旧高考院校志愿模式（本科一批 9 个院校志愿，每校 6 专业+调剂），数量为常见设置，以本省考试院为准",
+      "source_url": "https://www.xjzk.gov.cn/",
+      "source_org": "新疆教育考试院",
+      "data_source": "official",
+      "source_is_official": true
+    },
+    "西藏": {
+      "mode": "旧高考",
+      "undergrad": 10,
+      "junior": 10,
+      "note": "旧高考院校志愿模式（本科一批 10 个院校志愿，每校 6 专业+调剂），数量为常见设置，以本省考试院为准",
+      "source_url": "http://zsks.edu.xizang.gov.cn/",
+      "source_org": "西藏教育考试院",
+      "data_source": "official",
+      "source_is_official": true
+    }
+  },
+  "no_official_url": []
+}

@@ -355,11 +355,18 @@ export const CRED_GRADES: Record<CredGrade, {
   demo:      { label: "演示数据",   desc: "离线样例，非真实数据", cls: "demo", colorVar: "--xf-demo", icon: "sparkle" },
 };
 
+// 后端 data_contract.SOURCE_TIERS 的前端镜像（P0 契约对齐，逐字一致）
+export const SOURCE_TIERS = ["official", "official_transcribed", "derived", "estimated", "demo"] as const;
+
 // data_source → 四档。estimated_real / school_line / 其余一律落「模型估算」档。
+// official_transcribed：后端写库时已校验 source_url + sha256，此处可落官方档；
+// 未校验的转录不应以该值入库（后端 can_be_official 守护）。
 export function credGrade(dataSource: string): CredGrade {
   const ds = String(dataSource || "");
-  if (ds === "demo") return "demo";
-  if (ds === "official" || ds === "official_overlay" || ds === "official_table") return "official";
+  if (ds === "demo" || ds === "sample") return "demo";
+  if (ds === "official" || ds === "official_overlay" || ds === "official_table" ||
+      ds === "static_official_moe" || ds === "moe_official" ||
+      ds === "official_transcribed" || ds === "transcribed_official") return "official";
   if (ds === "real" || ds === "third_party_text") return "real";
   return "estimated";
 }

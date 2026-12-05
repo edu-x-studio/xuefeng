@@ -214,8 +214,23 @@ def health_report() -> dict:
     landing = SL.official_landing_rows()
     anomalies = year_over_year_anomalies()
     violations = control_line_violations()
+
+    # P0 契约合规：全端 data_source 必须收敛到 data_contract 五档；
+    # 揪出未归一的历史野值（如 db / static_official_moe），但不擅自改数据。
+    from services import data_contract as DC
+    known_sources = set(DC._ALIASES) | set(DC.SOURCE_TIERS)
+    unknown_sources = sorted({ds for ds in total_by_source if ds and ds not in known_sources})
+    contract_check = {
+        "tiers": list(DC.SOURCE_TIERS),
+        "unknown_sources": unknown_sources,
+        "compliant": not unknown_sources,
+        "estimated_real_is_fact": DC.is_fact("estimated_real"),
+        "note": "unknown_sources 为不在五档契约内的历史野值，仅告警不篡改；前端按 display_label 降级展示",
+    }
+
     return {
         "school_lines": counts,
+        "contract_check": contract_check,
         "official_sources": SL.official_registry(),
         "official_landing": {
             "dir": landing["dir"], "dir_exists": landing["dir_exists"],

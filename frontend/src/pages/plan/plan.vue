@@ -83,6 +83,9 @@
           </view>
 
           <text class="cap-note">专科批上限 {{ volLimit.junior }} 个；提前批 / 艺术体育类另计。{{ volLimit.note || '每年可能调整，正式填报以本省教育考试院为准。' }}</text>
+          <view v-if="volLimit.source_url" class="cap-source" @click="openVolLimitSource">
+            <text class="cap-source-t">{{ volLimit.source_is_official ? '查看本省考试院官方规定' : '查看志愿数来源' }} ›</text>
+          </view>
         </view>
       </view>
 
@@ -507,6 +510,18 @@ function goCompass() {
   uni.navigateTo({ url: "/subpackages/compass/compass" });
 }
 
+// P2：打开本省考试院志愿规定原文（志愿个数官方核验入口）
+function openVolLimitSource() {
+  const u = String(volLimit.value?.source_url || "");
+  if (!u) return;
+  // #ifdef H5
+  window.open(u, "_blank");
+  // #endif
+  // #ifndef H5
+  uni.navigateTo({ url: "/subpackages/webview/webview?src=" + encodeURIComponent(u) });
+  // #endif
+}
+
 // S5-C 保底失守一键补位：拉取更低层次、用户位次可稳够的兜底院校并入「保」档。
 async function patchSafe() {
   if (patching.value || !plan.value) return;
@@ -600,6 +615,8 @@ function print() {
 .cap-lvl.safe { color: var(--xf-safe); }
 .cap-suggest { font-size: 20rpx; color: var(--xf-text-4); }
 .cap-note { display: block; margin-top: 10rpx; font-size: 19rpx; color: var(--xf-text-4); line-height: 1.6; }
+.cap-source { display: inline-flex; align-items: center; margin-top: 12rpx; }
+.cap-source-t { font-size: 20rpx; color: var(--xf-official); }
 
 /* 保底安全网 */
 .safe-net { padding: 20rpx; }

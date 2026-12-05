@@ -166,17 +166,38 @@ def section_completeness() -> dict:
         out["employment"] = {"error": str(e)}
     try:
         cs = json.load(open(os.path.join("data", "civil_service.json"), encoding="utf-8"))
+        official_path = os.path.join("data", "civil_service_official.json")
+        cso = json.load(open(official_path, encoding="utf-8")) if os.path.exists(official_path) else {}
+        # P1：官方公告 summary + 第三方转录 by_major 的来源构成
+        summ = cso.get("summaries") or cs.get("summaries", [])
+        majors = cso.get("by_major") or cs.get("by_major", [])
         out["civil_service"] = {
-            "summaries": len(cs.get("summaries", [])),
-            "by_major": len(cs.get("by_major", [])),
+            "summaries": len(summ),
+            "by_major": len(majors),
             "positions": len(cs.get("positions", [])),
+            "summaries_official": sum(1 for r in summ if r.get("data_source") == "official"),
+            "by_major_official": sum(1 for r in majors if r.get("data_source") == "official"),
+            "by_major_non_official": sum(1 for r in majors
+                                          if r.get("data_source") != "official"),
+            "official_summary_file": bool(cso),
+            "all_with_source_url": all(r.get("source_url") for r in summ + majors),
         }
     except Exception as e:
         out["civil_service"] = {"error": str(e)}
     try:
-        vl = json.load(open(os.path.join("data", "volunteer_limits.json"), encoding="utf-8"))
-        out["volunteer_limits"] = {"provinces": len(vl.get("provinces", {})),
-                                   "presets": len(vl.get("split_presets", {}))}
+        # P2：志愿数读官方版（每省考试院官网链接）
+        vl_path = os.path.join("data", "volunteer_limits_official.json")
+        if not os.path.exists(vl_path):
+            vl_path = os.path.join("data", "volunteer_limits.json")
+        vl = json.load(open(vl_path, encoding="utf-8"))
+        provs = vl.get("provinces", {})
+        out["volunteer_limits"] = {
+            "provinces": len(provs),
+            "presets": len(vl.get("split_presets", {})),
+            "official": vl.get("meta", {}).get("source_type") == "provincial_exam_authority",
+            "with_official_url": sum(1 for v in provs.values()
+                                      if v.get("source_is_official") and v.get("source_url")),
+        }
     except Exception as e:
         out["volunteer_limits"] = {"error": str(e)}
 

@@ -22,14 +22,24 @@ import json
 import os
 
 _DATA = os.path.join(os.path.dirname(__file__), "..", "data", "volunteer_limits.json")
+# P2：官方版优先——志愿数挂各省考试院官网（官方域名），去除 xinshinet 第三方
+_DATA_OFFICIAL = os.path.join(os.path.dirname(__file__), "..", "data", "volunteer_limits_official.json")
 _CACHE = {}
 
 
 def _load() -> dict:
     if _CACHE.get("data") is None:
-        with open(_DATA, "r", encoding="utf-8") as f:
+        path = _DATA_OFFICIAL if os.path.exists(_DATA_OFFICIAL) else _DATA
+        with open(path, "r", encoding="utf-8") as f:
             _CACHE["data"] = json.load(f)
+        _CACHE["official"] = path == _DATA_OFFICIAL
     return _CACHE["data"]
+
+
+def is_official_source() -> bool:
+    """当前生效的是否为官方考试院版（供审计/前端展示）。"""
+    _load()
+    return bool(_CACHE.get("official"))
 
 
 def get(province: str) -> dict | None:
@@ -64,8 +74,13 @@ def recommended_split(province: str) -> dict | None:
         "junior": int(p["junior"]),
         "mode": p.get("mode", ""),
         "split": split,
+        "split_is_derived": True,  # 冲/稳/保分布是算法建议，非官方规定
         "note": p.get("note", ""),
         "reference_year": meta.get("reference_year"),
         "source": meta.get("source", ""),
-        "source_url": meta.get("source_url", ""),
+        # P2：每省独立官方考试院链接（优先），无则退回meta全局链接
+        "source_url": p.get("source_url") or meta.get("source_url", ""),
+        "source_org": p.get("source_org", ""),
+        "data_source": p.get("data_source") or "third_party_transcribed",
+        "source_is_official": bool(p.get("source_is_official", _load().get("meta", {}).get("source_type") == "provincial_exam_authority")),
     }

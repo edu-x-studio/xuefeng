@@ -341,20 +341,54 @@ export function levelIcon(level: string) {
   return "unknown";
 }
 
-// 数据来源 → 可信度展示（徽章文案 + 色 + 图标），跟随当前主题
+// ---- 数据可信度四档口径（A1：一处定义，全站复用）----
+// 档位固定为四档，verdict/recommend/DataSourceBadge 逐字对齐；
+// 关键边界：真实抓取与官方必须分档，estimated_real 永远不进「官方」档。
+export type CredGrade = "official" | "real" | "estimated" | "demo";
+export const CRED_GRADES: Record<CredGrade, {
+  label: string; desc: string; cls: string; colorVar: string; icon: string;
+}> = {
+  // 施工图四档：官方可溯源 / 真实抓取·公开整理 / 模型估算 / 演示数据
+  official:  { label: "官方可溯源", desc: "考试院官方发布，可点开原始来源核验", cls: "official", colorVar: "--xf-official", icon: "check" },
+  real:      { label: "真实抓取",   desc: "公开数据整理或经核实转录，非考试院官方发布", cls: "real", colorVar: "--xf-real", icon: "info" },
+  estimated: { label: "模型估算",   desc: "基于参数/抓取样本估算，仅供定位参考", cls: "est", colorVar: "--xf-est", icon: "info" },
+  demo:      { label: "演示数据",   desc: "离线样例，非真实数据", cls: "demo", colorVar: "--xf-demo", icon: "sparkle" },
+};
+
+// data_source → 四档。estimated_real / school_line / 其余一律落「模型估算」档。
+export function credGrade(dataSource: string): CredGrade {
+  const ds = String(dataSource || "");
+  if (ds === "demo") return "demo";
+  if (ds === "official" || ds === "official_overlay" || ds === "official_table") return "official";
+  if (ds === "real" || ds === "third_party_text") return "real";
+  return "estimated";
+}
+
+// 数据来源 → 可信度展示（徽章文案 + 口径说明 + 色 + 图标），跟随当前主题。
+// 保留 label/cls/color/icon 四个历史字段，新增 grade/desc；verdict/recommend 原样复用。
 export function credMeta(dataSource: string) {
   const c = themeById(_active).vars;
-  const ds = String(dataSource || "");
-  if (ds === "demo") {
-    return { label: "演示数据", cls: "demo", color: c["--xf-demo"], icon: "sparkle" };
+  const grade = credGrade(dataSource);
+  const g = CRED_GRADES[grade];
+  return {
+    label: g.label,
+    desc: g.desc,
+    grade,
+    cls: g.cls,
+    color: c[g.colorVar],
+    icon: g.icon,
+    ds: String(dataSource || ""),
+  };
+}
+
+// 同步后档位标注（A1 / 纪律 6）：按 target 固定映射，与四档口径同源，
+// 杜绝「同步 = 官方」的误读——同步只提升可用性，不提升权威等级。
+export function syncGradeTip(target: string): string {
+  if (target === "rank_table") return "已同步，来源见原始链接";
+  if (target === "school_lines" || target === "admission") {
+    return "已同步公开整理/估算数据，非考试院官方发布";
   }
-  if (ds === "official" || ds === "official_overlay" || ds === "official_table") {
-    return { label: "官方数据", cls: "official", color: c["--xf-official"], icon: "check" };
-  }
-  if (ds === "real" || ds === "third_party_text") {
-    return { label: "真实抓取", cls: "real", color: c["--xf-real"], icon: "info" };
-  }
-  return { label: "估算数据", cls: "est", color: c["--xf-est"], icon: "info" };
+  return "已同步数据（来源见原始链接）";
 }
 
 export default themeVars;

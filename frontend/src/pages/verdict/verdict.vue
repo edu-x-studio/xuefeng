@@ -82,6 +82,9 @@
           </view>
         </view>
 
+        <!-- A1 可信度卡：四档口径 + 一句话说明（口径来自 theme.credMeta，全站一致） -->
+        <data-source-badge :data-source="r.data_source" :year="badgeYear" />
+
         <!-- 门槛明细：一行一档，右对齐位次，一眼比出差距 -->
         <view class="xf-card ladder">
           <view v-for="g in ruler.rows" :key="g.tier" class="lg">
@@ -260,6 +263,12 @@ const hasDraft = computed(() => !!uni.getStorageSync(PLAN_KEY));
 
 // P2 信任呈现：把「数据能不能信」放在最显眼处（口径统一来自 theme.credMeta）
 const cred = computed(() => credMeta(r.value && r.value.data_source));
+// A1 可信度卡年份：取各门槛里最新的来源年，口径与后端 basis 一致
+const badgeYear = computed(() => {
+  const gs = (r.value && r.value.gates) || [];
+  const years = gs.map((g: any) => Number(g.source_year)).filter((y: number) => y > 0);
+  return years.length ? Math.max(...years) : 0;
+});
 
 // 后端未连接且未开演示时的非打断提示（来自 App 启动健康检查）
 const offlineHint = computed(() => {

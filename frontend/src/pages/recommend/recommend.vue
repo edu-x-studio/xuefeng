@@ -72,13 +72,16 @@
             </view>
           </view>
           <view class="sum-foot">
-            <view :class="['xf-chip', 'xf-chip--' + cred.cls]">
-              <app-icon :name="cred.icon" :color="cred.color" :size="22"></app-icon>
-              <text>{{ cred.label }}</text>
-            </view>
             <text class="sum-source">{{ sourceLabel }}</text>
           </view>
         </view>
+
+        <!-- A1 可信度卡：四档口径 + 一句话说明（口径来自 theme.credMeta，全站一致） -->
+        <data-source-badge
+          :data-source="result.data_source"
+          :source-url="result.source_url || ''"
+          :year="badgeYear"
+        />
 
         <!-- S5-A：校线权威声明（真实抓取 ≠ 官方） -->
         <view v-if="result && result.school_line_hits" class="notice notice--real">
@@ -186,6 +189,18 @@ const hasResult = computed(() => {
 
 // P2 信任呈现：口径统一走 theme.credMeta
 const cred = computed(() => credMeta(result.value && result.value.data_source));
+// A1 可信度卡年份：取各档来源年里最新的一年
+const badgeYear = computed(() => {
+  const ts = (result.value && result.value.tiers) || [];
+  const years: number[] = [];
+  ts.forEach((t: any) => {
+    (t.schools || []).forEach((s: any) => {
+      const y = Number(s.line_year || t.source_year);
+      if (y > 0) years.push(y);
+    });
+  });
+  return years.length ? Math.max(...years) : 0;
+});
 
 // 档位 → CSS 色条/芯片后缀（冲/稳/保/其它）
 function stripCls(level: any) {

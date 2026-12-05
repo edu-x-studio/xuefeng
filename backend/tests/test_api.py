@@ -24,6 +24,17 @@ def test_health():
     assert j["majors"] >= 200 and j["resources"] == 10
 
 
+def test_data_lineage_endpoint():
+    """A2：溯源聚合接口必须通过 TestClient 真实可达，且四档口径字段齐全。"""
+    r = c.get("/api/data-lineage", params={"province": "河南", "subject": "物理类", "year": 2026})
+    assert r.status_code == 200
+    j = r.json()
+    assert j["ok"] is True and j["province"] == "河南"
+    assert "school_lines" in j and "sources" in j and "health" in j
+    assert "estimated_real" in j["school_lines"] and "official" in j["school_lines"]
+    assert "永不标官方" in j["caveat"]
+
+
 def test_majors_and_resources():
     assert c.get("/api/majors").json()["count"] >= 200   # S4 38 → 131，S7-D → 212
     assert c.get("/api/resources", params={"cat": "tool"}).json()["count"] == 5

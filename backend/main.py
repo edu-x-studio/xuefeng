@@ -51,6 +51,7 @@ from services import civil_service as CS
 from services import observability as OBS
 from services import db_config as DBC
 from services import client_sync as CLS
+from services import data_lineage as DL
 from db import init_db
 from db import repository as repo
 from routers import admin as admin_api
@@ -214,6 +215,18 @@ def health():
         "observability": OBS.snapshot(recent=5),
         "admin_console": None if DISABLE_ADMIN else "/admin",
     }
+
+
+@app.get("/api/data-lineage")
+def data_lineage(province: str = Query("", max_length=32),
+                 subject: str = Query("", max_length=32),
+                 year: int | None = Query(None)):
+    """A2 数据溯源明细：把管理端台账聚合成用户侧可看懂的一页。
+
+    聚合 health 现成字段 + health_report 摘要，不重造轮子。
+    province 过滤时下钻该省官方覆盖，并诚实标注「暂未导入官方投档表」。
+    """
+    return DL.lineage(province=province, subject=subject, year=year)
 
 
 @app.get("/api/admission/control-line-years")

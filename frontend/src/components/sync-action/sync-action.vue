@@ -16,6 +16,7 @@
 <script setup lang="ts">
 import { ref } from "vue";
 import { api } from "@/utils/api";
+import { syncGradeTip } from "@/utils/theme";
 
 // 前端按需同步按钮：点击 → 调受控同步 API → 成功 emit done 让父页重查。
 // 服务端开关关闭（403）或不支持时，visible=false 自动隐藏，优雅降级。
@@ -46,7 +47,9 @@ async function onSync() {
       year: props.year,
     });
     if (r && r.ok) {
-      tip.value = "同步完成";
+      // A1 / 纪律 6：同步只提升可用性，不改权威等级——提示必须带档位说明，
+      // 禁止「官方数据已同步」一类误读（按 target 固定映射，与四档口径同源）。
+      tip.value = syncGradeTip(props.target);
       emit("done");
     } else {
       tip.value = (r && r.message) || "未同步到数据";

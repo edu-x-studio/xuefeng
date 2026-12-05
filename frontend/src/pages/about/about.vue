@@ -220,6 +220,11 @@
               <text class="p kv">数据依据 · {{ src.data_basis }}</text>
               <text class="p kv">整理年份 · {{ src.compiled_year }} 年（{{ src.compiled_date }}）</text>
               <text class="p small">{{ src.caveat }}</text>
+              <view class="src-entry" @click="openLineage">
+                <app-icon name="shield" color="#c2c8d0" :size="26"></app-icon>
+                <text class="src-entry-t">查看本省数据溯源（谁提供、多少行、何时更新）</text>
+                <app-icon name="chevron-right" color="#8f96a2" :size="22"></app-icon>
+              </view>
             </wd-collapse-item>
           </wd-collapse>
         </view>
@@ -263,6 +268,7 @@
 
       <text class="ver">v{{ version }} · 数据 {{ date }}</text>
     </view>
+    <lineage-drawer v-model="lineageOpen" :province="pf.province" :subject="pf.subject" />
     <wd-toast />
   </wd-config-provider>
 </template>
@@ -285,8 +291,14 @@ const schoolCount = ref(0);
 // wd-collapse 非手风琴模式要求 modelValue 为 string[]（传字符串会触发 value must be Array 并无法展开）
 const open = ref<string[]>([]);
 const src = ref<Record<string, any>>({});
+const lineageOpen = ref(false);
 
 const toast = useToast();
+
+// A2：从「内容可溯」打开本省数据溯源抽屉；用档案省份/科类下钻，未提供也能看全站口径
+function openLineage() {
+  lineageOpen.value = true;
+}
 const provinces = PROFILE_OPTIONS.provinces;
 const subjects = PROFILE_OPTIONS.subjects;
 const NO_MAJOR = "不限（用省份基线）";
@@ -473,6 +485,8 @@ function openLink(u: any) {
 
 .p { display: block; font-size: 23rpx; color: var(--xf-text-2); line-height: 1.75; }
 .p.kv { margin-bottom: 8rpx; }
+.src-entry { display: flex; align-items: center; gap: 10rpx; margin-top: 16rpx; padding: 18rpx 16rpx; border: 1rpx solid var(--xf-line); border-left: 6rpx solid var(--xf-official); background: var(--xf-match-soft); }
+.src-entry-t { flex: 1; font-size: 22rpx; color: var(--xf-official); }
 .p.small { margin-top: 8rpx; font-size: 20rpx; color: var(--xf-text-4); line-height: 1.7; }
 .strong { color: var(--xf-gold); font-weight: 600; }
 

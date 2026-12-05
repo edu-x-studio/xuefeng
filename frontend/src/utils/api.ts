@@ -111,6 +111,9 @@ export const api = {
   clientSyncCatalog: () => request("GET", "/api/client-sync/catalog"),
   clientSync: (payload: { target: string; province?: string; year?: number }) =>
     request("POST", "/api/client-sync", payload),
+  // A2 数据溯源：用户侧查看本省数据来源 / 官方覆盖 / 体检摘要
+  dataLineage: (params?: { province?: string; subject?: string; year?: number }) =>
+    request("GET", "/api/data-lineage", params || {}),
 };
 
 export default api;

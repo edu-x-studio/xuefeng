@@ -52,6 +52,14 @@
           <text class="rh-sub">在你位次 ±{{ result.delta }} 内匹配到 {{ result.count }} 所院校</text>
         </view>
 
+        <!-- A1 可信度卡：按本批结果里是否含官方行聚合四档口径 -->
+        <data-source-badge
+          class="result-badge"
+          :data-source="resultSource"
+          :source-url="resultSourceUrl"
+          :year="result.year"
+        />
+
         <view class="legend">
           <text class="lg-item"><text class="dot dot-ahead"></text>冲（院校位次更靠前）</text>
           <text class="lg-item"><text class="dot dot-near"></text>稳（同档）</text>
@@ -78,8 +86,8 @@
             </view>
           </view>
           <view class="school-foot">
-            <text class="src-badge" :class="row.data_source === 'official' ? 'src-official' : 'src-est'">
-              {{ row.data_source === 'official' ? '官方·可溯源' : '公开数据估算' }}
+            <text class="src-badge" :class="'src-' + credOf(row.data_source).cls">
+              {{ credOf(row.data_source).label }}
             </text>
             <text v-if="row.batch" class="foot-batch">{{ row.batch }}</text>
             <text v-if="row.source_url" class="foot-link" @click="open(row.source_url)">查看来源 ›</text>
@@ -106,7 +114,7 @@
 import { ref, computed, onMounted } from "vue";
 import { api } from "@/utils/api";
 import { useToast } from "wot-design-uni";
-import { themeVars } from "@/utils/theme";
+import { themeVars, credMeta } from "@/utils/theme";
 import { getProfile, PROFILE_OPTIONS } from "@/utils/profile";
 
 const toast = useToast();
@@ -127,6 +135,21 @@ const result = ref<any>(null);
 const isMissingData = computed(() =>
   /暂无|未导入|没有|未收录|未覆盖|无数据/.test(err.value));
 function onSynced() { doSearch(); }
+
+// A1：行内/汇总四档口径统一走 theme.credMeta
+function credOf(ds: string) { return credMeta(ds); }
+const resultSource = computed(() => {
+  const rows = (result.value && result.value.rows) || [];
+  // 汇总取最高档：任一官方行 → official；否则真实抓取 → real；否则估算
+  if (rows.some((r: any) => r.data_source === "official")) return "official";
+  if (rows.some((r: any) => r.data_source === "real")) return "real";
+  return "estimated_real";
+});
+const resultSourceUrl = computed(() => {
+  const rows = (result.value && result.value.rows) || [];
+  const official = rows.find((r: any) => r.data_source === "official" && r.source_url);
+  return official ? official.source_url : "";
+});
 
 function bandLabel(b: any) {
   return ({ ahead: "冲", near: "稳", behind: "保" } as any)[b] || b;
@@ -235,8 +258,10 @@ onMounted(() => {
 .gap-behind { color: var(--xf-safe); }
 .school-foot { display: flex; align-items: center; flex-wrap: wrap; gap: 16rpx; margin-top: 20rpx; }
 .src-badge { font-size: 21rpx; padding: 6rpx 16rpx; border-radius: 0; }
-.src-official { color: var(--xf-match); background: var(--xf-match-soft); }
+.src-official { color: var(--xf-official); background: var(--xf-safe-soft); }
+.src-real { color: var(--xf-real); background: var(--xf-match-soft); }
 .src-est { color: var(--xf-text-3); background: var(--xf-fill-2); }
+.result-badge { display: block; margin-bottom: 18rpx; }
 .foot-batch { font-size: 22rpx; color: var(--xf-text-3); }
 .foot-link { font-size: 22rpx; color: var(--xf-match); margin-left: auto; }
 .notes { margin-top: 8rpx; }

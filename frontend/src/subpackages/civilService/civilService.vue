@@ -11,6 +11,14 @@
         </view>
       </view>
 
+      <!-- A1 可信度卡：考公数字口径（四档统一，来源逐条可点） -->
+      <data-source-badge
+        class="ov-badge"
+        :data-source="overviewSource"
+        :source-url="overviewSourceUrl"
+        :year="2026"
+      />
+
       <!-- 视图切换 -->
       <view class="seg">
         <view v-for="s in segs" :key="s.key" class="seg-item" :class="{ on: view === s.key }"
@@ -28,8 +36,8 @@
           <view v-for="s in overviewData.summaries" :key="s.year" class="xf-card ov-card">
             <view class="ov-top">
               <text class="ov-year">{{ s.year }} 年度国考</text>
-              <text class="src-badge" :class="s.data_source === 'official' ? 'src-official' : 'src-est'">
-                {{ s.data_source === 'official' ? '官方公告' : '第三方统计' }}
+              <text class="src-badge" :class="'src-' + credOf(s.data_source).cls">
+                {{ credOf(s.data_source).label }}
               </text>
             </view>
             <view class="ov-metrics">
@@ -144,10 +152,26 @@
 import { ref, onMounted } from "vue";
 import { onLoad } from "@dcloudio/uni-app";
 import { api } from "@/utils/api";
+import { computed } from "vue";
 import { useToast } from "wot-design-uni";
-import { themeVars } from "@/utils/theme";
+import { themeVars, credMeta } from "@/utils/theme";
 
 const toast = useToast();
+
+// A1：四档口径统一走 theme.credMeta
+function credOf(ds: string) { return credMeta(ds); }
+// 页首汇总可信度卡：总览里只要有官方公告行即标官方档，来源取第一条官方链接
+const overviewSource = computed(() => {
+  const ss = (overviewData.value && overviewData.value.summaries) || [];
+  if (ss.some((s: any) => s.data_source === "official")) return "official";
+  if (ss.some((s: any) => s.data_source === "real" || s.data_source === "third_party_text")) return "real";
+  return "estimated";
+});
+const overviewSourceUrl = computed(() => {
+  const ss = (overviewData.value && overviewData.value.summaries) || [];
+  const hit = ss.find((s: any) => s.data_source === "official" && s.source_url);
+  return hit ? hit.source_url : "";
+});
 
 const segs = [
   { key: "overview", name: "招录大盘" },
@@ -286,8 +310,10 @@ onLoad((opts) => {
 .ov-top, .mj-top, .rk-top { display: flex; align-items: center; justify-content: space-between; gap: 12rpx; }
 .ov-year { font-size: 28rpx; font-weight: 600; color: var(--xf-text); }
 .src-badge { font-size: 19rpx; padding: 4rpx 12rpx; border-radius: 999rpx; }
-.src-official { color: var(--xf-safe); border: 1px solid var(--xf-safe); }
-.src-est { color: var(--xf-match); border: 1px solid var(--xf-match); }
+.src-official { color: var(--xf-official); border: 1px solid var(--xf-official); }
+.src-real { color: var(--xf-real); border: 1px solid var(--xf-real); }
+.src-est { color: var(--xf-est); border: 1px solid var(--xf-est); }
+.ov-badge { display: block; margin-bottom: 18rpx; }
 .ov-metrics, .mj-metrics { display: flex; gap: 24rpx; margin: 18rpx 0; }
 .metric { display: flex; flex-direction: column; gap: 4rpx; }
 .m-v { font-size: 32rpx; font-weight: 700; color: var(--xf-gold); }

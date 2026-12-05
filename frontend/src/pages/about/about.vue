@@ -74,7 +74,7 @@
           </view>
           <view class="th-body">
             <text class="xf-h3">外观主题</text>
-            <text class="xf-tiny">随时切换明暗与配色，选择会记住</text>
+            <text class="xf-tiny">金榜·昼 / 青灯·夜，随时切换，选择会记住</text>
           </view>
         </view>
         <view class="th-grid">

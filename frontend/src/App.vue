@@ -35,41 +35,46 @@ export default {
    =========================================================================== */
 /* 变量挂 :root（H5 编译成 <html>，小程序即页面根节点）。
    运行时主题切换会把 --xf-* 写到 <html>/config-provider 根，覆盖这里的默认值，
-   所以这里只留「暗夜金」作为首屏与无 JS 时的兜底。 */
+   所以这里只留默认主题「金榜·昼」(light) 作为首屏与无 JS 时的兜底。
+   配色取自新中式五角色体系（背景缟 / 主色鸦青 / 辅助沧浪 / 强调缙云 / 文字玄灰）。 */
 :root {
   /* 面 */
-  --xf-bg: #0f1115;
-  --xf-surface: #16191f;
-  --xf-surface-2: #1c2026;
-  --xf-surface-3: #23262e;
-  --xf-line: #23262e;
-  --xf-line-soft: #1c2027;
-  /* 字（4 级，最暗一级仍保证可读） */
-  --xf-text: #e9ebef;
-  --xf-text-2: #c2c8d0;
-  --xf-text-3: #8f96a2;
-  --xf-text-4: #6f7683;
-  /* 品牌与语义 */
-  --xf-gold: #ffd24d;
-  --xf-gold-dim: #c9a53a;
-  --xf-reach: #f0ad4e;
-  --xf-match: #6db3f2;
-  --xf-safe: #5fd87f;
-  --xf-danger: #e5484d;
-  --xf-danger-text: #ff8787;
+  --xf-bg: #F2EEE5;
+  --xf-surface: #FAF7EF;
+  --xf-surface-2: #F0EBDD;
+  --xf-surface-3: #E9E3D2;
+  --xf-line: #D8D2C4;
+  --xf-line-soft: #E6E0D0;
+  /* 字（4 级） */
+  --xf-text: #252826;
+  --xf-text-2: #55584F;
+  --xf-text-3: #6E7A6B;
+  --xf-text-4: #939B8D;
+  /* 五角色语义（新增） */
+  --xf-accent: #334A4D;
+  --xf-assist: #9FAE9B;
+  --xf-cinnabar: #B94A3D;
+  /* 品牌与语义（兼容别名，映射到五角色） */
+  --xf-gold: #9A7B4F;
+  --xf-gold-dim: #7A6039;
+  --xf-reach: #A9752E;
+  --xf-match: #334A4D;
+  --xf-safe: #5E7A5E;
+  --xf-danger: #8C4A3A;
+  --xf-danger-text: #8C4A3A;
   /* 数据可信度 */
-  --xf-official: #5fd87f;
-  --xf-real: #6db3f2;
-  --xf-est: #9aa0aa;
-  --xf-demo: #f0ad4e;
+  --xf-official: #4E6B5A;
+  --xf-real: #3E5F5B;
+  --xf-est: #8A9185;
+  --xf-demo: #9A7B4F;
   /* 主题相关（随主题切换覆盖） */
-  --xf-fill: rgba(255, 255, 255, 0.05);
-  --xf-shimmer-1: #1a1e25;
-  --xf-shimmer-2: #232833;
-  /* 圆角 / 动效 */
-  --xf-r-sm: 10rpx;
-  --xf-r-md: 16rpx;
-  --xf-r-lg: 22rpx;
+  --xf-fill: rgba(37, 40, 38, 0.045);
+  --xf-shimmer-1: #EAE5D7;
+  --xf-shimmer-2: #F4F0E6;
+  /* 圆角 / 动效：新中式方直素，圆角归零（pill 保留给头像/圆点） */
+  --xf-r-sm: 0rpx;
+  --xf-r-md: 0rpx;
+  --xf-r-lg: 0rpx;
   --xf-r-pill: 999rpx;
   --xf-ease: cubic-bezier(0.22, 0.61, 0.36, 1);
 }
@@ -82,8 +87,8 @@ export default {
    内容区的 --xf-* 由各页 wd-config-provider 的 custom-style 注入（见下），
    这里只兜 page 这一层的底色与继承文字色。 */
 page {
-  background: #0f1115;
-  color: #e9ebef;
+  background: #F2EEE5;
+  color: #252826;
 }
 /* #endif */
 

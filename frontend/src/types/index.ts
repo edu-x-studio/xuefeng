@@ -14,7 +14,7 @@ export type Subject = "物理类" | "历史类" | "综合/未改革";
 export type Level = "冲" | "稳" | "保";
 
 /** 主题标识（与 theme.THEMES[].id 对齐） */
-export type ThemeId = "dark" | "light" | "teal";
+export type ThemeId = "dark" | "light";
 
 /** 数据来源口径（演示 / 官方 / 真实抓取 / 估算） */
 export type DataSource =

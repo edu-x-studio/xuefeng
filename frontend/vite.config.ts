@@ -32,7 +32,7 @@ export default defineConfig(({ mode }) => {
           // wot-design-uni 内部 SCSS 仍用旧式 @import / 全局内置函数 / legacy JS API，
           // Dart Sass 1.80+ 会为这些刷屏弃用警告。这里只静默第三方依赖的弃用提示，
           // 不影响编译产物；待组件库升级到新版 SCSS 写法后可移除本配置。
-          silenceDeprecations: ["legacy-js-api", "import", "global-builtin"],
+          silenceDeprecations: ["legacy-js-api", "import", "global-builtin", "if-function"],
         },
       },
     },

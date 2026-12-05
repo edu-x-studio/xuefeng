@@ -170,6 +170,26 @@
             </view>
             <app-icon name="chevron-right" color="#6f7683" :size="26"></app-icon>
           </view>
+          <view class="xf-action" @click="goVerifyTab('eq')">
+            <view class="xf-tile">
+              <app-icon name="calendar" color="#c2c8d0" :size="30"></app-icon>
+            </view>
+            <view class="xf-action-label">
+              <text class="xf-action-title">等位分换算</text>
+              <text class="xf-action-desc">把某年分数/位次换算到另一年</text>
+            </view>
+            <app-icon name="chevron-right" color="#6f7683" :size="26"></app-icon>
+          </view>
+          <view class="xf-action" @click="goVerifyTab('batch')">
+            <view class="xf-tile">
+              <app-icon name="list" color="#c2c8d0" :size="30"></app-icon>
+            </view>
+            <view class="xf-action-label">
+              <text class="xf-action-title">批量核验专业</text>
+              <text class="xf-action-desc">一次算多个专业的一致 / 需谨慎 / 冲突</text>
+            </view>
+            <app-icon name="chevron-right" color="#6f7683" :size="26"></app-icon>
+          </view>
         </view>
       </view>
 
@@ -374,6 +394,12 @@ function goCompass() {
 function goCivil() {
   const m = pf.value.major && pf.value.major !== NO_MAJOR ? encodeURIComponent(pf.value.major) : "";
   uni.navigateTo({ url: "/subpackages/civilService/civilService" + (m ? "?major=" + m : "") });
+}
+// 等位分 / 批量核验直达：verify 是 tabBar 页，switchTab 不支持 URL 参数，
+// 用端侧标记传分段意图，条件由 verify.onShow 从全局档案自动带齐（无需重复填写）。
+function goVerifyTab(t: "eq" | "batch") {
+  try { uni.setStorageSync("zhiyuan_pending_tab", t); } catch (e: any) {}
+  uni.switchTab({ url: "/pages/verify/verify" });
 }
 function openLink(u: any) {
   // #ifdef H5

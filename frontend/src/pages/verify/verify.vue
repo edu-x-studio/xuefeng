@@ -323,14 +323,28 @@ const loading = ref(false);
 const schoolOpen = ref("");
 // P3-C：分段导航（一次只做一件事）。one=查专业 / eq=等位分 / batch=批量核验
 const tab = ref("one");
-function switchBatch() {
-  tab.value = "batch";
-  // 没有候选时给一批可选专业，避免进到空页
-  if (!candidates.value.length) {
-    candidates.value = (canvasPicks.value.length ? canvasPicks.value : MAJORS.map((m) => m.name)).slice(0, 20);
-    if (!selected.value.length) selected.value = candidates.value.slice();
-    batchMode.value = true;
+
+// 统一分段入口：外链 ?tab=eq|batch、端侧标记、分段栏点击都走这里，避免多套重复逻辑。
+// 注意 verify 是 tabBar 页，switchTab 不支持 URL 参数，跨页直达靠端侧标记 zhiyuan_pending_tab。
+function enterTab(t: any) {
+  if (t === "eq") {
+    tab.value = "eq";
+    return;
   }
+  if (t === "batch" || t === "1" || t === 1) {
+    tab.value = "batch";
+    batchMode.value = true;
+    // 没有候选时给一批可选专业，避免进到空页
+    if (!candidates.value.length) {
+      candidates.value = (canvasPicks.value.length ? canvasPicks.value : MAJORS.map((m) => m.name)).slice(0, 20);
+    }
+    if (!selected.value.length) selected.value = candidates.value.slice();
+    return;
+  }
+  tab.value = "one";
+}
+function switchBatch() {
+  enterTab("batch");
 }
 
 // —— 批量核验（P1→P2 打通）——
@@ -574,29 +588,30 @@ onLoad(async (q) => {
     if (q.subject) p.subject = q.subject;
     if (q.user_rank) p.user_rank = q.user_rank;
     if (q.major_name) p.major_name = q.major_name;
-    if (q.batch === "1" || q.batch === 1) {
-      batchMode.value = true;
-      tab.value = "batch";
-      candidates.value = (canvasPicks.value.length ? canvasPicks.value : MAJORS.map((m) => m.name)).slice(0, 20);
-      selected.value = candidates.value.slice();
-      if (p.province && p.subject && p.user_rank) runBatch();
+    // 直达指定分段：?tab=eq|batch|one（H5 直接打开带参 URL 时）；旧 ?batch=1 继续兼容
+    const want = q.tab || ((q.batch === "1" || q.batch === 1) ? "batch" : "");
+    if (want) {
+      enterTab(want);
+      if (tab.value === "batch" && p.province && p.subject && p.user_rank) runBatch();
     }
   }
 });
 
 // tab 页进入时同步全局档案（从诊断页 switchTab 过来时，条件写在 profile 里）；
-// 并处理「批量核验」端侧标记：自动勾选画布方向并开跑。
+// 并处理分段直达标记：zhiyuan_pending_tab=eq|batch（tabBar 页 switchTab 不能带参，靠端侧标记）。
+// 旧 zhiyuan_pending_batch=1 继续兼容（诊断页批量核验）。
 onShow(() => {
   Object.assign(p, applyProfile(p));
-  let pending = 0;
-  try { pending = uni.getStorageSync("zhiyuan_pending_batch"); } catch (e: any) {}
-  if (pending) {
+  let pendingTab = "";
+  let pendingBatch = 0;
+  try { pendingTab = uni.getStorageSync("zhiyuan_pending_tab") || ""; } catch (e: any) {}
+  try { pendingBatch = uni.getStorageSync("zhiyuan_pending_batch"); } catch (e: any) {}
+  const want = pendingTab || (pendingBatch ? "batch" : "");
+  if (want) {
+    try { uni.removeStorageSync("zhiyuan_pending_tab"); } catch (e: any) {}
     try { uni.removeStorageSync("zhiyuan_pending_batch"); } catch (e: any) {}
-    batchMode.value = true;
-    tab.value = "batch";
-    candidates.value = (canvasPicks.value.length ? canvasPicks.value : MAJORS.map((m) => m.name)).slice(0, 20);
-    selected.value = candidates.value.slice();
-    if (p.province && p.subject && p.user_rank) runBatch();
+    enterTab(want);
+    if (tab.value === "batch" && p.province && p.subject && p.user_rank) runBatch();
   }
 });
 

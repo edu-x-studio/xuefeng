@@ -16,6 +16,7 @@ from sqlalchemy import select
 
 from db.database import session_scope
 from db.models import SchoolLine
+from services.admission import SUBJECT_ALIASES
 
 # 与 school_lines / admission 保持一致的位次上限
 MAX_USER_RANK = 2_000_000
@@ -58,6 +59,9 @@ def schools_near_rank(province: str, subject: str, rank: int,
         return {"ok": False, "error": f"位次必须是 1 ~ {MAX_USER_RANK:,} 的整数"}
     delta = max(500, min(int(delta), 50000))
     limit = max(1, min(int(limit), 100))
+    # 科类口径归一化：前端/内容侧用「综合/未改革」，投档线表用「综合」。
+    # 与 admission.SUBJECT_ALIASES 保持一致，避免综合改革省份查不到数据。
+    subject = SUBJECT_ALIASES.get(subject, subject)
 
     with session_scope() as s:
         resolved_year = _resolve_year(s, province, subject, year)

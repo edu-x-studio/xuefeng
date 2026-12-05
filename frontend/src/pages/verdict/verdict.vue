@@ -235,6 +235,7 @@ import { api } from "@/utils/api";
 import { PLAN_KEY, buildPlan } from "@/utils/plan";
 import { themeVars, credMeta, levelColor, levelIcon } from "@/utils/theme";
 import { applyProfile, saveFromForm, getProfile } from "@/utils/profile";
+import { STORAGE_KEYS } from "@/utils/storage";
 
 const toast = useToast();
 
@@ -242,7 +243,7 @@ const provinces = ["北京", "天津", "河北", "山西", "内蒙古", "辽宁"
   "江苏", "浙江", "安徽", "福建", "江西", "山东", "河南", "湖北", "湖南", "广东", "广西",
   "海南", "重庆", "四川", "贵州", "云南", "西藏", "陕西", "甘肃", "青海", "宁夏", "新疆"];
 const subjects = ["物理类", "历史类", "综合/未改革"];
-const KEY = "zhiyuan_verdict_v1";
+const KEY = STORAGE_KEYS.VERDICT;
 
 const f = reactive({ province: "", subject: "", rank: "" });
 const r = ref<any>(null);
@@ -251,7 +252,7 @@ const loading = ref(false);
 const making = ref(false);
 
 // 首启引导（只出现一次）：新用户第一次打开最需要的不是功能列表，而是「这工具怎么用」
-const INTRO_KEY = "zhiyuan_intro_done";
+const INTRO_KEY = STORAGE_KEYS.INTRO_DONE;
 const showIntro = ref(false);
 
 // S5-D：本机是否存在志愿表草稿（决定结论页是否展示常驻入口 + 红点）
@@ -264,7 +265,7 @@ const cred = computed(() => credMeta(r.value && r.value.data_source));
 const offlineHint = computed(() => {
   if (api.isDemo()) return "";
   let ok = true;
-  try { ok = !!uni.getStorageSync("zhiyuan_backend_ok"); } catch (e: any) {}
+  try { ok = !!uni.getStorageSync(STORAGE_KEYS.BACKEND_OK); } catch (e: any) {}
   return ok ? "" : "数据服务未连接，可在「我的」开启演示模式先体验";
 });
 

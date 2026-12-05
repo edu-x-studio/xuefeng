@@ -308,6 +308,7 @@ import { MAJORS, ensureContent } from "@/utils/content";
 import { api } from "@/utils/api";
 import { themeVars } from "@/utils/theme";
 import { applyProfile, setProfile } from "@/utils/profile";
+import { STORAGE_KEYS } from "@/utils/storage";
 
 const toast = useToast();
 
@@ -521,7 +522,7 @@ const authNote = computed(() => {
 
 // 读取端侧画布结果（诊断页写入，仅存本机）
 function loadCanvas() {
-  const saved = uni.getStorageSync("zhiyuan_canvas_v2");
+  const saved = uni.getStorageSync(STORAGE_KEYS.CANVAS);
   if (saved && Array.isArray(saved.picks) && saved.picks.length) {
     canvasPicks.value = saved.picks;
     if (!p.province && saved.province) p.province = saved.province;
@@ -606,12 +607,12 @@ onShow(() => {
   Object.assign(p, applyProfile(p));
   let pendingTab = "";
   let pendingBatch = 0;
-  try { pendingTab = uni.getStorageSync("zhiyuan_pending_tab") || ""; } catch (e: any) {}
-  try { pendingBatch = uni.getStorageSync("zhiyuan_pending_batch"); } catch (e: any) {}
+  try { pendingTab = uni.getStorageSync(STORAGE_KEYS.PENDING_TAB) || ""; } catch (e: any) {}
+  try { pendingBatch = uni.getStorageSync(STORAGE_KEYS.PENDING_BATCH); } catch (e: any) {}
   const want = pendingTab || (pendingBatch ? "batch" : "");
   if (want) {
-    try { uni.removeStorageSync("zhiyuan_pending_tab"); } catch (e: any) {}
-    try { uni.removeStorageSync("zhiyuan_pending_batch"); } catch (e: any) {}
+    try { uni.removeStorageSync(STORAGE_KEYS.PENDING_TAB); } catch (e: any) {}
+    try { uni.removeStorageSync(STORAGE_KEYS.PENDING_BATCH); } catch (e: any) {}
     enterTab(want);
     if (tab.value === "batch" && p.province && p.subject && p.user_rank) runBatch();
   }

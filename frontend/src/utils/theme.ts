@@ -17,6 +17,7 @@
 // App.vue 里注入的同名 CSS 变量（--xf-*），换肤只改这一个文件。
 
 import { reactive } from "vue";
+import { STORAGE_KEYS } from "./storage";
 
 // ---- 主题注册表 ----
 // 每套主题：
@@ -130,7 +131,7 @@ export const THEMES = [
 export const THEME_IDS = THEMES.map((t) => t.id);
 // 默认「未名·昼」（light，照搬北大官网）。存量 teal 用户经 themeById 兜底到 THEMES[0]（dark）。
 export const DEFAULT_THEME = "light";
-const STORAGE_KEY = "zhiyuan_theme";
+const STORAGE_KEY = STORAGE_KEYS.THEME;
 
 function themeById(id: string): { id: string; name: string; desc: string; mode: string; swatch: any; vars: Record<string, string>; wot?: any } {
   return THEMES.find((t) => t.id === id) || THEMES[0];

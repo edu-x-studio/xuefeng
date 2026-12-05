@@ -1,5 +1,6 @@
 import { resolveDemo } from "./demoData.ts";
 import { API_BASE as CONFIG_API_BASE } from "../config.ts";
+import { STORAGE_KEYS } from "./storage.ts";
 
 // 后端 API 封装：调用 Python FastAPI 后端（P2 数据层）。
 //
@@ -22,7 +23,7 @@ export function resolveBase(): string {
 }
 
 // 演示模式开关（存端侧）。开启后优先走离线样例数据，无需后端。
-const DEMO_KEY = "zhiyuan_demo_on";
+const DEMO_KEY = STORAGE_KEYS.DEMO;
 export function isDemo(): boolean {
   try { return !!uni.getStorageSync(DEMO_KEY); } catch (e) { return false; }
 }

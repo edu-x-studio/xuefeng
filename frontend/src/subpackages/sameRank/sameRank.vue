@@ -106,12 +106,13 @@ import { ref, onMounted } from "vue";
 import { api } from "@/utils/api";
 import { useToast } from "wot-design-uni";
 import { themeVars } from "@/utils/theme";
-import { getProfile } from "@/utils/profile";
+import { getProfile, PROFILE_OPTIONS } from "@/utils/profile";
 
 const toast = useToast();
 
-const provinces = ref(["河南", "山东", "广东", "河北", "辽宁", "四川", "江苏", "湖南", "湖北", "福建", "安徽", "重庆"]);
-const subjects = ref(["物理类", "历史类", "综合"]);
+// 省份复用全局 31 省口径（与八连问、我的档案一致），避免未列出的省份选不到
+const provinces = ref<string[]>([...PROFILE_OPTIONS.provinces]);
+const subjects = ref(["物理类", "历史类", "综合/未改革"]);
 const deltas = ref([1000, 3000, 5000, 10000]);
 const province = ref("河南");
 const subject = ref("物理类");
@@ -178,7 +179,7 @@ onMounted(() => {
     if (p && p.province) province.value = p.province;
     if (p && p.subject) {
       const s = String(p.subject);
-      subject.value = s.indexOf("综合") >= 0 ? "综合" : (s.indexOf("历史") >= 0 ? "历史类" : "物理类");
+      subject.value = s.indexOf("综合") >= 0 ? "综合/未改革" : (s.indexOf("历史") >= 0 ? "历史类" : "物理类");
     }
     if (p && p.rank) rankStr.value = String(p.rank);
   } catch (e) { /* 无档案时用默认值 */ }

@@ -11,6 +11,28 @@
 
 ---
 
+## 0. Python 版本基线（3.12.5）
+
+后端**基线版本为 Python 3.12.5**，仓库根与 `backend/` 各有 `.python-version = 3.12.5`，
+README 的 `pyenv local 3.12.5` 与之一致。请使用 3.12.5 开发与部署；3.11 可跑通测试但非基线，
+不建议在生产使用（依赖的 `anyio` / `starlette` 新版本在 3.12 上验证过）。
+
+pyenv 环境下若出现 `pyenv: version '3.12.5' is not installed`，说明本机只装了别的版本：
+```bash
+pyenv versions                 # 看已装版本
+pyenv install 3.12.5           # 安装基线版本
+pyenv local 3.12.5             # 绑定本项目
+python -V                      # 应输出 Python 3.12.5
+```
+临时想用系统其它 Python 跑脚本（如 sqlite 备份）时，用**绝对路径**绕过 pyenv shim，
+例如 `/usr/bin/python3 scripts/backup_db.py`，避免被 `.python-version` 拦截。
+
+> 排障纪要：本项目后端 376 个 pytest 在 3.12.5 基线全部通过；沙箱曾因只装了 3.11.1
+> 且 `.python-version` 指向未装的 3.12.5 而卡住，用 pyenv 实体路径
+> `~/.pyenv/versions/3.11.1/bin/python` 才跑通——这正是版本未对齐的典型症状。
+
+---
+
 ## A. GitHub Pages 静态 H5
 
 1. 仓库 **Settings → Pages → Source** 选择 **GitHub Actions**。

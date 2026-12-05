@@ -87,6 +87,7 @@ console.log('\n▎tsx 测试契约（api / config / demoData 等 .ts）');
 const TS_CONTRACT = [
   { file: 'src/utils/api.ts', importers: 'tests/plan.test.mjs' },
   { file: 'src/utils/demoData.ts', importers: 'tests/plan.test.mjs' },
+  { file: 'src/utils/storage.ts', importers: 'tests/plan.test.mjs（经 api.ts 相对导入）' },
   { file: 'src/config.ts', importers: 'tests/plan.test.mjs / tests/engine.test.mjs' },
 ];
 for (const { file, importers } of TS_CONTRACT) {

@@ -276,6 +276,7 @@ import { APP_VERSION, DATA_DATE, CONTENT_SOURCE, RESOURCES, RES_CATS, MAJORS, SC
 import { themeVars, THEMES, setTheme } from "@/utils/theme";
 import { api } from "@/utils/api";
 import { PROFILE_OPTIONS, getProfile, setProfile } from "@/utils/profile";
+import { STORAGE_KEYS } from "@/utils/storage";
 
 const version = ref("");
 const date = ref("");
@@ -399,7 +400,7 @@ function goCivil() {
 // 等位分 / 批量核验直达：verify 是 tabBar 页，switchTab 不支持 URL 参数，
 // 用端侧标记传分段意图，条件由 verify.onShow 从全局档案自动带齐（无需重复填写）。
 function goVerifyTab(t: "eq" | "batch") {
-  try { uni.setStorageSync("zhiyuan_pending_tab", t); } catch (e: any) {}
+  try { uni.setStorageSync(STORAGE_KEYS.PENDING_TAB, t); } catch (e: any) {}
   uni.switchTab({ url: "/pages/verify/verify" });
 }
 function openLink(u: any) {

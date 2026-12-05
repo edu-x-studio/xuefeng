@@ -112,6 +112,7 @@ import { buildCanvas } from "./engine";
 import { api } from "@/utils/api";
 import { themeVars } from "@/utils/theme";
 import { getProfile, setProfile } from "@/utils/profile";
+import { STORAGE_KEYS } from "@/utils/storage";
 
 const toast = useToast();
 const questions = ref<any[]>([]);
@@ -132,24 +133,25 @@ onLoad(async () => {
   await ensureContent();
   QUESTIONS.forEach((q) => (form[q.id] = ""));
   questions.value = QUESTIONS;
-  const saved = uni.getStorageSync("zhiyuan_profile_v2") || {};
-  Object.assign(form, saved);
-  rankInput.value = saved._rank || "";
-  // 从全局档案带入省份/科类/位次：用户在「我的」页只填一次，
-  // 八连问不再要求重复填写（自身 zhiyuan_profile_v2 已有时以自身为准）。
+  // 位次真源唯一在全局档案；getProfile() 内部会把旧草稿里的位次迁入。
   const gp = getProfile();
-  if (gp.province && !form.province) form.province = gp.province;
-  if (gp.subject && !form.subject) form.subject = gp.subject;
-  if (gp.rank && !rankInput.value) rankInput.value = String(gp.rank);
+  // 草稿只恢复问卷答案（tier/familyBg/interest 等），不再恢复省份/科类/位次
+  const saved = uni.getStorageSync(STORAGE_KEYS.DIAGNOSE_DRAFT) || {};
+  QUESTIONS.forEach((q) => { if (saved[q.id] !== undefined) form[q.id] = saved[q.id]; });
+  if (gp.province) form.province = gp.province;
+  if (gp.subject) form.subject = gp.subject;
+  if (gp.rank) rankInput.value = String(gp.rank);
   if (form.province && form.subject && rankInput.value) {
     canvas.value = buildCanvas(form, MAJORS);
   }
 });
 
 function run() {
-  uni.setStorageSync("zhiyuan_profile_v2", { ...form, _rank: rankInput.value });
-  // 同步省份/科类/位次回全局档案，保证「我的 / 我能上哪 / 院校池」等页共享同一份条件
+  // 位次/省份/科类只写全局档案（单一真源）；草稿只存问卷答案，杜绝双轨
   setProfile({ province: form.province, subject: form.subject, rank: rankInput.value, major: "" });
+  const draft: Record<string, any> = {};
+  QUESTIONS.forEach((q) => { draft[q.id] = form[q.id]; });
+  try { uni.setStorageSync(STORAGE_KEYS.DIAGNOSE_DRAFT, draft); } catch (e: any) {}
   canvas.value = buildCanvas(form, MAJORS);
   toast.show("已生成决策画布");
 }
@@ -159,7 +161,7 @@ function clear() {
   rankInput.value = "";
   canvas.value = null;
   search.value = null;
-  uni.removeStorageSync("zhiyuan_profile_v2");
+  try { uni.removeStorageSync(STORAGE_KEYS.DIAGNOSE_DRAFT); } catch (e: any) {}
   toast.show("已清空");
 }
 

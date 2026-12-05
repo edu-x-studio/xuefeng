@@ -2,8 +2,11 @@
 // 一次输入，跨页复用（「我能上哪 / 院校池 / 查专业 / 志愿表」共享同一份条件），
 // 不再在各页重复索要。仅存端侧存储，不上传。
 import type { Profile } from "@/types";
+import { STORAGE_KEYS, migrateLegacyProfile } from "./storage";
 
-const KEY = "zhiyuan_profile_v1";
+const KEY = STORAGE_KEYS.PROFILE;
+// 迁移只需尝试一次：成功后草稿已剥离位次字段，再调用也是空操作，但省掉重复读取
+let migrated = false;
 
 // PROFILE_OPTIONS 已迁移至 src/constants/index.ts（对齐伯乐目录结构），此处重导出以兼容旧引用。
 export { PROFILE_OPTIONS } from "@/constants";
@@ -29,6 +32,10 @@ function pickAlias(source: any, canonical: string): any {
 }
 
 export function getProfile(): Partial<Profile> {
+  // 首次读取时把八连问草稿（v2）的省份/科类/位次并入全局档案，之后只读 v1。
+  if (!migrated) {
+    migrated = migrateLegacyProfile();
+  }
   try {
     return (uni.getStorageSync(KEY) || {}) as Partial<Profile>;
   } catch (e) {

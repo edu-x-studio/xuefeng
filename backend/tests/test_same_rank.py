@@ -137,3 +137,23 @@ def test_same_rank_api_not_found():
     })
     assert resp.status_code == 404
     assert "暂无" in resp.json()["detail"]
+
+
+def test_same_rank_normalizes_comprehensive_subject():
+    """内容侧「综合/未改革」应归一化到投档线表的「综合」，否则综合改革省份查不到。"""
+    from services import same_rank as SR
+
+    with session_scope() as s:
+        s.execute(delete(SchoolLine).where(SchoolLine.year == YEAR))
+        s.add(SchoolLine(
+            year=YEAR, province=PROVINCE, subject="综合",  # 库里存「综合」
+            batch="本科批", university="综合大学", university_input="综合大学",
+            min_score=600, min_rank=40000, data_source="official", source_url="",
+        ))
+    try:
+        r = SR.schools_near_rank(PROVINCE, "综合/未改革", 40000, year=YEAR, delta=3000)
+        assert r["ok"] is True and r["count"] == 1
+        assert r["subject"] == "综合"       # 返回体用的是归一化后的库内口径
+        assert r["rows"][0]["university"] == "综合大学"
+    finally:
+        _cleanup()

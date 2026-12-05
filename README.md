@@ -128,7 +128,7 @@ zhiyuan-app-v2/
 ### 1) 后端（Python，必需：P2 数据层 + 管理端）
 ```bash
 cd backend
-pyenv local 3.12.5 
+pyenv local 3.12.5   # Python 基线版本 3.12.5，详见 docs/deployment.md §0
 python -m venv .venv  && source .venv/bin/activate
 python -V
 python -m pip install -r requirements.txt 

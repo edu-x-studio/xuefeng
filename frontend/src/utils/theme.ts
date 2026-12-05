@@ -147,8 +147,12 @@ const STATUS = {
   colorPurple: "#5B75A3", // 官网浅蓝
   colorYellow: "#8C726E", // 官网浅褐
   colorBlue: "#0C265A", // 官网藏蓝
-  radiusBig: "0rpx",
-  radiusNormal: "0rpx",
+  // wot 按钮圆角：正确键是 button{Small,Medium,Large}Radius（对应 --wot-button-*-radius），
+  // 此前的 radiusBig/radiusNormal 并非 wot 合法键，未生效，导致主 CTA 仍是胶囊圆角。
+  // 北大官网按钮方直，统一归零。
+  buttonSmallRadius: "0rpx",
+  buttonMediumRadius: "0rpx",
+  buttonLargeRadius: "0rpx",
 };
 
 function buildWotVars(t: any) {

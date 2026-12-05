@@ -39,20 +39,20 @@
     },
     {
       "root": "subpackages/webview",
-      "pages": [{ "path": "webview", "style": { "navigationBarTitleText": "原始数据", "navigationBarTextStyle": "white", "navigationBarBackgroundColor": "#0f1115" } }]
+      "pages": [{ "path": "webview", "style": { "navigationBarTitleText": "原始数据" } }]
     }
   ],
   "globalStyle": {
-    "navigationBarTextStyle": "white",
+    "navigationBarTextStyle": "black",
     "navigationBarTitleText": "懂分帝",
-    "navigationBarBackgroundColor": "#0f1115",
-    "backgroundColor": "#0f1115"
+    "navigationBarBackgroundColor": "#FFFFFF",
+    "backgroundColor": "#F5F5F5"
   },
   "tabBar": {
-    "color": "#8a909c",
-    "selectedColor": "#ffd24d",
-    "backgroundColor": "#16191f",
-    "borderStyle": "black",
+    "color": "#8C726E",
+    "selectedColor": "#94070A",
+    "backgroundColor": "#FFFFFF",
+    "borderStyle": "white",
     "list": [
       { "pagePath": "pages/verdict/verdict", "text": "我能上哪", "iconPath": "static/tabbar/verdict.png", "selectedIconPath": "static/tabbar/verdict-on.png" },
       { "pagePath": "pages/recommend/recommend", "text": "院校池", "iconPath": "static/tabbar/recommend.png", "selectedIconPath": "static/tabbar/recommend-on.png" },

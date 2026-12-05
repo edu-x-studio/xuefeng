@@ -182,6 +182,16 @@ def coverage() -> dict:
             }
             if not rank_cov:
                 cell["rank_gap_reason"] = _gap_reason(prov, year, re)
+                # 缺口格也带可点开的考试院链接，人工可直接进去操作（缺口不是死路）
+                try:
+                    from services.source_archive import _links_for_year
+                    from rank_sync.provinces import REGISTRY as _REG
+                    mod = _REG.get(prov)
+                    if mod:
+                        notice, attachment = _links_for_year(mod, year)
+                        cell["source_url"] = notice or attachment or getattr(mod, "SITE", "")
+                except Exception:
+                    pass
             row["provinces"][prov] = cell
         matrix.append(row)
 

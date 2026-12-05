@@ -308,6 +308,55 @@ class Setting(Base):
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now, onupdate=_now)
 
 
+class SourceArtifact(Base):
+    """源文件存证 + 人工处理队列（数据权威性兑现期·缺口兜底）。
+
+    背景：一分一段/投档表在部分省份只以**图片型 PDF / PNG / JPG 扫描件**发布，
+    按既定纪律不 OCR、不臆造。过去只是 ``KNOWN_GAPS`` 写一句话就跳过——源文件
+    抓到也丢弃，人工既拿不到文件、也找不到考试院入口。本表把「缺口」变成可执行的
+    待办：登记可点击的考试院链接、把能抓到的原始文件落盘存档、供人工下载处理并
+    回写状态。
+
+    纪律：
+    - 本表只存**元数据 + 相对路径**；文件本体落盘到 ``data/source_archive/``，
+      与 ``official/archive`` 同策略（二进制不入库，避免 SQLite 膨胀）；
+    - 官方原文件绝不因「存证」而被当成已解析数据——它不进 rank_segments /
+      school_lines，不提升可信度等级；
+    - 每行都带可点开的 ``source_url`` 或 ``attachment_url``，人工可直接打开操作。
+    """
+
+    __tablename__ = "source_artifacts"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    year: Mapped[int] = mapped_column(Integer, index=True)
+    province: Mapped[str] = mapped_column(String(32), index=True)
+    category: Mapped[str] = mapped_column(String(32), default="rank_table", index=True)
+    # 可点击链接：公告页/原表页 + 附件直链（至少有一个，人工才能进去操作）
+    source_url: Mapped[str] = mapped_column(String(512), default="")
+    attachment_url: Mapped[str] = mapped_column(String(512), default="")
+    # 落盘文件（抓到才有；只有链接时为空）
+    file_name: Mapped[str] = mapped_column(String(255), default="")
+    rel_path: Mapped[str] = mapped_column(String(512), default="")
+    file_type: Mapped[str] = mapped_column(String(16), default="")
+    size_bytes: Mapped[int] = mapped_column(Integer, default=0)
+    sha256: Mapped[str] = mapped_column(String(64), default="")
+    # 处理状态：pending_manual 待人工 / in_review 处理中 / resolved 已完成 / discarded 已弃用
+    status: Mapped[str] = mapped_column(String(16), default="pending_manual", index=True)
+    reason: Mapped[str] = mapped_column(String(32), default="image_only_no_ocr")
+    reason_detail: Mapped[str] = mapped_column(Text, default="")
+    note: Mapped[str] = mapped_column(Text, default="")
+    operator: Mapped[str] = mapped_column(String(64), default="system")
+    fetched_at: Mapped[str] = mapped_column(String(32), default="")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now, index=True)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now, onupdate=_now)
+
+    __table_args__ = (
+        UniqueConstraint("year", "province", "category", "attachment_url", "file_name",
+                         name="uq_source_artifact"),
+        Index("ix_source_artifact_scope", "year", "province", "status"),
+    )
+
+
 class RankSegment(Base):
     """一分一段表（省考试院官方「成绩分段统计表」转录）。
 

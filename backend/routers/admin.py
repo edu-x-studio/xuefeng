@@ -8,7 +8,7 @@ import os
 from datetime import datetime, timezone
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, Request, UploadFile
-from fastapi.responses import StreamingResponse
+from fastapi.responses import FileResponse, StreamingResponse
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 
@@ -24,6 +24,7 @@ from services import data_sync as DS
 from services import data_versions as DV
 from services import db_config as DBC
 from services import school_lines as SL
+from services import source_archive as SA
 
 router = APIRouter(prefix="/api/admin", tags=["admin"])
 
@@ -793,6 +794,68 @@ def update_acquisition(req: AcquisitionUpdate,
     if not result.get("ok"):
         raise HTTPException(status_code=400, detail=result.get("error") or "登记失败")
     return result
+
+
+# ---------------------------------------------------------------- 源文件存证 + 人工处理队列
+
+class ArtifactMark(BaseModel):
+    status: str
+    note: str = ""
+
+
+@router.get("/source-archive")
+def source_archive_list(province: str = Query(default=""), year: int | None = Query(default=None),
+                        status: str = Query(default=""), category: str = Query(default=""),
+                        admin: dict = Depends(auth.require_admin)):
+    """源文件待办列表：缺口行带可点考试院链接 + 已存证文件，供人工处理。"""
+    return SA.list_artifacts(province=province, year=year, status=status, category=category)
+
+
+@router.get("/source-archive/summary")
+def source_archive_summary(admin: dict = Depends(auth.require_admin)):
+    """待办概览：总数 / 待人工 / 已存证文件数。"""
+    return SA.summary()
+
+
+@router.post("/source-archive/scan")
+def source_archive_scan(admin: dict = Depends(auth.require_admin_ready)):
+    """扫描全国缺口并登记待办（幂等、不联网，从适配器注册事实补可点链接）。"""
+    return SA.scan_gaps()
+
+
+@router.post("/source-archive/{artifact_id}/fetch")
+def source_archive_fetch(artifact_id: int,
+                         admin: dict = Depends(auth.require_admin_ready)):
+    """受控抓取该待办的原始文件落库存证（单条隔离失败，不 OCR、不自动当数据）。"""
+    res = SA.fetch_and_archive(artifact_id)
+    if not res.get("ok"):
+        raise HTTPException(status_code=400, detail=res.get("error") or "抓取失败")
+    return res
+
+
+@router.post("/source-archive/{artifact_id}/status")
+def source_archive_mark(artifact_id: int, req: ArtifactMark,
+                        admin: dict = Depends(auth.require_admin_ready)):
+    """人工回写处理状态与备注。"""
+    res = SA.mark(artifact_id, status=req.status, note=req.note,
+                  operator=admin["username"])
+    if not res.get("ok"):
+        raise HTTPException(status_code=400, detail=res.get("error") or "更新失败")
+    return res
+
+
+@router.get("/source-archive/{artifact_id}/file")
+def source_archive_file(artifact_id: int,
+                        admin: dict = Depends(auth.require_admin_flexible)):
+    """下载已存证的原始文件（安全路径解析，拒绝目录穿越）。"""
+    found = SA.file_for(artifact_id)
+    if not found:
+        raise HTTPException(status_code=404, detail="该待办无已存证文件或文件不存在")
+    path, name = found
+    return FileResponse(
+        str(path), filename=name,
+        media_type="application/octet-stream",
+    )
 
 
 # ---------------------------------------------------------------- 数据体检（P2）

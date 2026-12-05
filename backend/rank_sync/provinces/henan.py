@@ -22,6 +22,11 @@ DATA_SOURCE = "third_party_text"
 # 各年两个科类的第三方文本页（中国教育在线）。2022–2024 为文理分科。
 # 2022 eol 页为非表格形态（缺累计列），暂不可解析，登记为 KNOWN_GAPS。
 PAGES = {
+    2025: {
+        # 2025-12-05 探明：eol 标准三列表（分数/人数/累计人数），与 PROVINCE 解析兼容。
+        "历史类": "https://gaokao.eol.cn/he_nan/dongtai/202506/t20250625_2676858.shtml",
+        "物理类": "https://gaokao.eol.cn/he_nan/dongtai/202506/t20250625_2676860.shtml",
+    },
     2024: {
         "文科": "https://gaokao.eol.cn/he_nan/dongtai/202406/t20240625_2619212.shtml?fromcoop=bdzhc",
         "理科": "https://www.eol.cn/m/gaokao/202406/t20240625_2619212_1.shtml",
@@ -33,7 +38,6 @@ PAGES = {
 }
 KNOWN_GAPS = {
     2022: "河南 2022 eol 页非表格形态（缺累计列），第三方链接待探明",
-    2025: "河南 2025 一分一段表（物理 / 历史类）第三方链接待探明",
 }
 
 

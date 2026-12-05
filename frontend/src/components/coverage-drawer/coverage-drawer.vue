@@ -26,10 +26,21 @@
             <text class="cv-year-t">{{ row.year }} 年</text>
             <view class="cv-grid">
               <view v-for="prov in data.provinces" :key="prov" class="cv-cell"
-                    :class="cellClass(row, prov)">
+                    :class="cellClass(row, prov)" @click="onCell(row, prov)">
                 <text class="cv-cell-t">{{ prov }}</text>
               </view>
             </view>
+          </view>
+
+          <!-- 点缺口格：显示原因 + 可点考试院链接，人工可直接进去操作 -->
+          <view v-if="pick" class="cv-pick">
+            <text class="cv-pick-t">{{ pick.year }} 年 · {{ pick.province }}</text>
+            <text class="cv-pick-r">缺口原因：{{ reasonLabel(pick.cell.rank_gap_reason) }}</text>
+            <text v-if="pick.cell.source_url" class="cv-pick-link" @click="openLink(pick.cell.source_url)">
+              打开考试院原表页 ↗
+            </text>
+            <text v-else class="cv-pick-n">该缺口暂无登记的可点链接</text>
+            <text class="cv-pick-x" @click="pick = null">收起 ✕</text>
           </view>
 
           <view class="cv-sec">
@@ -64,6 +75,29 @@ const inner = computed({
 const data = ref<any>(null);
 const loading = ref(false);
 const err = ref("");
+const pick = ref<any>(null);
+
+function reasonLabel(key: string): string {
+  const labels = (data.value && data.value.gap_reason_labels) || {};
+  return labels[key] || key || "未标注";
+}
+
+function onCell(row: any, prov: string) {
+  const c = row.provinces[prov];
+  // 只有缺一分一段表的格子才有「缺口详情 + 链接」价值
+  if (c.rank_table && c.control_line) return;
+  pick.value = { year: row.year, province: prov, cell: c };
+}
+
+function openLink(url: string) {
+  // #ifdef H5
+  // @ts-ignore
+  if (typeof window !== "undefined") window.open(url, "_blank");
+  // #endif
+  // #ifndef H5
+  uni.setClipboardData({ data: url, success: () => uni.showToast({ title: "链接已复制", icon: "none" }) });
+  // #endif
+}
 
 async function load() {
   loading.value = true;
@@ -124,4 +158,10 @@ function cellClass(row: any, prov: string) {
 .cv-rk { font-size: 22rpx; color: var(--xf-text-2); }
 .cv-caveat { padding: 18rpx; background: var(--xf-fill-2); }
 .cv-p { font-size: 21rpx; color: var(--xf-text-3); line-height: 1.7; }
+.cv-pick { position: relative; display: flex; flex-direction: column; gap: 10rpx; margin-top: 24rpx; padding: 20rpx; background: var(--xf-gold-soft); border-left: 6rpx solid var(--xf-gold); border-radius: 6rpx; }
+.cv-pick-t { font-size: 25rpx; font-weight: 700; color: var(--xf-text); }
+.cv-pick-r { font-size: 21rpx; color: var(--xf-text-2); }
+.cv-pick-link { font-size: 23rpx; font-weight: 600; color: var(--xf-gold); text-decoration: underline; padding: 6rpx 0; }
+.cv-pick-n { font-size: 21rpx; color: var(--xf-text-3); }
+.cv-pick-x { position: absolute; top: 16rpx; right: 18rpx; font-size: 20rpx; color: var(--xf-text-3); }
 </style>

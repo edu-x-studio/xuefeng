@@ -133,4 +133,19 @@ def migrate() -> dict:
                     conn.execute(text(ddl))
                 actions.append(f"admin_users 增加 {label} 列")
 
+    # 源文件存证队列（数据权威性兑现期）：老库缺列时补齐，create_all 会建缺失的表。
+    # 用轻量补丁而非重建——本表不承担历史唯一键冲突风险。
+    if _table_exists(insp, "source_artifacts"):
+        cols = _column_names(insp, "source_artifacts")
+        for col, ddl in (
+            ("source_url", "ALTER TABLE source_artifacts ADD COLUMN source_url VARCHAR(512) DEFAULT ''"),
+            ("attachment_url", "ALTER TABLE source_artifacts ADD COLUMN attachment_url VARCHAR(512) DEFAULT ''"),
+            ("rel_path", "ALTER TABLE source_artifacts ADD COLUMN rel_path VARCHAR(512) DEFAULT ''"),
+            ("reason_detail", "ALTER TABLE source_artifacts ADD COLUMN reason_detail TEXT DEFAULT ''"),
+        ):
+            if col not in cols:
+                with engine.begin() as conn:
+                    conn.execute(text(ddl))
+                actions.append(f"source_artifacts 增加 {col} 列")
+
     return {"ok": True, "actions": actions, "migrated": bool(actions)}

@@ -46,3 +46,6 @@ backend/data/rank_tables/_sync_status.json
 
 # 年度采集台账（P0：运行时登记的采集进度，非数据源）
 /backend/data/acquisition_ledger.json
+
+# 源文件存证（图片型 PDF/PNG/JPG 等，运行时抓取落盘，二进制不入库；元数据在 source_artifacts 表）
+/backend/data/source_archive/

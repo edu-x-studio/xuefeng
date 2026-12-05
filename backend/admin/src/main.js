@@ -11,6 +11,7 @@ import { useVersions } from "./pages/versions.js";
 import { useSync } from "./pages/sync.js";
 import { useLines } from "./pages/lines.js";
 import { useAcquisition } from "./pages/acquisition.js";
+import { useSourceArchive } from "./pages/source-archive.js";
 import { useEvents } from "./pages/events.js";
 import { useSettings } from "./pages/settings.js";
 
@@ -31,6 +32,7 @@ const app = createApp({
       { key: "sync", label: "数据同步", icon: "sync", title: "数据同步", desc: "静态数据源 → 数据库的幂等同步" },
       { key: "lines", label: "校线导入", icon: "upload", title: "院校投档线导入", desc: "上传各省投档表（CSV/XLSX），校名匹配后落库；先预览再入库" },
       { key: "acquisition", label: "采集台账", icon: "database", title: "年度采集台账", desc: "31 省 × 年份 × 数据类：官方数据采集进度与库内实测覆盖，缺哪补哪；含一键体检" },
+      { key: "source-archive", label: "源文件待办", icon: "upload", title: "源文件存证 · 人工处理队列", desc: "图片型/扫描件缺口：可点考试院链接、下载原文件、抓取归档、回写处理状态" },
       { key: "events", label: "查询日志", icon: "list", title: "查询日志", desc: "匿名记录核验 / 检索调用，用于产品分析" },
       { key: "settings", label: "系统设置", icon: "settings", title: "系统设置", desc: "账号安全与运行环境" },
     ];
@@ -45,6 +47,7 @@ const app = createApp({
     const sync = useSync();
     const lines = useLines();
     const acq = useAcquisition();
+    const sa = useSourceArchive();
     const events = useEvents();
     const settings = useSettings();
 
@@ -59,6 +62,7 @@ const app = createApp({
         if (page.value === "versions") await ver.loadVersions();
         if (page.value === "sync") await Promise.all([sync.loadSources(), sync.loadJobs(), sync.loadSyncTargets()]);
         if (page.value === "events") await events.loadEvents();
+        if (page.value === "source-archive") await sa.loadSourceArchive();
       } catch (e) {
         ElMessage.error(e.message);
       } finally {
@@ -68,6 +72,7 @@ const app = createApp({
 
     function go(key) {
       page.value = key;
+      if (key === "source-archive") sa.loadSourceArchive();
       window.scrollTo({ top: 0, behavior: "smooth" });
     }
 
@@ -153,7 +158,7 @@ const app = createApp({
       currentTitle, currentDesc, doLogin, logout, onUserCommand, refreshAll, go,
       exportCsv, fmtTime, jobTag, jobLabel, alignLabel,
       // 各页面
-      ...dash, ...uni, ...base, ...ver, ...sync, ...lines, ...acq, ...events, ...settings,
+      ...dash, ...uni, ...base, ...ver, ...sync, ...lines, ...acq, ...sa, ...events, ...settings,
     };
   },
 });

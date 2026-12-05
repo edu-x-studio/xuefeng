@@ -1145,6 +1145,87 @@
           </div>
         </section>
 
+        <!-- ---------------- 源文件存证 + 人工处理队列 ---------------- -->
+        <section v-if="page === 'source-archive'" class="page">
+          <div class="panel">
+            <div class="panel-head">
+              <div>
+                <h3>源文件存证 · 人工处理队列</h3>
+                <p>图片型/扫描件缺口不再丢弃：原文件落盘存证，考试院链接直接可点，人工下载处理后回写状态</p>
+              </div>
+              <div style="display:flex;gap:8px;align-items:center">
+                <el-select v-model="saProvince" size="small" clearable placeholder="全部省份" style="width:120px">
+                  <el-option v-for="p in (acqMatrix ? acqMatrix.provinces : [])" :key="p" :label="p" :value="p"></el-option>
+                </el-select>
+                <el-select v-model="saStatus" size="small" clearable placeholder="全部状态" style="width:130px">
+                  <el-option v-for="(label, key) in saStatuses" :key="key" :label="label" :value="key"></el-option>
+                </el-select>
+                <el-button size="small" @click="loadSourceArchive">刷新</el-button>
+                <el-button size="small" type="primary" plain :loading="saLoading" @click="scanSourceGaps">
+                  扫描缺口
+                </el-button>
+              </div>
+            </div>
+
+            <div class="mini-stats" v-if="saSummary">
+              <div class="mini-stat"><span>待办总数</span><b>{{ saSummary.total }}</b></div>
+              <div class="mini-stat"><span>待人工</span><b>{{ (saSummary.by_status || {}).pending_manual || 0 }}</b></div>
+              <div class="mini-stat"><span>已存证文件</span><b>{{ saSummary.with_file }}</b></div>
+              <div class="mini-stat"><span>已完成</span><b>{{ (saSummary.by_status || {}).resolved || 0 }}</b></div>
+            </div>
+
+            <p class="hint">
+              缺口行都带可点开的考试院链接（公告页 / 附件直链）。「抓取归档」会受控下载原文件落盘，
+              仅作人工留档——不 OCR、不自动当数据；处理完请在右侧回写状态。
+            </p>
+
+            <el-table :data="saItems" size="small" max-height="560" v-loading="saLoading">
+              <el-table-column prop="province" label="省份" width="76" fixed></el-table-column>
+              <el-table-column prop="year" label="年份" width="70"></el-table-column>
+              <el-table-column label="数据类" width="100">
+                <template #default="s">{{ ({rank_table:'一分一段',school_lines:'逐校投档',control_lines:'省控线'})[s.row.category] || s.row.category }}</template>
+              </el-table-column>
+              <el-table-column label="缺口原因" width="170">
+                <template #default="s">
+                  <el-tooltip :content="s.row.reason_detail" placement="top" v-if="s.row.reason_detail">
+                    <span>{{ saReasonLabel(s.row.reason) }}</span>
+                  </el-tooltip>
+                  <span v-else>{{ saReasonLabel(s.row.reason) }}</span>
+                </template>
+              </el-table-column>
+              <el-table-column label="考试院链接" min-width="220">
+                <template #default="s">
+                  <a v-if="s.row.source_url" :href="s.row.source_url" target="_blank" rel="noopener" class="link">公告页 ↗</a>
+                  <a v-if="s.row.attachment_url && s.row.attachment_url !== s.row.source_url"
+                     :href="s.row.attachment_url" target="_blank" rel="noopener" class="link" style="margin-left:10px">附件直链 ↗</a>
+                  <span v-if="!s.row.source_url && !s.row.attachment_url" class="muted">—</span>
+                </template>
+              </el-table-column>
+              <el-table-column label="原文件" min-width="180">
+                <template #default="s">
+                  <a v-if="s.row.has_file" class="link" href="javascript:;" @click="openArtifactFile(s.row.id)">
+                    {{ s.row.file_name }} ({{ (s.row.size_bytes/1024).toFixed(1) }}KB) ↓
+                  </a>
+                  <el-button v-else link size="small" type="primary" :loading="saBusy === s.row.id"
+                             @click="fetchArtifact(s.row.id)">抓取归档</el-button>
+                </template>
+              </el-table-column>
+              <el-table-column label="处理状态" width="230">
+                <template #default="s">
+                  <el-select :model-value="s.row.status" size="small" style="width:120px"
+                             @change="v => markArtifact(s.row.id, v)">
+                    <el-option v-for="(label, key) in saStatuses" :key="key" :label="label" :value="key"></el-option>
+                  </el-select>
+                  <el-tag size="small" :type="saTagType(s.row.status)" effect="plain" style="margin-left:6px">
+                    {{ saStatusLabel(s.row.status) }}
+                  </el-tag>
+                </template>
+              </el-table-column>
+            </el-table>
+            <el-empty v-if="!saItems.length && !saLoading" description="暂无待办，点「扫描缺口」从适配器登记事实生成" :image-size="60"></el-empty>
+          </div>
+        </section>
+
         <!-- ---------------- 查询日志 ---------------- -->
         <section v-if="page === 'events'" class="page">
           <div class="mini-stats">

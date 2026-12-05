@@ -1,10 +1,13 @@
 // 设计令牌与主题系统（P4）
 // ---------------------------------------------------------------------------
 // 一处定义，全站引用。本文件既是「设计令牌源」，也是「主题注册表」：
-//   · THEMES         —— 全部可选主题（金榜·昼 / 青灯·夜），每套含
+//   · THEMES         —— 全部可选主题（未名·昼 / 博雅·夜），每套含
 //                       vars(--xf-*) + 语义色 + wot themeVars 覆盖。
-//                       配色取自「新中式五角色」体系（背景/主色/辅助/强调/文字），
-//                       色值出处见 docs：in5.cn 新中式原型 + 传统色名，浅色对比度 12.86:1。
+//                       配色 1:1 照搬北京大学官网（pku.edu.cn/Public/static/themes/css/global.css）：
+//                       北大红 #94070a（CSS 中出现 100 次，主色）、官网藏蓝 #0c265a、
+//                       官网浅蓝 #5b75a3、深灰褐文字阶 #333/#4a3d3e/#746562/#8c726e、
+//                       白卡片 #fff + 浅灰底 #f5f5f5；透明度沿用官网 rgba(0,0,0,.1/.8)。
+//                       暗色主题为北大红同色系派生（官网无暗色版，保留用户要的两种主题结构）。
 //   · themeState     —— 响应式当前主题（id / mode / style 字符串），供页面绑定。
 //   · themeVars      —— 响应式 wot-design-uni 变量，随主题切换自动重渲染组件库。
 //   · applyTheme / initTheme / setTheme —— 运行时切换与持久化。
@@ -24,120 +27,126 @@ import { reactive } from "vue";
 export const THEMES = [
   {
     id: "dark",
-    name: "青灯·夜",
-    desc: "玄墨底 + 灰青泥金，寒窗夜读的沉静",
+    name: "博雅·夜",
+    desc: "北大红同色系暗底派生，博雅塔影的沉静（官网无暗色版）",
     mode: "dark",
-    swatch: { bg: "#202827", surface: "#272F2E", accent: "#C65345" },
+    swatch: { bg: "#1E1A1A", surface: "#282222", accent: "#DC1A2A" },
     vars: {
-      // 五角色：背景(墨) / 主色(灰青) / 辅助(泥金) / 强调(提亮朱红) / 文字(暖白)
-      "--xf-bg": "#202827",
-      "--xf-surface": "#272F2E",
-      "--xf-surface-2": "#2E3835",
-      "--xf-surface-3": "#37423E",
-      "--xf-line": "#3A4643",
-      "--xf-line-soft": "#303A37",
+      // 五角色：背景(深褐近黑) / 主色(提亮北大红) / 辅助(官网浅蓝) / 强调(亮红) / 文字(暖白)
+      "--xf-bg": "#1E1A1A",
+      "--xf-surface": "#282222",
+      "--xf-surface-2": "#312828",
+      "--xf-surface-3": "#3B3030",
+      "--xf-line": "#463737",
+      "--xf-line-soft": "#332828",
       // soft：语义色的低透明背景（深色底上用更深的同色相块表达层级）
-      "--xf-reach-soft": "#3A2E1E",
-      "--xf-match-soft": "#243640",
-      "--xf-safe-soft": "#223A2E",
-      "--xf-danger-soft": "#3A2521",
-      "--xf-gold-soft": "#37301F",
-      "--xf-fill-2": "#272F2E",
-      "--xf-fill-3": "#202827",
-      "--xf-text": "#F1EDE2",
-      "--xf-text-2": "#CDC7B7",
-      "--xf-text-3": "#9FAE9B",
-      "--xf-text-4": "#7A8882",
+      "--xf-reach-soft": "#3E1C20",
+      "--xf-match-soft": "#1E2736",
+      "--xf-safe-soft": "#1E2C36",
+      "--xf-danger-soft": "#3E1C1C",
+      "--xf-gold-soft": "#3E2A20",
+      "--xf-fill-2": "#312828",
+      "--xf-fill-3": "#282222",
+      "--xf-text": "#F6F1EF",
+      "--xf-text-2": "#D6C8C4",
+      "--xf-text-3": "#B49E98",
+      "--xf-text-4": "#9C888A", // 官网 #9c888a
       // 新增别名令牌（五角色语义）
-      "--xf-accent": "#6E8881", // 主色·灰青
-      "--xf-assist": "#B79762", // 辅助·泥金
-      "--xf-cinnabar": "#C65345", // 强调·提亮朱红（每页≤1处焦点）
-      "--xf-danger": "#B06A55", // 危险·降饱和赭红（与朱印分离）
-      "--xf-danger-text": "#D08C77",
+      "--xf-accent": "#DC1A2A", // 主色·提亮北大红（暗底需提亮保对比）
+      "--xf-assist": "#7E9FB0", // 辅助·官网浅蓝（提亮）
+      "--xf-cinnabar": "#E02222", // 强调·亮红（每页≤1处焦点）
+      "--xf-danger": "#D05252", // 危险·提亮赭红（与主红分离）
+      "--xf-danger-text": "#E08C8C",
       // 兼容别名：现有令牌映射到五角色
-      "--xf-gold": "#B79762", // 泥金（原品牌金）
-      "--xf-gold-dim": "#8F7449",
-      "--xf-reach": "#B79762", // 冲→泥金
-      "--xf-match": "#6E8881", // 稳→灰青
-      "--xf-safe": "#8FAE92", // 保→浅灰绿（降饱和）
-      "--xf-official": "#8FAE92", // 官方→浅灰绿
-      "--xf-real": "#7E9FB0", // 真实→青蓝
-      "--xf-est": "#9FAE9B", // 估算→沧浪灰绿
-      "--xf-demo": "#B79762", // 演示→泥金
-      "--xf-fill": "rgba(241,237,226,0.05)",
-      "--xf-shimmer-1": "#27312F",
-      "--xf-shimmer-2": "#303B38",
+      "--xf-gold": "#DC1A2A", // 北大红（原品牌金）
+      "--xf-gold-dim": "#9E0C24",
+      "--xf-reach": "#D01834", // 冲→提亮北大红
+      "--xf-match": "#7E9FB0", // 稳→官网浅蓝
+      "--xf-safe": "#8FB8C4", // 保→浅青蓝
+      "--xf-official": "#8FB8C4", // 官方→浅青蓝
+      "--xf-real": "#7E9FB0", // 真实→官网浅蓝
+      "--xf-est": "#B49E98", // 估算→灰褐
+      "--xf-demo": "#DC1A2A", // 演示→北大红
+      "--xf-fill": "rgba(246,241,239,0.05)",
+      "--xf-shimmer-1": "#2A2222",
+      "--xf-shimmer-2": "#352B2B",
+      // 北大官网设计语言（暗底派生）：卡片底部 4px 红边 + 阴影 rgba(0,0,0,.1)
+      "--xf-card-edge": "#94070A",
+      "--xf-shadow": "0 8rpx 30rpx rgba(0,0,0,0.35)",
     },
   },
   {
     id: "light",
-    name: "金榜·昼",
-    desc: "暖纸底 + 鸦青缙云，金榜题名的笃定",
+    name: "未名·昼",
+    desc: "白底 + 北大红 + 官网藏蓝，照搬北京大学官网的克制",
     mode: "light",
-    swatch: { bg: "#F2EEE5", surface: "#FAF7EF", accent: "#B94A3D" },
+    swatch: { bg: "#F5F5F5", surface: "#FFFFFF", accent: "#94070A" },
     vars: {
-      // 五角色：背景(缟·暖白纸) / 主色(鸦青) / 辅助(沧浪灰绿) / 强调(缙云朱) / 文字(玄灰)
-      "--xf-bg": "#F2EEE5",
-      "--xf-surface": "#FAF7EF",
-      "--xf-surface-2": "#F0EBDD",
-      "--xf-surface-3": "#E9E3D2",
-      "--xf-line": "#D8D2C4",
-      "--xf-line-soft": "#E6E0D0",
+      // 五角色：背景(官网浅灰#f5f5f5) / 主色(北大红#94070a) / 辅助(官网藏蓝#0c265a) / 强调(亮红#ca0d0d) / 文字(深灰褐)
+      "--xf-bg": "#F5F5F5",
+      "--xf-surface": "#FFFFFF",
+      "--xf-surface-2": "#FAFAFA",
+      "--xf-surface-3": "#F0F0F0",
+      "--xf-line": "#DDDDDD",
+      "--xf-line-soft": "#EAEAEA",
       // soft：语义色的低透明背景（浅色底上用极浅的同色相块表达层级）
-      "--xf-reach-soft": "#F3E9D8",
-      "--xf-match-soft": "#E4ECEA",
-      "--xf-safe-soft": "#E4EBE0",
-      "--xf-danger-soft": "#F2E2DB",
-      "--xf-gold-soft": "#F1EAD9",
-      "--xf-fill-2": "#F0EBDD",
-      "--xf-fill-3": "#E9E3D2",
-      "--xf-text": "#252826",
-      "--xf-text-2": "#55584F",
-      "--xf-text-3": "#5F6B5C", // 加深至 ≥4.5:1（原 #6E7A6B 仅 3.89:1）
-      "--xf-text-4": "#7A8274", // 四级注文 ≥3:1
+      "--xf-reach-soft": "#FBEDEF", // 北大红极淡
+      "--xf-match-soft": "#EAEFF6", // 藏蓝极淡
+      "--xf-safe-soft": "#E9F1F4", // 浅蓝极淡
+      "--xf-danger-soft": "#FBEDEF",
+      "--xf-gold-soft": "#FBEDEF",
+      "--xf-fill-2": "#FAFAFA",
+      "--xf-fill-3": "#F0F0F0",
+      "--xf-text": "#333333", // 官网正文 #333
+      "--xf-text-2": "#4A3D3E", // 官网深褐 #4a3d3e
+      "--xf-text-3": "#746562", // 官网次要褐 #746562，对比 ≥4.5:1
+      "--xf-text-4": "#8C726E", // 官网浅褐 #8c726e
       // 新增别名令牌（五角色语义）
-      "--xf-accent": "#334A4D", // 主色·鸦青
-      "--xf-assist": "#9FAE9B", // 辅助·沧浪
-      "--xf-cinnabar": "#B94A3D", // 强调·缙云朱（每页≤1处焦点）
-      "--xf-danger": "#8C4A3A", // 危险·降饱和赭红（与朱印分离）
-      "--xf-danger-text": "#8C4A3A",
-      // 兼容别名：现有令牌映射到五角色
-      "--xf-gold": "#9A7B4F", // 泥金（降饱和）
-      "--xf-gold-dim": "#7A6039",
-      "--xf-reach": "#A9752E", // 冲→赭金
-      "--xf-match": "#334A4D", // 稳→鸦青
-      "--xf-safe": "#5E7A5E", // 保→深灰绿
-      "--xf-official": "#4E6B5A", // 官方→深黛绿
-      "--xf-real": "#3E5F5B", // 真实→黛青
-      "--xf-est": "#8A9185", // 估算→灰
-      "--xf-demo": "#9A7B4F", // 演示→泥金
-      "--xf-fill": "rgba(37,40,38,0.045)",
-      "--xf-shimmer-1": "#EAE5D7",
-      "--xf-shimmer-2": "#F4F0E6",
+      "--xf-accent": "#94070A", // 主色·北大红（官网绝对主色）
+      "--xf-assist": "#0C265A", // 辅助·官网藏蓝 rgba(12,38,90)
+      "--xf-cinnabar": "#CA0D0D", // 强调·官网亮红（leader 条同色，每页≤1处焦点）
+      "--xf-danger": "#A20000", // 危险·官网深红 #a20000
+      "--xf-danger-text": "#A20000",
+      // 兼容别名：现有令牌映射到官网色板
+      "--xf-gold": "#94070A", // 北大红（原品牌金）
+      "--xf-gold-dim": "#A20000", // 官网深红
+      "--xf-reach": "#94070A", // 冲→北大红
+      "--xf-match": "#0C265A", // 稳→官网藏蓝
+      "--xf-safe": "#4A7A8C", // 保→官网蓝绿（降饱和）
+      "--xf-official": "#0C265A", // 官方→官网藏蓝
+      "--xf-real": "#5B75A3", // 真实→官网浅蓝 #5b75a3
+      "--xf-est": "#746562", // 估算→官网灰褐
+      "--xf-demo": "#8C726E", // 演示→官网浅褐
+      "--xf-fill": "rgba(51,51,51,0.04)", // 官网 rgba(0,0,0,.1) 的轻质版
+      "--xf-shimmer-1": "#F0F0F0",
+      "--xf-shimmer-2": "#FAFAFA",
+      // 北大官网设计语言：卡片底部 4px 红边（官网 .home5/.home8 的 border-bottom:4px solid #94070a）
+      "--xf-card-edge": "#94070A",
+      "--xf-shadow": "0 8rpx 30rpx rgba(0,0,0,0.10)", // 官网 box-shadow 0 0 10px rgba(0,0,0,.1)
     },
   },
 ];
 
 export const THEME_IDS = THEMES.map((t) => t.id);
-// 推荐方案：新用户默认「金榜·昼」（light）。存量 teal 用户经 themeById 兜底到 THEMES[0]（dark）。
+// 默认「未名·昼」（light，照搬北大官网）。存量 teal 用户经 themeById 兜底到 THEMES[0]（dark）。
 export const DEFAULT_THEME = "light";
 const STORAGE_KEY = "zhiyuan_theme";
 
-function themeById(id: string) {
+function themeById(id: string): { id: string; name: string; desc: string; mode: string; swatch: any; vars: Record<string, string>; wot?: any } {
   return THEMES.find((t) => t.id === id) || THEMES[0];
 }
 
 // wot-design-uni 组件库变量：随主题切换，保证 picker/button/switch/collapse 等
 // 原生组件也跟着换肤。状态色各主题一致，文字/背景色按 mode 取。
 const STATUS = {
-  // 新中式：状态色收敛到五角色色相（灰绿/泥金/赭红/黛青），圆角归零（方直素）
-  colorSuccess: "#8FAE92",
-  colorWarning: "#B79762",
-  colorDanger: "#B94A3D",
-  colorInfo: "#6E8881",
-  colorPurple: "#7E7E92",
-  colorYellow: "#B79762",
-  colorBlue: "#6E8881",
+  // 北大官网：状态色取官网色板（北大红/藏蓝/浅蓝/灰褐），圆角归零（官网 border-radius:0）
+  colorSuccess: "#4A7A8C", // 官网蓝绿
+  colorWarning: "#A20000", // 官网深红
+  colorDanger: "#94070A", // 北大红
+  colorInfo: "#0C265A", // 官网藏蓝
+  colorPurple: "#5B75A3", // 官网浅蓝
+  colorYellow: "#8C726E", // 官网浅褐
+  colorBlue: "#0C265A", // 官网藏蓝
   radiusBig: "0rpx",
   radiusNormal: "0rpx",
 };
@@ -251,32 +260,32 @@ export function setTheme(id: string) {
 
 // ---- 语义令牌（保留，供个别脚本/测试引用）----
 export const tokens = {
-  // 静态兜底值对齐默认主题「金榜·昼」（light）；运行时取色走 levelColor/credMeta/themeVars
+  // 静态兜底值对齐默认主题「未名·昼」（light，照搬北大官网）；运行时取色走 levelColor/credMeta/themeVars
   color: {
-    bg: "#F2EEE5",
-    surface: "#FAF7EF",
-    surface2: "#F0EBDD",
-    surface3: "#E9E3D2",
-    line: "#D8D2C4",
-    lineSoft: "#E6E0D0",
-    text: "#252826",
-    text2: "#55584F",
-    text3: "#6E7A6B",
-    text4: "#939B8D",
-    accent: "#334A4D",
-    assist: "#9FAE9B",
-    cinnabar: "#B94A3D",
-    gold: "#9A7B4F",
-    goldDim: "#7A6039",
-    reach: "#A9752E",
-    match: "#334A4D",
-    safe: "#5E7A5E",
-    danger: "#8C4A3A",
-    dangerText: "#8C4A3A",
-    official: "#4E6B5A",
-    real: "#3E5F5B",
-    est: "#8A9185",
-    demo: "#9A7B4F",
+    bg: "#F5F5F5",
+    surface: "#FFFFFF",
+    surface2: "#FAFAFA",
+    surface3: "#F0F0F0",
+    line: "#DDDDDD",
+    lineSoft: "#EAEAEA",
+    text: "#333333",
+    text2: "#4A3D3E",
+    text3: "#746562",
+    text4: "#8C726E",
+    accent: "#94070A",
+    assist: "#0C265A",
+    cinnabar: "#CA0D0D",
+    gold: "#94070A",
+    goldDim: "#A20000",
+    reach: "#94070A",
+    match: "#0C265A",
+    safe: "#4A7A8C",
+    danger: "#A20000",
+    dangerText: "#A20000",
+    official: "#0C265A",
+    real: "#5B75A3",
+    est: "#746562",
+    demo: "#8C726E",
   },
   font: {
     h1: "44rpx",
@@ -299,6 +308,8 @@ const ICON_COLOR_MAP: Record<string, string> = {
   "#c2c8d0": "--xf-text-2", "#8a909c": "--xf-text-2",
   "#8f96a2": "--xf-text-3", "#98a0ac": "--xf-text-3",
   "#6f7683": "--xf-text-4", "#7e8796": "--xf-text-4",
+  "#9aa0aa": "--xf-text-4", "#4b515b": "--xf-text-2", "#9aa3b2": "--xf-text-3",
+  "#6b7280": "--xf-text-3",
   "#5fd87f": "--xf-safe", "#f0ad4e": "--xf-reach", "#6db3f2": "--xf-match",
   "#e5484d": "--xf-danger", "#ff6b6b": "--xf-danger", "#ff8787": "--xf-danger-text",
 };

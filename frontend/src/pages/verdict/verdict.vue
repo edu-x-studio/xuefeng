@@ -59,8 +59,8 @@
           </view>
         </view>
 
-        <!-- 结论笺：新中式——宣纸底 + 宋体判断语 + 一方朱印，去卡片壳与渐变 -->
-        <view class="hero-card">
+        <!-- 结论笺：北大官网式——白卡 + 底部 4px 红边 + 无衬线判断语 -->
+        <view class="hero-card xf-card xf-card--edge">
           <view class="verdict-line">
             <text class="headline">{{ r.headline }}</text>
             <text class="seal">断</text>
@@ -430,29 +430,21 @@ function goCivil() {
 .offline-tip-t { flex: 1; line-height: 1.6; }
 .cond { font-size: 22rpx; color: var(--xf-text-3); letter-spacing: 1rpx; }
 
-/* 结论笺：新中式——宣纸底、1px 墨线、大留白；结论是全页唯一朱砂焦点 */
-.hero-card {
-  position: relative;
-  padding: 40rpx 28rpx 30rpx;
-  border-radius: 0;
-  background: transparent;
-  border: none;
-  border-bottom: 1rpx solid var(--xf-line);
-}
+/* 结论笺：北大官网式——白卡（.xf-card 提供白底/1px 边/官网阴影）+ 底部 4px 红边 */
+.hero-card { position: relative; padding: 36rpx 28rpx 26rpx; }
 .verdict-line { display: flex; align-items: flex-start; gap: 18rpx; }
-/* 判断语用宋体骨相：H5 走系统宋体栈，小程序自然降级为黑体（不加载字体文件） */
+/* 判断语用官网无衬线（微软雅黑/黑体）：结论是北大红的笃定陈述 */
 .headline {
   flex: 1; min-width: 0; display: block;
-  font-family: "Songti SC", "STSong", "Noto Serif CJK SC", serif;
-  font-size: 46rpx; line-height: 1.5; font-weight: 600;
-  color: var(--xf-text); letter-spacing: 0.06em;
+  font-size: 44rpx; line-height: 1.5; font-weight: 700;
+  color: var(--xf-accent); letter-spacing: 0.02em;
 }
-/* 朱砂小印：每页唯一高饱和焦点，题名之印 */
+/* 官网红标：白字 + 北大红底，作为结论的机构式落款（官网 .ok 按钮同款） */
 .seal {
   flex: 0 0 auto; width: 48rpx; height: 48rpx; margin-top: 6rpx;
   display: flex; align-items: center; justify-content: center;
-  font-family: "Songti SC", "STSong", serif; font-size: 28rpx; font-weight: 700;
-  color: #F5F0E6; background: var(--xf-cinnabar);
+  font-size: 26rpx; font-weight: 700;
+  color: #FFFFFF; background: var(--xf-accent);
   border-radius: 0; box-shadow: none;
 }
 

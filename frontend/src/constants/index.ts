@@ -13,7 +13,7 @@ export const PROFILE_OPTIONS = {
   subjects: ["物理类", "历史类", "综合/未改革"] as Subject[],
 };
 
-/** 可选主题标识（与 theme.THEMES[].id 对齐）：仅保留青灯·夜 / 金榜·昼 */
+/** 可选主题标识（与 theme.THEMES[].id 对齐）：博雅·夜 / 未名·昼（照搬北大官网配色） */
 export const THEME_IDS = ["dark", "light"] as const;
 export type ThemeIdType = ThemeId;
 export const DEFAULT_THEME: ThemeId = "light";

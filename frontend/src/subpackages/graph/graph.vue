@@ -506,7 +506,7 @@ onLoad(async () => {
   flex: 1; text-align: center; padding: 16rpx 0; border-radius: 999rpx;
   background: var(--xf-surface); border: 1px solid var(--xf-line);
 }
-.seg-item.on { background: var(--xf-gold-soft); border-color: #6b5a1c; }
+.seg-item.on { background: var(--xf-gold-soft); border-color: var(--xf-gold); }
 .seg-text { font-size: 26rpx; color: var(--xf-text-3); }
 .seg-item.on .seg-text { color: var(--xf-gold); font-weight: 600; }
 
@@ -565,7 +565,7 @@ onLoad(async () => {
 
 /* 学校图谱 */
 .panel { background: var(--xf-surface); border: 1px solid var(--xf-line); border-radius: 0; padding: 22rpx; margin-bottom: 20rpx; }
-.panel.warn { border-color: #5a4a1a; background: var(--xf-fill-3); }
+.panel.warn { border-color: var(--xf-reach); background: var(--xf-fill-3); }
 .panel-h { display: flex; align-items: center; justify-content: space-between; gap: 12rpx; margin-bottom: 12rpx; }
 .h3 { font-size: 28rpx; font-weight: 600; color: var(--xf-text); }
 .rel { font-size: 20rpx; color: var(--xf-text-4); }
@@ -584,8 +584,8 @@ onLoad(async () => {
 .tag { font-size: 19rpx; padding: 3rpx 10rpx; border-radius: 999rpx; border: 1px solid var(--xf-line); color: var(--xf-text-3); }
 .tag-official { color: var(--xf-safe); border-color: var(--xf-safe); }
 .tag-league { color: var(--xf-match); border-color: var(--xf-match); }
-.tag-folk { color: var(--xf-reach); border-color: #55411d; }
-.tag-warn { color: var(--xf-danger); border-color: #5c2626; }
+.tag-folk { color: var(--xf-reach); border-color: var(--xf-reach); }
+.tag-warn { color: var(--xf-danger); border-color: var(--xf-danger); }
 
 .scard { background: var(--xf-surface); border: 1px solid var(--xf-line); border-radius: 0; padding: 20rpx; }
 .shead { display: flex; align-items: baseline; justify-content: space-between; gap: 12rpx; }

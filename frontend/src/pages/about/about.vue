@@ -74,7 +74,7 @@
           </view>
           <view class="th-body">
             <text class="xf-h3">外观主题</text>
-            <text class="xf-tiny">金榜·昼 / 青灯·夜，随时切换，选择会记住</text>
+            <text class="xf-tiny">未名·昼 / 博雅·夜，照搬北大官网配色，选择会记住</text>
           </view>
         </view>
         <view class="th-grid">
@@ -407,8 +407,8 @@ function openLink(u: any) {
   display: flex; align-items: center; justify-content: space-between;
   margin-top: 18rpx; padding: 0 18rpx; min-height: 84rpx;
   border-radius: var(--xf-r-md);
-  background: linear-gradient(135deg, var(--xf-gold-soft), var(--xf-gold));
-  border: 1rpx solid var(--xf-gold);
+  background: var(--xf-reach-soft);
+  border: 1rpx solid var(--xf-gold); border-left: 8rpx solid var(--xf-card-edge);
 }
 .pf-go-t { font-size: 25rpx; font-weight: 600; color: var(--xf-gold); }
 .pf-fields { margin: 14rpx 0 18rpx; border: 1rpx solid var(--xf-line); border-radius: var(--xf-r-sm); overflow: hidden; }

@@ -35,51 +35,54 @@ export default {
    =========================================================================== */
 /* 变量挂 :root（H5 编译成 <html>，小程序即页面根节点）。
    运行时主题切换会把 --xf-* 写到 <html>/config-provider 根，覆盖这里的默认值，
-   所以这里只留默认主题「金榜·昼」(light) 作为首屏与无 JS 时的兜底。
-   配色取自新中式五角色体系（背景缟 / 主色鸦青 / 辅助沧浪 / 强调缙云 / 文字玄灰）。 */
+   所以这里只留默认主题「未名·昼」(light) 作为首屏与无 JS 时的兜底。
+   配色 1:1 照搬北京大学官网：北大红 #94070a / 藏蓝 #0c265a / 浅灰底 #f5f5f5 / 白卡片。 */
 :root {
   /* 面 */
-  --xf-bg: #F2EEE5;
-  --xf-surface: #FAF7EF;
-  --xf-surface-2: #F0EBDD;
-  --xf-surface-3: #E9E3D2;
-  --xf-line: #D8D2C4;
-  --xf-line-soft: #E6E0D0;
+  --xf-bg: #F5F5F5;
+  --xf-surface: #FFFFFF;
+  --xf-surface-2: #FAFAFA;
+  --xf-surface-3: #F0F0F0;
+  --xf-line: #DDDDDD;
+  --xf-line-soft: #EAEAEA;
   /* soft 背景（语义色低透明，浅色） */
-  --xf-reach-soft: #F3E9D8;
-  --xf-match-soft: #E4ECEA;
-  --xf-safe-soft: #E4EBE0;
-  --xf-danger-soft: #F2E2DB;
-  --xf-gold-soft: #F1EAD9;
-  --xf-fill-2: #F0EBDD;
-  --xf-fill-3: #E9E3D2;
-  /* 字（4 级） */
-  --xf-text: #252826;
-  --xf-text-2: #55584F;
-  --xf-text-3: #5F6B5C;
-  --xf-text-4: #7A8274;
-  /* 五角色语义（新增） */
-  --xf-accent: #334A4D;
-  --xf-assist: #9FAE9B;
-  --xf-cinnabar: #B94A3D;
-  /* 品牌与语义（兼容别名，映射到五角色） */
-  --xf-gold: #9A7B4F;
-  --xf-gold-dim: #7A6039;
-  --xf-reach: #A9752E;
-  --xf-match: #334A4D;
-  --xf-safe: #5E7A5E;
-  --xf-danger: #8C4A3A;
-  --xf-danger-text: #8C4A3A;
+  --xf-reach-soft: #FBEDEF;
+  --xf-match-soft: #EAEFF6;
+  --xf-safe-soft: #E9F1F4;
+  --xf-danger-soft: #FBEDEF;
+  --xf-gold-soft: #FBEDEF;
+  --xf-fill-2: #FAFAFA;
+  --xf-fill-3: #F0F0F0;
+  /* 字（4 级，官网深灰褐阶） */
+  --xf-text: #333333;
+  --xf-text-2: #4A3D3E;
+  --xf-text-3: #746562;
+  --xf-text-4: #8C726E;
+  /* 五角色语义 */
+  --xf-accent: #94070A;
+  --xf-assist: #0C265A;
+  --xf-cinnabar: #CA0D0D;
+  /* 品牌与语义（兼容别名，官网色板） */
+  --xf-gold: #94070A;
+  --xf-gold-dim: #A20000;
+  --xf-reach: #94070A;
+  --xf-match: #0C265A;
+  --xf-safe: #4A7A8C;
+  --xf-danger: #A20000;
+  --xf-danger-text: #A20000;
   /* 数据可信度 */
-  --xf-official: #4E6B5A;
-  --xf-real: #3E5F5B;
-  --xf-est: #8A9185;
-  --xf-demo: #9A7B4F;
+  --xf-official: #0C265A;
+  --xf-real: #5B75A3;
+  --xf-est: #746562;
+  --xf-demo: #8C726E;
   /* 主题相关（随主题切换覆盖） */
-  --xf-fill: rgba(37, 40, 38, 0.045);
-  --xf-shimmer-1: #EAE5D7;
-  --xf-shimmer-2: #F4F0E6;
-  /* 圆角 / 动效：新中式方直素，圆角归零（pill 保留给头像/圆点） */
+  --xf-fill: rgba(51, 51, 51, 0.04);
+  --xf-shimmer-1: #F0F0F0;
+  --xf-shimmer-2: #FAFAFA;
+  /* 北大官网设计语言：卡片底部 4px 红边 + 轻量阴影 rgba(0,0,0,.1) */
+  --xf-card-edge: #94070A;
+  --xf-shadow: 0 8rpx 30rpx rgba(0,0,0,0.10);
+  /* 圆角 / 动效：官网 border-radius:0，圆角归零（pill 保留给头像/圆点） */
   --xf-r-sm: 0rpx;
   --xf-r-md: 0rpx;
   --xf-r-lg: 0rpx;
@@ -95,8 +98,8 @@ export default {
    内容区的 --xf-* 由各页 wd-config-provider 的 custom-style 注入（见下），
    这里只兜 page 这一层的底色与继承文字色。 */
 page {
-  background: #F2EEE5;
-  color: #252826;
+  background: #F5F5F5;
+  color: #333333;
 }
 /* #endif */
 
@@ -129,8 +132,11 @@ view, text, input, textarea, picker, scroll-view {
   border: 1rpx solid var(--xf-line);
   border-radius: var(--xf-r-md);
   padding: 22rpx;
+  box-shadow: var(--xf-shadow); /* 官网 box-shadow 0 0 10px rgba(0,0,0,.1) */
 }
 .xf-card + .xf-card { margin-top: 18rpx; }
+/* 北大官网重点卡片：底部 4px 红边（官网 .home5/.home8 的 border-bottom:4px solid #94070a） */
+.xf-card--edge { border-bottom: 8rpx solid var(--xf-card-edge); }
 /* 左侧语义色条：冲/稳/保/危险一眼可分，不靠读文字 */
 .xf-strip { border-left: 6rpx solid var(--xf-line); border-radius: 0 var(--xf-r-md) var(--xf-r-md) 0; }
 .xf-strip--reach { border-left-color: var(--xf-reach); }
@@ -164,7 +170,8 @@ view, text, input, textarea, picker, scroll-view {
   transition: transform var(--xf-ease) 140ms, border-color var(--xf-ease) 140ms;
 }
 .xf-action:active { transform: scale(0.985); border-color: var(--xf-gold-dim); }
-.xf-action--primary { background: linear-gradient(135deg, var(--xf-gold-soft), var(--xf-gold)); border-color: var(--xf-gold); }
+.xf-action--primary { background: var(--xf-reach-soft); border-color: var(--xf-gold); border-left: 8rpx solid var(--xf-card-edge); }
+.xf-action--primary .xf-action-title { color: var(--xf-gold); }
 .xf-action-label { flex: 1; min-width: 0; }
 .xf-action-title { display: block; font-size: 27rpx; font-weight: 600; color: var(--xf-text); }
 .xf-action-desc { display: block; margin-top: 4rpx; font-size: 21rpx; color: var(--xf-text-3); line-height: 1.5; }

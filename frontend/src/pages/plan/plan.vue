@@ -587,9 +587,9 @@ function print() {
   background: repeating-linear-gradient(90deg, var(--xf-surface-3) 0 5%, var(--xf-bg) 5% 5.6%);
 }
 .cap-fill { height: 100%; border-radius: 0; transition: width 260ms var(--xf-ease); }
-.cap-fill.ok { background: linear-gradient(90deg, #3f9f5c, var(--xf-safe)); }
-.cap-fill.low { background: linear-gradient(90deg, #b07a26, var(--xf-reach)); }
-.cap-fill.over { background: linear-gradient(90deg, #a33135, var(--xf-danger)); }
+.cap-fill.ok { background: linear-gradient(90deg, #4A7A8C, var(--xf-safe)); }
+.cap-fill.low { background: linear-gradient(90deg, #A20000, var(--xf-reach)); }
+.cap-fill.over { background: linear-gradient(90deg, #94070A, var(--xf-danger)); }
 .cap-fill.empty { background: transparent; }
 
 .cap-levels { display: flex; align-items: center; gap: 12rpx; flex-wrap: wrap; }

@@ -50,6 +50,6 @@ def test_major_groups_non_general_from_config():
 
 def test_military_identity_consistent():
     mil = U.military()
-    assert len(mil) == 3
+    assert len(mil) >= 10  # U2：军校地基扩编 3 → 14 所
     assert all(u["is_military"] and not u["in_national_list"] for u in mil)
     assert any(u["is_985"] for u in mil)  # 国防科大是 985

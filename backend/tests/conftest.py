@@ -18,6 +18,12 @@ os.environ.setdefault("XUEFENG_DB_PATH", "/tmp/xf_test.db")
 import pytest
 
 
+def pytest_configure(config):
+    """注册网络标记：默认跳过，CI 需 -m network 显式开启。"""
+    config.addinivalue_line(
+        "markers", "network: 需要真实外网访问的回归（默认跳过，避免网络波动影响单测）")
+
+
 @pytest.fixture(scope="session", autouse=True)
 def seed_school_lines_once():
     """预播种校线（estimated_real 14019 行，M15 修订后 14020-1），幂等。

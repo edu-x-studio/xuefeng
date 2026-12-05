@@ -60,6 +60,9 @@ def _report_to_dict(r: EmploymentReport) -> dict:
         "source_org": r.source_org or "",
         "metric": r.metric or "",
         "report_title": r.report_title or "",
+        # U6：原件 sha256 留档（有值时前端可标「离线可复核」）
+        "sha256": getattr(r, "sha256", "") or "",
+        "archive_path": getattr(r, "archive_path", "") or "",
     }
 
 

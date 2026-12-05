@@ -157,4 +157,16 @@ def migrate() -> dict:
                 conn.execute(text("ALTER TABLE school_lines ADD COLUMN university_code VARCHAR(32) DEFAULT ''"))
             actions.append("school_lines 增加 university_code 列")
 
+    # U6：就业报告原件 sha256 留档（报告级）。老库缺列时补齐。
+    if _table_exists(insp, "employment_reports"):
+        cols = _column_names(insp, "employment_reports")
+        for col, ddl in (
+            ("sha256", "ALTER TABLE employment_reports ADD COLUMN sha256 VARCHAR(64) DEFAULT ''"),
+            ("archive_path", "ALTER TABLE employment_reports ADD COLUMN archive_path VARCHAR(512) DEFAULT ''"),
+        ):
+            if col not in cols:
+                with engine.begin() as conn:
+                    conn.execute(text(ddl))
+                actions.append(f"employment_reports 增加 {col} 列")
+
     return {"ok": True, "actions": actions, "migrated": bool(actions)}

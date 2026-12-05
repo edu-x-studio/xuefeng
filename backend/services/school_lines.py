@@ -149,6 +149,18 @@ def match_university(name: str) -> tuple[str | None, str, float]:
         best = min(candidates, key=lambda n: abs(len(n) - len(bare)))
         return best, "contains", 0.9
 
+    # G3a/U2：军校回退——必须早于模糊匹配，否则「国防科学技术大学」会被
+    # 模糊命中「中国科学技术大学」。精确命中独立军校池才返回，method 标 military；
+    # 军校不混入教育部 2868 普通池。
+    try:
+        from services import unified_universities as UU
+        for mil in UU.military():
+            mn = mil.get("name") or ""
+            if norm_text(mn) == (bare or clean):
+                return mn, "military", 1.0
+    except Exception:  # noqa: BLE001 - 地基服务不可用时不影响普通匹配
+        pass
+
     close = difflib.get_close_matches(bare or clean, names, n=1, cutoff=0.86)
     if close:
         score = difflib.SequenceMatcher(None, bare or clean, close[0]).ratio()
@@ -1070,6 +1082,17 @@ def validate_official_rows(rows: list[dict], defaults: dict | None = None) -> di
         note = str(_pick(row, "note") or "")
         if not trusted:
             note = (note + "；" if note else "") + f"来源域名 {host} 非考试院机构，需人工复核"
+
+        # G3a/U2：军校（提前批特殊口径）——落库放行，但标注资格要求、不进普通推荐池。
+        in_general_pool = True
+        if method == "military":
+            try:
+                from services import special_admission as SP
+                note = (note + "；" if note else "") + SP.qualification_for("军校")
+            except Exception:  # noqa: BLE001
+                note = (note + "；" if note else "") + "军校提前批，需政审/体检/面试，位次仅供参考"
+            in_general_pool = False
+
         accepted.append({
             "year": int(year), "province": province, "subject": subject,
             "batch": batch, "university": canonical, "university_input": university[:128],
@@ -1078,7 +1101,7 @@ def validate_official_rows(rows: list[dict], defaults: dict | None = None) -> di
             "data_source": "official", "match_method": method or "exact",
             "source_url": source_url,
             "note": note or (f"官方原表落库（{source_org or '省考试院'}）"),
-            "trusted_host": trusted,
+            "trusted_host": trusted, "in_general_pool": in_general_pool,
         })
     return {
         "total": len(rows or []), "accepted": accepted, "rejected": rejected,

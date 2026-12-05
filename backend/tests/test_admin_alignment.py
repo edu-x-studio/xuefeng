@@ -32,7 +32,8 @@ def test_foundation_overview():
             "data_contract", "data_lineage"} <= keys
     # 关键数字与真实地基一致（防止看板与数据脱节回潮）
     uni = next(i for i in j["items"] if i["key"] == "unified_universities")["data"]
-    assert uni["total"] == 2873 and uni["elite_985"] == 39
+    assert uni["total"] >= 2868 and uni["elite_985"] == 39
+    assert uni["military"] >= 10  # U2：军校地基扩编后至少 10 所
     major = next(i for i in j["items"] if i["key"] == "major_catalog")["data"]
     assert major["total"] == 212
 

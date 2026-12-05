@@ -215,6 +215,8 @@ class EmploymentReport(Base):
     source_url: Mapped[str] = mapped_column(String(512), default="")
     source_org: Mapped[str] = mapped_column(String(128), default="")
     report_year: Mapped[int] = mapped_column(Integer, default=0)
+    sha256: Mapped[str] = mapped_column(String(64), default="")          # U6：官网原件留档校验和
+    archive_path: Mapped[str] = mapped_column(String(512), default="")   # U6：留档相对路径
     data_source: Mapped[str] = mapped_column(String(32), default="official")
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now, onupdate=_now)
     __table_args__ = (UniqueConstraint("university", "major", "family",

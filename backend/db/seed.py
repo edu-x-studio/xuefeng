@@ -494,6 +494,8 @@ def _sync_employment_reports(session) -> dict:
                 "source_org": (rep.get("source_org") or "")[:128],
                 "report_year": int(rep.get("report_year") or 0),
                 "data_source": "official",
+                "sha256": (rep.get("sha256") or "")[:64],          # U6 原件留档
+                "archive_path": (rep.get("archive_path") or "")[:512],
             }
             row = existing.get(key)
             if row is None:

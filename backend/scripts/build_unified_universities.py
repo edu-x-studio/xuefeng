@@ -25,9 +25,22 @@ OUT = os.path.join(DATA, "unified_universities.json")
 # elite 中不在教育部普通高校名单的院校 → 稳定虚拟 code + 分类
 # 军校不属教育部普通高校序列；中国石油/地质大学在名单里带校区写法，此处是总称条目。
 SPECIAL_CODES = {
+    # 军队院校（G3a）：不属教育部普通高校序列，稳定虚拟码 MIL_*；2026 面向高考招生的主体院校。
+    # 注：军校名称以当年军队人才网/省考试院提前批计划为准，位次仅供参考（需政审/体检/面试）。
     "国防科学技术大学": ("MIL_NUDT", "military"),
-    "第二军医大学": ("MIL_2MMU", "military"),
-    "第四军医大学": ("MIL_4MMU", "military"),
+    "第二军医大学": ("MIL_2MMU", "military"),     # 海军军医大学（旧名）
+    "第四军医大学": ("MIL_4MMU", "military"),     # 空军军医大学（旧名）
+    "海军军医大学": ("MIL_NMU", "military"),
+    "空军军医大学": ("MIL_AFMU", "military"),
+    "陆军工程大学": ("MIL_ACE", "military"),
+    "海军工程大学": ("MIL_NUE", "military"),
+    "空军工程大学": ("MIL_AFE", "military"),
+    "火箭军工程大学": ("MIL_RPE", "military"),
+    "信息工程大学": ("MIL_IEU", "military"),       # 战略支援部队信息工程大学
+    "武警工程大学": ("MIL_PAPEU", "military"),
+    "陆军军事交通学院": ("MIL_AMTC", "military"),
+    "海军大连舰艇学院": ("MIL_DLNA", "military"),
+    "空军航空大学": ("MIL_AVU", "military"),
     "中国石油大学": ("VG_CNPC", "virtual_group"),
     "中国地质大学": ("VG_CUG", "virtual_group"),
 }
@@ -89,6 +102,21 @@ def build() -> dict:
             "is_military": kind == "military",
             "identity_type": kind,
             "website": "",
+        })
+
+    # G3a：独立军校池——SPECIAL_CODES 中 is_military 且尚未写入的院校（多不在 elite 名单）。
+    # 军校按提前批特殊口径管理：in_national_list=False、in_general_pool=False，不混入普通池。
+    written_names = {r["name"] for r in rows}
+    for name, (code, kind) in SPECIAL_CODES.items():
+        if kind != "military" or name in written_names:
+            continue
+        rows.append({
+            "code": code, "name": name, "short": "", "province": "", "city": "",
+            "level": "本科", "nature": "公办", "category": "军事", "belong": "军队",
+            "is_985": False, "is_211": False, "is_dfc": False,
+            "in_national_list": False, "in_elite_list": False,
+            "is_military": True, "identity_type": "military",
+            "in_general_pool": False, "website": "",
         })
 
     codes = [r["code"] for r in rows]

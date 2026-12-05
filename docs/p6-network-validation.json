@@ -1,0 +1,10 @@
+{
+  "check": "P6 crawler validate-only 真实网络回归",
+  "status": "network_unavailable",
+  "attempted_at": "2026-12-05T19:58:30.729624+00:00",
+  "reason": "GitHub API (api.github.com) 连续返回 502 Bad Gateway，重试 3 次均失败",
+  "test": "tests/test_p6_network.py::test_crawler_validate_only_does_not_write_db",
+  "verify_logic": "对比 import_all(commit=False) 前后 school_lines 行数必须不变；外网不可达时 skip 而非误报失败",
+  "offline_coverage": "tests/test_p6_demotion.py 已覆盖默认 mode=validate-only / --allow-production 双开关语义",
+  "next_step": "网络恢复后运行 XUEFENG_NETWORK_TEST=1 pytest -m network 完成一次性联网留档"
+}

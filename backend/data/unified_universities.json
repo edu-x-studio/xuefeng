@@ -57433,10 +57433,28 @@
     "国防科学技术大学",
     "国防科大"
    ],
+   "group": "cmc",
+   "group_label": "军委直属",
+   "detail_url": "https://www.nudt.edu.cn/bkzs/xxgk/zsjh/",
+   "mil_note": "军委直属，985/211，校本部长沙",
    "source_url": "https://gaokao.chsi.com.cn/gkzt/jxzs",
-   "source_org": "教育部阳光高考平台",
+   "source_org": "教育部阳光高考平台（军队院校面向普通高中毕业生招生专题）",
    "source_tier": "official_transcribed",
-   "source_title": "军队院校面向普通高中毕业生招生专题 · 2026 年 22 所招生院校",
+   "source_title": "2026 年 22 所军队院校名单（军委直属 1 + 军兵种 19 + 武警 2）",
+   "cross_checks": [
+    {
+     "org": "教育部阳光高考平台",
+     "url": "https://gaokao.chsi.com.cn/gkzt/jxzs"
+    },
+    {
+     "org": "辽宁招生考试之窗·2026军队院校招生报考指南",
+     "url": "https://gaokao.chsi.com.cn/gkxx/zc/ss/202606/20260616/2293812427.html"
+    },
+    {
+     "org": "微信公众号「军校招生」",
+     "url": ""
+    }
+   ],
    "website": ""
   },
   {
@@ -57458,10 +57476,28 @@
    "identity_type": "military",
    "in_general_pool": false,
    "aliases": [],
+   "group": "army",
+   "group_label": "陆军",
+   "detail_url": "https://gaokao.chsi.com.cn/sch/schoolInfoMain--schId-1980466829.dhtml",
+   "mil_note": "",
    "source_url": "https://gaokao.chsi.com.cn/gkzt/jxzs",
-   "source_org": "教育部阳光高考平台",
+   "source_org": "教育部阳光高考平台（军队院校面向普通高中毕业生招生专题）",
    "source_tier": "official_transcribed",
-   "source_title": "军队院校面向普通高中毕业生招生专题 · 2026 年 22 所招生院校",
+   "source_title": "2026 年 22 所军队院校名单（军委直属 1 + 军兵种 19 + 武警 2）",
+   "cross_checks": [
+    {
+     "org": "教育部阳光高考平台",
+     "url": "https://gaokao.chsi.com.cn/gkzt/jxzs"
+    },
+    {
+     "org": "辽宁招生考试之窗·2026军队院校招生报考指南",
+     "url": "https://gaokao.chsi.com.cn/gkxx/zc/ss/202606/20260616/2293812427.html"
+    },
+    {
+     "org": "微信公众号「军校招生」",
+     "url": ""
+    }
+   ],
    "website": ""
   },
   {
@@ -57483,10 +57519,28 @@
    "identity_type": "military",
    "in_general_pool": false,
    "aliases": [],
+   "group": "army",
+   "group_label": "陆军",
+   "detail_url": "",
+   "mil_note": "2026 新组建院校",
    "source_url": "https://gaokao.chsi.com.cn/gkzt/jxzs",
-   "source_org": "教育部阳光高考平台",
+   "source_org": "教育部阳光高考平台（军队院校面向普通高中毕业生招生专题）",
    "source_tier": "official_transcribed",
-   "source_title": "军队院校面向普通高中毕业生招生专题 · 2026 年 22 所招生院校",
+   "source_title": "2026 年 22 所军队院校名单（军委直属 1 + 军兵种 19 + 武警 2）",
+   "cross_checks": [
+    {
+     "org": "教育部阳光高考平台",
+     "url": "https://gaokao.chsi.com.cn/gkzt/jxzs"
+    },
+    {
+     "org": "辽宁招生考试之窗·2026军队院校招生报考指南",
+     "url": "https://gaokao.chsi.com.cn/gkxx/zc/ss/202606/20260616/2293812427.html"
+    },
+    {
+     "org": "微信公众号「军校招生」",
+     "url": ""
+    }
+   ],
    "website": ""
   },
   {
@@ -57510,10 +57564,28 @@
    "aliases": [
     "第三军医大学"
    ],
+   "group": "army",
+   "group_label": "陆军",
+   "detail_url": "",
+   "mil_note": "原第三军医大学",
    "source_url": "https://gaokao.chsi.com.cn/gkzt/jxzs",
-   "source_org": "教育部阳光高考平台",
+   "source_org": "教育部阳光高考平台（军队院校面向普通高中毕业生招生专题）",
    "source_tier": "official_transcribed",
-   "source_title": "军队院校面向普通高中毕业生招生专题 · 2026 年 22 所招生院校",
+   "source_title": "2026 年 22 所军队院校名单（军委直属 1 + 军兵种 19 + 武警 2）",
+   "cross_checks": [
+    {
+     "org": "教育部阳光高考平台",
+     "url": "https://gaokao.chsi.com.cn/gkzt/jxzs"
+    },
+    {
+     "org": "辽宁招生考试之窗·2026军队院校招生报考指南",
+     "url": "https://gaokao.chsi.com.cn/gkxx/zc/ss/202606/20260616/2293812427.html"
+    },
+    {
+     "org": "微信公众号「军校招生」",
+     "url": ""
+    }
+   ],
    "website": ""
   },
   {
@@ -57535,10 +57607,28 @@
    "identity_type": "military",
    "in_general_pool": false,
    "aliases": [],
+   "group": "army",
+   "group_label": "陆军",
+   "detail_url": "https://gaokao.chsi.com.cn/sch/schoolInfoMain--schId-1980486503.dhtml",
+   "mil_note": "",
    "source_url": "https://gaokao.chsi.com.cn/gkzt/jxzs",
-   "source_org": "教育部阳光高考平台",
+   "source_org": "教育部阳光高考平台（军队院校面向普通高中毕业生招生专题）",
    "source_tier": "official_transcribed",
-   "source_title": "军队院校面向普通高中毕业生招生专题 · 2026 年 22 所招生院校",
+   "source_title": "2026 年 22 所军队院校名单（军委直属 1 + 军兵种 19 + 武警 2）",
+   "cross_checks": [
+    {
+     "org": "教育部阳光高考平台",
+     "url": "https://gaokao.chsi.com.cn/gkzt/jxzs"
+    },
+    {
+     "org": "辽宁招生考试之窗·2026军队院校招生报考指南",
+     "url": "https://gaokao.chsi.com.cn/gkxx/zc/ss/202606/20260616/2293812427.html"
+    },
+    {
+     "org": "微信公众号「军校招生」",
+     "url": ""
+    }
+   ],
    "website": ""
   },
   {
@@ -57560,10 +57650,28 @@
    "identity_type": "military",
    "in_general_pool": false,
    "aliases": [],
+   "group": "army",
+   "group_label": "陆军",
+   "detail_url": "https://gaokao.chsi.com.cn/sch/schoolInfoMain--schId-1980488216.dhtml",
+   "mil_note": "防化岗位体检标准",
    "source_url": "https://gaokao.chsi.com.cn/gkzt/jxzs",
-   "source_org": "教育部阳光高考平台",
+   "source_org": "教育部阳光高考平台（军队院校面向普通高中毕业生招生专题）",
    "source_tier": "official_transcribed",
-   "source_title": "军队院校面向普通高中毕业生招生专题 · 2026 年 22 所招生院校",
+   "source_title": "2026 年 22 所军队院校名单（军委直属 1 + 军兵种 19 + 武警 2）",
+   "cross_checks": [
+    {
+     "org": "教育部阳光高考平台",
+     "url": "https://gaokao.chsi.com.cn/gkzt/jxzs"
+    },
+    {
+     "org": "辽宁招生考试之窗·2026军队院校招生报考指南",
+     "url": "https://gaokao.chsi.com.cn/gkxx/zc/ss/202606/20260616/2293812427.html"
+    },
+    {
+     "org": "微信公众号「军校招生」",
+     "url": ""
+    }
+   ],
    "website": ""
   },
   {
@@ -57585,10 +57693,28 @@
    "identity_type": "military",
    "in_general_pool": false,
    "aliases": [],
+   "group": "navy",
+   "group_label": "海军",
+   "detail_url": "https://gaokao.chsi.com.cn/sch/schoolInfoMain--schId-1980491746.dhtml",
+   "mil_note": "",
    "source_url": "https://gaokao.chsi.com.cn/gkzt/jxzs",
-   "source_org": "教育部阳光高考平台",
+   "source_org": "教育部阳光高考平台（军队院校面向普通高中毕业生招生专题）",
    "source_tier": "official_transcribed",
-   "source_title": "军队院校面向普通高中毕业生招生专题 · 2026 年 22 所招生院校",
+   "source_title": "2026 年 22 所军队院校名单（军委直属 1 + 军兵种 19 + 武警 2）",
+   "cross_checks": [
+    {
+     "org": "教育部阳光高考平台",
+     "url": "https://gaokao.chsi.com.cn/gkzt/jxzs"
+    },
+    {
+     "org": "辽宁招生考试之窗·2026军队院校招生报考指南",
+     "url": "https://gaokao.chsi.com.cn/gkxx/zc/ss/202606/20260616/2293812427.html"
+    },
+    {
+     "org": "微信公众号「军校招生」",
+     "url": ""
+    }
+   ],
    "website": ""
   },
   {
@@ -57613,10 +57739,28 @@
     "第二军医大学",
     "二医大"
    ],
+   "group": "navy",
+   "group_label": "海军",
+   "detail_url": "",
+   "mil_note": "原第二军医大学，211",
    "source_url": "https://gaokao.chsi.com.cn/gkzt/jxzs",
-   "source_org": "教育部阳光高考平台",
+   "source_org": "教育部阳光高考平台（军队院校面向普通高中毕业生招生专题）",
    "source_tier": "official_transcribed",
-   "source_title": "军队院校面向普通高中毕业生招生专题 · 2026 年 22 所招生院校",
+   "source_title": "2026 年 22 所军队院校名单（军委直属 1 + 军兵种 19 + 武警 2）",
+   "cross_checks": [
+    {
+     "org": "教育部阳光高考平台",
+     "url": "https://gaokao.chsi.com.cn/gkzt/jxzs"
+    },
+    {
+     "org": "辽宁招生考试之窗·2026军队院校招生报考指南",
+     "url": "https://gaokao.chsi.com.cn/gkxx/zc/ss/202606/20260616/2293812427.html"
+    },
+    {
+     "org": "微信公众号「军校招生」",
+     "url": ""
+    }
+   ],
    "website": ""
   },
   {
@@ -57638,10 +57782,28 @@
    "identity_type": "military",
    "in_general_pool": false,
    "aliases": [],
+   "group": "navy",
+   "group_label": "海军",
+   "detail_url": "https://gaokao.chsi.com.cn/sch/schoolInfoMain--schId-1980491998.dhtml",
+   "mil_note": "舰艇岗位体检标准",
    "source_url": "https://gaokao.chsi.com.cn/gkzt/jxzs",
-   "source_org": "教育部阳光高考平台",
+   "source_org": "教育部阳光高考平台（军队院校面向普通高中毕业生招生专题）",
    "source_tier": "official_transcribed",
-   "source_title": "军队院校面向普通高中毕业生招生专题 · 2026 年 22 所招生院校",
+   "source_title": "2026 年 22 所军队院校名单（军委直属 1 + 军兵种 19 + 武警 2）",
+   "cross_checks": [
+    {
+     "org": "教育部阳光高考平台",
+     "url": "https://gaokao.chsi.com.cn/gkzt/jxzs"
+    },
+    {
+     "org": "辽宁招生考试之窗·2026军队院校招生报考指南",
+     "url": "https://gaokao.chsi.com.cn/gkxx/zc/ss/202606/20260616/2293812427.html"
+    },
+    {
+     "org": "微信公众号「军校招生」",
+     "url": ""
+    }
+   ],
    "website": ""
   },
   {
@@ -57663,10 +57825,28 @@
    "identity_type": "military",
    "in_general_pool": false,
    "aliases": [],
+   "group": "navy",
+   "group_label": "海军",
+   "detail_url": "https://gaokao.chsi.com.cn/sch/schoolInfoMain--schId-1980492168.dhtml",
+   "mil_note": "潜艇/潜水岗位体检标准",
    "source_url": "https://gaokao.chsi.com.cn/gkzt/jxzs",
-   "source_org": "教育部阳光高考平台",
+   "source_org": "教育部阳光高考平台（军队院校面向普通高中毕业生招生专题）",
    "source_tier": "official_transcribed",
-   "source_title": "军队院校面向普通高中毕业生招生专题 · 2026 年 22 所招生院校",
+   "source_title": "2026 年 22 所军队院校名单（军委直属 1 + 军兵种 19 + 武警 2）",
+   "cross_checks": [
+    {
+     "org": "教育部阳光高考平台",
+     "url": "https://gaokao.chsi.com.cn/gkzt/jxzs"
+    },
+    {
+     "org": "辽宁招生考试之窗·2026军队院校招生报考指南",
+     "url": "https://gaokao.chsi.com.cn/gkxx/zc/ss/202606/20260616/2293812427.html"
+    },
+    {
+     "org": "微信公众号「军校招生」",
+     "url": ""
+    }
+   ],
    "website": ""
   },
   {
@@ -57688,10 +57868,28 @@
    "identity_type": "military",
    "in_general_pool": false,
    "aliases": [],
+   "group": "navy",
+   "group_label": "海军",
+   "detail_url": "https://gaokao.chsi.com.cn/sch/schoolInfoMain--schId-1980496792.dhtml",
+   "mil_note": "",
    "source_url": "https://gaokao.chsi.com.cn/gkzt/jxzs",
-   "source_org": "教育部阳光高考平台",
+   "source_org": "教育部阳光高考平台（军队院校面向普通高中毕业生招生专题）",
    "source_tier": "official_transcribed",
-   "source_title": "军队院校面向普通高中毕业生招生专题 · 2026 年 22 所招生院校",
+   "source_title": "2026 年 22 所军队院校名单（军委直属 1 + 军兵种 19 + 武警 2）",
+   "cross_checks": [
+    {
+     "org": "教育部阳光高考平台",
+     "url": "https://gaokao.chsi.com.cn/gkzt/jxzs"
+    },
+    {
+     "org": "辽宁招生考试之窗·2026军队院校招生报考指南",
+     "url": "https://gaokao.chsi.com.cn/gkxx/zc/ss/202606/20260616/2293812427.html"
+    },
+    {
+     "org": "微信公众号「军校招生」",
+     "url": ""
+    }
+   ],
    "website": ""
   },
   {
@@ -57713,10 +57911,28 @@
    "identity_type": "military",
    "in_general_pool": false,
    "aliases": [],
+   "group": "airforce",
+   "group_label": "空军",
+   "detail_url": "https://gaokao.chsi.com.cn/sch/schoolInfoMain--schId-1551.dhtml",
+   "mil_note": "",
    "source_url": "https://gaokao.chsi.com.cn/gkzt/jxzs",
-   "source_org": "教育部阳光高考平台",
+   "source_org": "教育部阳光高考平台（军队院校面向普通高中毕业生招生专题）",
    "source_tier": "official_transcribed",
-   "source_title": "军队院校面向普通高中毕业生招生专题 · 2026 年 22 所招生院校",
+   "source_title": "2026 年 22 所军队院校名单（军委直属 1 + 军兵种 19 + 武警 2）",
+   "cross_checks": [
+    {
+     "org": "教育部阳光高考平台",
+     "url": "https://gaokao.chsi.com.cn/gkzt/jxzs"
+    },
+    {
+     "org": "辽宁招生考试之窗·2026军队院校招生报考指南",
+     "url": "https://gaokao.chsi.com.cn/gkxx/zc/ss/202606/20260616/2293812427.html"
+    },
+    {
+     "org": "微信公众号「军校招生」",
+     "url": ""
+    }
+   ],
    "website": ""
   },
   {
@@ -57741,10 +57957,28 @@
     "第四军医大学",
     "四医大"
    ],
+   "group": "airforce",
+   "group_label": "空军",
+   "detail_url": "",
+   "mil_note": "原第四军医大学，211",
    "source_url": "https://gaokao.chsi.com.cn/gkzt/jxzs",
-   "source_org": "教育部阳光高考平台",
+   "source_org": "教育部阳光高考平台（军队院校面向普通高中毕业生招生专题）",
    "source_tier": "official_transcribed",
-   "source_title": "军队院校面向普通高中毕业生招生专题 · 2026 年 22 所招生院校",
+   "source_title": "2026 年 22 所军队院校名单（军委直属 1 + 军兵种 19 + 武警 2）",
+   "cross_checks": [
+    {
+     "org": "教育部阳光高考平台",
+     "url": "https://gaokao.chsi.com.cn/gkzt/jxzs"
+    },
+    {
+     "org": "辽宁招生考试之窗·2026军队院校招生报考指南",
+     "url": "https://gaokao.chsi.com.cn/gkxx/zc/ss/202606/20260616/2293812427.html"
+    },
+    {
+     "org": "微信公众号「军校招生」",
+     "url": ""
+    }
+   ],
    "website": ""
   },
   {
@@ -57766,10 +58000,28 @@
    "identity_type": "military",
    "in_general_pool": false,
    "aliases": [],
+   "group": "airforce",
+   "group_label": "空军",
+   "detail_url": "https://gaokao.chsi.com.cn/sch/schoolInfoMain--schId-1980497672.dhtml",
+   "mil_note": "机降/伞降岗位体检标准",
    "source_url": "https://gaokao.chsi.com.cn/gkzt/jxzs",
-   "source_org": "教育部阳光高考平台",
+   "source_org": "教育部阳光高考平台（军队院校面向普通高中毕业生招生专题）",
    "source_tier": "official_transcribed",
-   "source_title": "军队院校面向普通高中毕业生招生专题 · 2026 年 22 所招生院校",
+   "source_title": "2026 年 22 所军队院校名单（军委直属 1 + 军兵种 19 + 武警 2）",
+   "cross_checks": [
+    {
+     "org": "教育部阳光高考平台",
+     "url": "https://gaokao.chsi.com.cn/gkzt/jxzs"
+    },
+    {
+     "org": "辽宁招生考试之窗·2026军队院校招生报考指南",
+     "url": "https://gaokao.chsi.com.cn/gkxx/zc/ss/202606/20260616/2293812427.html"
+    },
+    {
+     "org": "微信公众号「军校招生」",
+     "url": ""
+    }
+   ],
    "website": ""
   },
   {
@@ -57791,10 +58043,28 @@
    "identity_type": "military",
    "in_general_pool": false,
    "aliases": [],
+   "group": "airforce",
+   "group_label": "空军",
+   "detail_url": "https://gaokao.chsi.com.cn/sch/schoolInfoMain--schId-1980497876.dhtml",
+   "mil_note": "",
    "source_url": "https://gaokao.chsi.com.cn/gkzt/jxzs",
-   "source_org": "教育部阳光高考平台",
+   "source_org": "教育部阳光高考平台（军队院校面向普通高中毕业生招生专题）",
    "source_tier": "official_transcribed",
-   "source_title": "军队院校面向普通高中毕业生招生专题 · 2026 年 22 所招生院校",
+   "source_title": "2026 年 22 所军队院校名单（军委直属 1 + 军兵种 19 + 武警 2）",
+   "cross_checks": [
+    {
+     "org": "教育部阳光高考平台",
+     "url": "https://gaokao.chsi.com.cn/gkzt/jxzs"
+    },
+    {
+     "org": "辽宁招生考试之窗·2026军队院校招生报考指南",
+     "url": "https://gaokao.chsi.com.cn/gkxx/zc/ss/202606/20260616/2293812427.html"
+    },
+    {
+     "org": "微信公众号「军校招生」",
+     "url": ""
+    }
+   ],
    "website": ""
   },
   {
@@ -57816,10 +58086,28 @@
    "identity_type": "military",
    "in_general_pool": false,
    "aliases": [],
+   "group": "rocket",
+   "group_label": "火箭军",
+   "detail_url": "https://gaokao.chsi.com.cn/sch/schoolInfoMain--schId-1980498243.dhtml",
+   "mil_note": "导弹岗位体检标准",
    "source_url": "https://gaokao.chsi.com.cn/gkzt/jxzs",
-   "source_org": "教育部阳光高考平台",
+   "source_org": "教育部阳光高考平台（军队院校面向普通高中毕业生招生专题）",
    "source_tier": "official_transcribed",
-   "source_title": "军队院校面向普通高中毕业生招生专题 · 2026 年 22 所招生院校",
+   "source_title": "2026 年 22 所军队院校名单（军委直属 1 + 军兵种 19 + 武警 2）",
+   "cross_checks": [
+    {
+     "org": "教育部阳光高考平台",
+     "url": "https://gaokao.chsi.com.cn/gkzt/jxzs"
+    },
+    {
+     "org": "辽宁招生考试之窗·2026军队院校招生报考指南",
+     "url": "https://gaokao.chsi.com.cn/gkxx/zc/ss/202606/20260616/2293812427.html"
+    },
+    {
+     "org": "微信公众号「军校招生」",
+     "url": ""
+    }
+   ],
    "website": ""
   },
   {
@@ -57843,10 +58131,28 @@
    "aliases": [
     "航天工程大学"
    ],
+   "group": "space",
+   "group_label": "军事航天部队",
+   "detail_url": "",
+   "mil_note": "2026 新组建院校",
    "source_url": "https://gaokao.chsi.com.cn/gkzt/jxzs",
-   "source_org": "教育部阳光高考平台",
+   "source_org": "教育部阳光高考平台（军队院校面向普通高中毕业生招生专题）",
    "source_tier": "official_transcribed",
-   "source_title": "军队院校面向普通高中毕业生招生专题 · 2026 年 22 所招生院校",
+   "source_title": "2026 年 22 所军队院校名单（军委直属 1 + 军兵种 19 + 武警 2）",
+   "cross_checks": [
+    {
+     "org": "教育部阳光高考平台",
+     "url": "https://gaokao.chsi.com.cn/gkzt/jxzs"
+    },
+    {
+     "org": "辽宁招生考试之窗·2026军队院校招生报考指南",
+     "url": "https://gaokao.chsi.com.cn/gkxx/zc/ss/202606/20260616/2293812427.html"
+    },
+    {
+     "org": "微信公众号「军校招生」",
+     "url": ""
+    }
+   ],
    "website": ""
   },
   {
@@ -57871,10 +58177,28 @@
     "信息工程大学",
     "战略支援部队信息工程大学"
    ],
+   "group": "cyber",
+   "group_label": "网络空间部队",
+   "detail_url": "",
+   "mil_note": "部分专业需特殊政治考核（辽宁 2026 指南）",
    "source_url": "https://gaokao.chsi.com.cn/gkzt/jxzs",
-   "source_org": "教育部阳光高考平台",
+   "source_org": "教育部阳光高考平台（军队院校面向普通高中毕业生招生专题）",
    "source_tier": "official_transcribed",
-   "source_title": "军队院校面向普通高中毕业生招生专题 · 2026 年 22 所招生院校",
+   "source_title": "2026 年 22 所军队院校名单（军委直属 1 + 军兵种 19 + 武警 2）",
+   "cross_checks": [
+    {
+     "org": "教育部阳光高考平台",
+     "url": "https://gaokao.chsi.com.cn/gkzt/jxzs"
+    },
+    {
+     "org": "辽宁招生考试之窗·2026军队院校招生报考指南",
+     "url": "https://gaokao.chsi.com.cn/gkxx/zc/ss/202606/20260616/2293812427.html"
+    },
+    {
+     "org": "微信公众号「军校招生」",
+     "url": ""
+    }
+   ],
    "website": ""
   },
   {
@@ -57896,10 +58220,28 @@
    "identity_type": "military",
    "in_general_pool": false,
    "aliases": [],
+   "group": "info",
+   "group_label": "信息支援部队",
+   "detail_url": "",
+   "mil_note": "2026 新组建院校",
    "source_url": "https://gaokao.chsi.com.cn/gkzt/jxzs",
-   "source_org": "教育部阳光高考平台",
+   "source_org": "教育部阳光高考平台（军队院校面向普通高中毕业生招生专题）",
    "source_tier": "official_transcribed",
-   "source_title": "军队院校面向普通高中毕业生招生专题 · 2026 年 22 所招生院校",
+   "source_title": "2026 年 22 所军队院校名单（军委直属 1 + 军兵种 19 + 武警 2）",
+   "cross_checks": [
+    {
+     "org": "教育部阳光高考平台",
+     "url": "https://gaokao.chsi.com.cn/gkzt/jxzs"
+    },
+    {
+     "org": "辽宁招生考试之窗·2026军队院校招生报考指南",
+     "url": "https://gaokao.chsi.com.cn/gkxx/zc/ss/202606/20260616/2293812427.html"
+    },
+    {
+     "org": "微信公众号「军校招生」",
+     "url": ""
+    }
+   ],
    "website": ""
   },
   {
@@ -57923,10 +58265,28 @@
    "aliases": [
     "陆军军事交通学院"
    ],
+   "group": "logistics",
+   "group_label": "联勤保障部队",
+   "detail_url": "",
+   "mil_note": "2026 新组建院校",
    "source_url": "https://gaokao.chsi.com.cn/gkzt/jxzs",
-   "source_org": "教育部阳光高考平台",
+   "source_org": "教育部阳光高考平台（军队院校面向普通高中毕业生招生专题）",
    "source_tier": "official_transcribed",
-   "source_title": "军队院校面向普通高中毕业生招生专题 · 2026 年 22 所招生院校",
+   "source_title": "2026 年 22 所军队院校名单（军委直属 1 + 军兵种 19 + 武警 2）",
+   "cross_checks": [
+    {
+     "org": "教育部阳光高考平台",
+     "url": "https://gaokao.chsi.com.cn/gkzt/jxzs"
+    },
+    {
+     "org": "辽宁招生考试之窗·2026军队院校招生报考指南",
+     "url": "https://gaokao.chsi.com.cn/gkxx/zc/ss/202606/20260616/2293812427.html"
+    },
+    {
+     "org": "微信公众号「军校招生」",
+     "url": ""
+    }
+   ],
    "website": ""
   },
   {
@@ -57948,10 +58308,28 @@
    "identity_type": "military",
    "in_general_pool": false,
    "aliases": [],
+   "group": "pap",
+   "group_label": "武警部队",
+   "detail_url": "https://gaokao.chsi.com.cn/sch/schoolInfoMain--schId-1550.dhtml",
+   "mil_note": "",
    "source_url": "https://gaokao.chsi.com.cn/gkzt/jxzs",
-   "source_org": "教育部阳光高考平台",
+   "source_org": "教育部阳光高考平台（军队院校面向普通高中毕业生招生专题）",
    "source_tier": "official_transcribed",
-   "source_title": "军队院校面向普通高中毕业生招生专题 · 2026 年 22 所招生院校",
+   "source_title": "2026 年 22 所军队院校名单（军委直属 1 + 军兵种 19 + 武警 2）",
+   "cross_checks": [
+    {
+     "org": "教育部阳光高考平台",
+     "url": "https://gaokao.chsi.com.cn/gkzt/jxzs"
+    },
+    {
+     "org": "辽宁招生考试之窗·2026军队院校招生报考指南",
+     "url": "https://gaokao.chsi.com.cn/gkxx/zc/ss/202606/20260616/2293812427.html"
+    },
+    {
+     "org": "微信公众号「军校招生」",
+     "url": ""
+    }
+   ],
    "website": ""
   },
   {
@@ -57973,10 +58351,28 @@
    "identity_type": "military",
    "in_general_pool": false,
    "aliases": [],
+   "group": "pap",
+   "group_label": "武警部队",
+   "detail_url": "https://gaokao.chsi.com.cn/sch/schoolInfoMain--schId-1980498970.dhtml",
+   "mil_note": "",
    "source_url": "https://gaokao.chsi.com.cn/gkzt/jxzs",
-   "source_org": "教育部阳光高考平台",
+   "source_org": "教育部阳光高考平台（军队院校面向普通高中毕业生招生专题）",
    "source_tier": "official_transcribed",
-   "source_title": "军队院校面向普通高中毕业生招生专题 · 2026 年 22 所招生院校",
+   "source_title": "2026 年 22 所军队院校名单（军委直属 1 + 军兵种 19 + 武警 2）",
+   "cross_checks": [
+    {
+     "org": "教育部阳光高考平台",
+     "url": "https://gaokao.chsi.com.cn/gkzt/jxzs"
+    },
+    {
+     "org": "辽宁招生考试之窗·2026军队院校招生报考指南",
+     "url": "https://gaokao.chsi.com.cn/gkxx/zc/ss/202606/20260616/2293812427.html"
+    },
+    {
+     "org": "微信公众号「军校招生」",
+     "url": ""
+    }
+   ],
    "website": ""
   }
  ]

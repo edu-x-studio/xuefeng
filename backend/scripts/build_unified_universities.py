@@ -142,10 +142,15 @@ def build() -> dict:
             "identity_type": "military",
             "in_general_pool": False,
             "aliases": aliases,
+            "group": m.get("group", ""),
+            "group_label": next((g["label"] for g in mil_reg.get("groups", []) if g["key"] == m.get("group")), ""),
+            "detail_url": m.get("detail_url", ""),
+            "mil_note": m.get("note", ""),
             "source_url": m_meta["source_url"],
             "source_org": m_meta["source_org"],
             "source_tier": m_meta["source_tier"],
             "source_title": m_meta["source_title"],
+            "cross_checks": m_meta.get("cross_checks", []),
             "website": "",
         })
 

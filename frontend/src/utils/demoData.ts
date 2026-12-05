@@ -385,6 +385,50 @@ export function resolveDemo(method: string, path: string, data?: unknown): unkno
   if (method === "GET" && path === "/api/civil-service/ranking") {
     return demoCivilRanking();
   }
+  if (method === "GET" && path === "/api/military/graph") {
+    return demoMilitaryGraph();
+  }
   // 其余接口（核验 / 等位分等）演示模式暂不覆盖。
   return undefined;
+}
+
+// G3a 军校图谱演示样例（静态官方名单，离线可用）。真源见后端 military_registry.json。
+function demoMilitaryGraph(): unknown {
+  const S = "https://gaokao.chsi.com.cn/gkzt/jxzs";
+  const mk = (name: string, city: string, opt: any = {}) => ({
+    name, code: opt.code || "", city, is_985: !!opt.is_985, is_211: !!opt.is_211,
+    aliases: opt.aliases || [], note: opt.note || "",
+    detail_url: opt.detail_url || "", source_url: S,
+  });
+  const groups = [
+    { key: "cmc", label: "军委直属", count: 1, military: [mk("国防科技大学", "长沙", { code: "MIL_NUDT", is_985: true, is_211: true, aliases: ["国防科学技术大学", "国防科大"] })] },
+    { key: "army", label: "陆军", count: 5, military: [
+      mk("陆军工程大学", "南京"), mk("陆军兵种大学", "合肥", { note: "2026 新组建院校" }),
+      mk("陆军军医大学", "重庆", { aliases: ["第三军医大学"] }), mk("陆军步兵学院", "南昌"),
+      mk("陆军防化学院", "北京", { note: "防化岗位体检标准" })] },
+    { key: "navy", label: "海军", count: 5, military: [
+      mk("海军工程大学", "武汉"), mk("海军军医大学", "上海", { is_211: true, aliases: ["第二军医大学"] }),
+      mk("海军大连舰艇学院", "大连"), mk("海军潜艇学院", "青岛"), mk("海军航空大学", "烟台")] },
+    { key: "airforce", label: "空军", count: 4, military: [
+      mk("空军工程大学", "西安"), mk("空军军医大学", "西安", { is_211: true, aliases: ["第四军医大学"] }),
+      mk("空军航空大学", "长春"), mk("空军预警学院", "武汉")] },
+    { key: "rocket", label: "火箭军", count: 1, military: [mk("火箭军工程大学", "西安")] },
+    { key: "space", label: "军事航天部队", count: 1, military: [mk("军事航天部队航天工程大学", "北京", { aliases: ["航天工程大学"] })] },
+    { key: "cyber", label: "网络空间部队", count: 1, military: [mk("网络空间部队信息工程大学", "郑州", { aliases: ["信息工程大学"], note: "部分专业需特殊政治考核" })] },
+    { key: "info", label: "信息支援部队", count: 1, military: [mk("信息支援部队工程大学", "武汉", { note: "2026 新组建院校" })] },
+    { key: "logistics", label: "联勤保障部队", count: 1, military: [mk("联勤保障部队工程大学", "重庆", { note: "2026 新组建院校" })] },
+    { key: "pap", label: "武警部队", count: 2, military: [mk("武警工程大学", "西安"), mk("武警警官学院", "成都")] },
+  ];
+  return {
+    ok: true, total: 22, data_date: "2026", source_org: "教育部阳光高考平台",
+    source_tier: "official_transcribed", registry_url: S, wechat_authority: "军校招生（军委机关权威发布公众号）",
+    cross_checks: [
+      { org: "教育部阳光高考平台", url: S },
+      { org: "辽宁招生考试之窗·2026军队院校招生报考指南", url: "https://gaokao.chsi.com.cn/gkxx/zc/ss/202606/20260616/2293812427.html" },
+      { org: "微信公众号「军校招生」", url: "" },
+    ],
+    qualification_note: "军校在提前批录取，需通过政治审查、体检、面试并满足年龄等条件；位次仅供参考，不能据此断言可录取。",
+    requirements: ["政审", "体检", "面试", "年龄限制"], batch: "提前批",
+    with_source: 22, groups, note: "演示数据",
+  };
 }

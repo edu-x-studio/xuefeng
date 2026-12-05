@@ -116,6 +116,8 @@ export const api = {
     request("GET", "/api/data-lineage", params || {}),
   // B2 数据覆盖矩阵：逐年 × 逐省的覆盖状态与缺口诚实分类
   dataCoverage: () => request("GET", "/api/data-coverage"),
+  // G3a 军校图谱：2026 22 所招生军校，按军种分组（三源核实）
+  militaryGraph: () => request("GET", "/api/military/graph"),
 };
 
 export default api;

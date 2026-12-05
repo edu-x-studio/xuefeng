@@ -53,6 +53,7 @@ from services import db_config as DBC
 from services import client_sync as CLS
 from services import data_lineage as DL
 from services import exam_authorities as EA
+from services import military_graph as MGRAPH
 from db import init_db
 from db import repository as repo
 from routers import admin as admin_api
@@ -659,6 +660,16 @@ def civil_ranking(scope: str = Query("major", pattern="^(major|position|summary)
         raise HTTPException(404, r["error"])
     repo.record_event("civil_service", subject=scope)
     return r
+
+
+@app.get("/api/military/graph")
+def military_graph():
+    """军校图谱：按军种分组的 22 所招生军校（阳光高考/考试院/公众号三源核实）。
+
+    每所带官方详情页/来源链接、别名、985/211 身份、资格提示；提前批特殊口径，
+    位次仅供参考，不做"你能上军校"的断言。
+    """
+    return MGRAPH.graph()
 
 
 if __name__ == "__main__":

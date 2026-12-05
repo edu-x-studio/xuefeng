@@ -186,6 +186,53 @@
         </view>
       </block>
 
+      <!-- ---------------- G3a 军校图谱 ---------------- -->
+      <block v-if="view === 'military'">
+        <view class="mil-hero">
+          <text class="mil-count">2026 · {{ milGraph.total || 22 }} 所招生军校</text>
+          <text class="mil-src">名单：阳光高考 · 各省考试院 · 军校招生公众号（三源核实）</text>
+          <text v-if="milGraph.qualification_note" class="mil-qual">⚠ {{ milGraph.qualification_note }}</text>
+        </view>
+
+        <view v-if="milLoading" class="empty">正在加载军校图谱…</view>
+        <view v-else-if="!milGraph.groups || !milGraph.groups.length" class="empty">军校图谱暂不可用，稍后再试。</view>
+
+        <view v-for="g in milGraph.groups" :key="g.key" class="mil-group">
+          <view class="mil-group-head">
+            <text class="mil-group-name">{{ g.label }}</text>
+            <text class="mil-group-count">{{ g.count }} 所</text>
+          </view>
+          <view class="mil-grid">
+            <view v-for="m in g.military" :key="m.code" class="mil-card">
+              <view class="mil-card-head">
+                <text class="mil-name">{{ m.name }}</text>
+                <wd-tag v-if="m.is_985" type="danger" plain size="small">985</wd-tag>
+                <wd-tag v-else-if="m.is_211" type="warning" plain size="small">211</wd-tag>
+              </view>
+              <view class="mil-meta">
+                <text class="mil-city">{{ m.city }}</text>
+                <text v-if="m.aliases && m.aliases.length" class="mil-alias">旧名：{{ m.aliases.join(' / ') }}</text>
+              </view>
+              <text v-if="m.note" class="mil-note">{{ m.note }}</text>
+              <view class="mil-acts">
+                <text v-if="m.detail_url" class="mil-link" @click="open(m.detail_url)">院校详情 ↗</text>
+                <text class="mil-link" @click="open(m.source_url)">官方名单 ↗</text>
+              </view>
+            </view>
+          </view>
+        </view>
+
+        <view v-if="milGraph.cross_checks && milGraph.cross_checks.length" class="mil-checks">
+          <text class="mil-checks-title">核实来源</text>
+          <view v-for="(c, i) in milGraph.cross_checks" :key="i" class="mil-check-item">
+            <text>{{ c.org }}</text>
+            <text v-if="c.url" class="mil-link" @click="open(c.url)">查看 ↗</text>
+            <text v-else class="mil-note">（公众号）</text>
+          </view>
+        </view>
+        <text class="mil-disclaimer">军校在提前批录取，须通过政审/体检/面试；位次仅供参考，不构成录取结论。以当年官方公布为准。</text>
+      </block>
+
       <!-- ---------------- 术语图谱 ---------------- -->
       <block v-if="view === 'term'">
         <wd-search v-model="tkw" placeholder="搜索术语 / 别名 / 释义" hide-cancel />
@@ -262,11 +309,15 @@ const MAJORS_DATA = ref<any[]>([]);
 const glossaryNodes = ref<any[]>([]);
 const glossaryEdges = ref<any[]>([]);
 const termCatData = ref<any[]>([]);
+// G3a 军校图谱
+const milGraph = ref<Record<string, any>>({});
+const milLoading = ref(false);
 
 const segs = [
   { key: "major", name: "专业图谱" },
   { key: "employment", name: "按就业查" },
   { key: "school", name: "学校图谱" },
+  { key: "military", name: "军校图谱" },
   { key: "term", name: "术语图谱" },
 ];
 const view = ref("major");
@@ -371,6 +422,20 @@ async function loadEmployment() {
   } catch (e) {
     // 后端未连接时静默降级：图谱主体不受影响，就业出口区显示「暂未收录」
     empLoaded.value = false;
+  }
+}
+
+/* ---------- G3a 军校图谱 ---------- */
+async function loadMilitary() {
+  milLoading.value = true;
+  try {
+    const r: any = await api.militaryGraph();
+    if (r && r.ok) milGraph.value = r;
+  } catch (e) {
+    // 后端未连接时静默降级：演示模式有离线样例，真未连接则显示不可用提示
+    milGraph.value = {};
+  } finally {
+    milLoading.value = false;
   }
 }
 
@@ -519,6 +584,8 @@ onLoad(async () => {
   MAJORS_DATA.value = data.MAJORS || [];
   // S2：就业出口映射按需加载（失败静默降级，不影响图谱主体）
   loadEmployment();
+  // G3a：军校图谱按需加载
+  loadMilitary();
 });
 </script>
 
@@ -642,4 +709,28 @@ onLoad(async () => {
 }
 .eterm { font-size: 25rpx; font-weight: 600; color: var(--xf-text); }
 .erel { font-size: 21rpx; color: var(--xf-gold); line-height: 1.6; }
+
+/* 军校图谱 */
+.mil-hero { padding: 8rpx 4rpx 18rpx; border-bottom: 1px solid var(--xf-line); margin-bottom: 18rpx; }
+.mil-count { font-size: 30rpx; font-weight: 700; color: var(--xf-gold); }
+.mil-src { display: block; margin-top: 8rpx; font-size: 21rpx; color: var(--xf-text-3); }
+.mil-qual { display: block; margin-top: 10rpx; font-size: 21rpx; color: var(--xf-danger); line-height: 1.6; }
+.mil-group { margin-bottom: 22rpx; }
+.mil-group-head { display: flex; align-items: baseline; gap: 12rpx; margin-bottom: 12rpx; }
+.mil-group-name { font-size: 27rpx; font-weight: 600; color: var(--xf-reach); }
+.mil-group-count { font-size: 20rpx; color: var(--xf-text-4); }
+.mil-grid { display: flex; flex-direction: column; gap: 12rpx; }
+.mil-card { background: var(--xf-surface); border: 1px solid var(--xf-line); padding: 18rpx 20rpx; }
+.mil-card-head { display: flex; align-items: center; gap: 10rpx; }
+.mil-name { font-size: 26rpx; font-weight: 600; color: var(--xf-text); }
+.mil-meta { display: flex; flex-wrap: wrap; gap: 14rpx; margin-top: 8rpx; }
+.mil-city { font-size: 21rpx; color: var(--xf-text-3); }
+.mil-alias { font-size: 20rpx; color: var(--xf-match); }
+.mil-note { display: block; margin-top: 8rpx; font-size: 20rpx; color: var(--xf-est); line-height: 1.5; }
+.mil-acts { display: flex; flex-wrap: wrap; gap: 20rpx; margin-top: 12rpx; }
+.mil-link { font-size: 21rpx; color: var(--xf-gold); text-decoration: underline; }
+.mil-checks { margin-top: 24rpx; padding: 18rpx 20rpx; background: var(--xf-surface); border: 1px solid var(--xf-line); }
+.mil-checks-title { display: block; font-size: 24rpx; font-weight: 600; color: var(--xf-gold); margin-bottom: 10rpx; }
+.mil-check-item { display: flex; justify-content: space-between; align-items: center; gap: 12rpx; padding: 8rpx 0; font-size: 21rpx; color: var(--xf-text-3); }
+.mil-disclaimer { display: block; margin-top: 18rpx; font-size: 20rpx; color: var(--xf-text-4); line-height: 1.6; }
 </style>

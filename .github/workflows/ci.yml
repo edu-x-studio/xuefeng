@@ -82,6 +82,29 @@ jobs:
       - name: Build H5 (validates wot-design-uni integration)
         run: npm run build:h5
 
+  e2e-h5:
+    # C3：H5 核心链路端到端冒烟。独立子项目，不污染主前端依赖树；
+    # 演示模式离线跑，守住「页面能渲染、链路能走通、无运行时崩溃」底线。
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Install main frontend & build H5
+        working-directory: frontend
+        run: npm ci && npm run build:h5
+      - name: Install E2E deps & chromium
+        working-directory: frontend/e2e
+        run: |
+          npm ci --registry=https://registry.npmmirror.com
+          npx playwright install chromium --with-deps
+      - name: Run core-flow E2E
+        working-directory: frontend/e2e
+        env:
+          CI: "1"
+        run: npm test
+
   admin-console:
     runs-on: ubuntu-latest
     steps:

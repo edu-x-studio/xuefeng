@@ -1,0 +1,14 @@
+{
+  "name": "xuefeng-e2e",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "懂分帝 H5 核心链路 E2E 冒烟（Playwright + 系统 Chromium，独立于主前端依赖树）",
+  "scripts": {
+    "test": "playwright test",
+    "install:browser": "playwright install chromium"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.49.0"
+  }
+}

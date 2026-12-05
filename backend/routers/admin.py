@@ -803,6 +803,32 @@ def data_quality_report(admin: dict = Depends(auth.require_admin)):
     return {"ok": True, **DQ.health_report()}
 
 
+@router.get("/export/health-snapshot.json")
+def export_health_snapshot(token: str | None = Query(default=None),
+                           admin: dict = Depends(auth.require_admin_flexible)):
+    """阶段三：把 data_quality 体检报告导出为可归档的「数据健康快照」JSON。
+
+    带版本元数据与口径声明，便于留档/对比/审计；内容与 /api/admin/data-quality 同源，
+    不重造体检逻辑。samples 仍保留在快照里（这是给运维归档用的完整报告，非用户侧 A2）。
+    """
+    from services import content as content_svc
+
+    payload = {
+        "ok": True,
+        "snapshot_type": "xuefeng-data-health",
+        "version": content_svc.APP_VERSION,
+        "data_date": content_svc.DATA_DATE,
+        "exported_at": datetime.now(timezone.utc).isoformat(),
+        "exported_by": admin.get("username", "unknown"),
+        "caveat": "官方行须可点 source_url；estimated_real 永不标官方。快照为体检时点状态，非实时。",
+        "report": DQ.health_report(),
+    }
+    data = json.dumps(payload, ensure_ascii=False, indent=2)
+    filename = f"health-snapshot-{datetime.now().strftime('%Y%m%d')}.json"
+    return StreamingResponse(iter([data.encode("utf-8")]), media_type="application/json; charset=utf-8",
+                             headers={"Content-Disposition": f'attachment; filename="{filename}"'})
+
+
 # ---------------------------------------------------------------- 导出
 
 @router.get("/export/universities.csv")

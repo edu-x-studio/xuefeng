@@ -1,6 +1,7 @@
 // 年度采集台账（P0）+ 数据体检（P2）
 import { ref, reactive, computed, ElMessage } from "../vue.js";
 import { api } from "../api.js";
+import { token } from "../state.js";
 
 export function useAcquisition() {
   const acqMatrix = ref(null);
@@ -101,9 +102,15 @@ export function useAcquisition() {
     }
   }
 
+  // 阶段三：导出「数据健康快照」JSON（体检时点状态，可归档/对比/审计）
+  function exportHealthSnapshot() {
+    window.open(`/api/admin/export/health-snapshot.json?token=${encodeURIComponent(token.value || "")}`, "_blank");
+  }
+
   return {
     acqMatrix, acqYear, acqDialog, acqSaving, acqForm, quality, qualityLoading,
     acqCategoryKeys, acqDialogLabel, acqCategoryLabel, acqStatusLabel, acqTagType,
     acqActualText, acqRows, loadAcquisition, openAcqCell, saveAcqCell, runQuality,
+    exportHealthSnapshot,
   };
 }

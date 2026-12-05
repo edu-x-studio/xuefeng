@@ -128,6 +128,20 @@ def test_admin_events_and_export():
     assert "校名" in r.content.decode("utf-8") and "清华大学" in r.content.decode("utf-8")
 
 
+def test_admin_health_snapshot_export():
+    """阶段三：数据健康快照导出为可归档 JSON，带版本元数据与完整体检报告。"""
+    h = _auth()
+    r = c.get("/api/admin/export/health-snapshot.json", headers=h)
+    assert r.status_code == 200
+    assert "application/json" in r.headers["content-type"]
+    assert 'attachment; filename="health-snapshot-' in r.headers["content-disposition"]
+    j = r.json()
+    assert j["ok"] is True and j["snapshot_type"] == "xuefeng-data-health"
+    assert j["version"] and j["data_date"] and j["exported_at"]
+    assert "report" in j and "school_lines" in j["report"]
+    assert "estimated_real" in j["caveat"]
+
+
 def test_admin_sources_status():
     j = c.get("/api/admin/sources", headers=_auth()).json()
     assert j["ok"] is True

@@ -24,9 +24,7 @@ from __future__ import annotations
 import logging
 import re
 
-import requests
-
-from ..common import decode_html, http_get, now_iso, sha256, validate_rows
+from ..common import decode_html, http_get, http_client, now_iso, sha256, validate_rows
 
 PROVINCE = "辽宁"
 SITE = "https://www.lnzsks.com"
@@ -172,6 +170,7 @@ def parse_pdf(blob: bytes) -> tuple[list[list[int]], str, list[int], str, str]:
 
 def discover(year: int) -> dict[str, str]:
     """站内搜索找该年的成绩统计表公告页（新年度免改代码，站内检索是 POST）。"""
+    requests = http_client()  # 懒加载
     resp = requests.post(SEARCH_URL, data={"title": f"{year}年"}, timeout=60,
                          headers={"User-Agent": UA})
     page = decode_html(resp.content)

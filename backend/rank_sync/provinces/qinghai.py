@@ -30,10 +30,7 @@ from urllib.parse import urljoin
 
 import html as ht
 
-from pdfminer.high_level import extract_pages
-from pdfminer.layout import LTTextContainer, LTTextLineHorizontal
-
-from ..common import http_get, http_get_html, now_iso, sha256, validate_rows
+from ..common import http_get, http_get_html, now_iso, pdf_parts, sha256, validate_rows
 
 PROVINCE = "青海"
 SITE = "https://www.qhjyks.com"
@@ -112,6 +109,7 @@ def parse_rows(lines: list[tuple[float, float, str]]) -> dict[str, list[dict]]:
 
 
 def pages_of(blob: bytes) -> list[list[tuple[float, float, str]]]:
+    extract_pages, LTTextContainer, LTTextLineHorizontal = pdf_parts()  # 懒加载
     with tempfile.NamedTemporaryFile(suffix=".pdf", delete=False) as f:
         f.write(blob)
         path = f.name

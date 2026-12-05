@@ -10,3 +10,8 @@ openpyxl>=3.1
 #   MySQL      : pip install pymysql              （或 mysqlclient）
 #   MariaDB    : pip install pymysql              （或 mariadb）
 #   SQL Server : pip install pyodbc               （另需系统 ODBC Driver 18）
+# 可选：一分一段表抓取/解析（rank_sync）。看板等只读接口不依赖这些；只有执行
+# 「按省同步」时才需要，缺失时接口会给出下面的安装提示。
+#   requests       : pip install requests
+#   pdfminer.six   : pip install pdfminer.six
+#   xlrd           : pip install xlrd             （山东 Excel 版式）

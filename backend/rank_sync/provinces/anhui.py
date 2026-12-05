@@ -35,10 +35,7 @@ import statistics
 import tempfile
 from pathlib import Path
 
-from pdfminer.high_level import extract_pages
-from pdfminer.layout import LTTextContainer, LTTextLineHorizontal
-
-from ..common import http_get, now_iso, sha256, validate_rows
+from ..common import http_get, now_iso, pdf_parts, sha256, validate_rows
 
 PROVINCE = "安徽"
 SITE = "https://jyt.ah.gov.cn"
@@ -93,6 +90,7 @@ HEAD_PAT = re.compile(r"分数")
 
 def _page_lines(page) -> list[tuple[float, float, float, str]]:
     """返回 (x0, x1, y0, text)：x1 是列归属的依据（该表所有数字列右对齐）。"""
+    _, LTTextContainer, LTTextLineHorizontal = pdf_parts()  # 懒加载
     out = []
     for el in page:
         if isinstance(el, LTTextContainer):
@@ -258,6 +256,7 @@ def _parse_page(cells: list[tuple[float, float, float, str]]
 def parse_pdf(pdf_bytes: bytes) -> tuple[dict[str, list[list[int]]],
                                          dict[str, dict], dict[str, dict]]:
     """返回 ({科类: rows}, {科类: 截断说明}, {科类: 末行桶})，按 PDF 页序拼接。"""
+    extract_pages, _, _ = pdf_parts()  # 懒加载
     with tempfile.NamedTemporaryFile(suffix=".pdf", delete=False) as f:
         f.write(pdf_bytes)
         path = f.name

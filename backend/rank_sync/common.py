@@ -21,9 +21,40 @@ from datetime import datetime, timezone
 from html import unescape
 from pathlib import Path
 
-import requests
-from pdfminer.high_level import extract_pages
-from pdfminer.layout import LTTextContainer, LTTextLineHorizontal
+# 抓取/解析依赖按需加载（见 http_client / pdf_parts）：看板等只读接口不该因
+# 未安装 requests/pdfminer 而 500；真正执行同步时才需要，缺失时给安装提示。
+def http_client():
+    """延迟导入 requests；缺失时给出可执行安装提示。"""
+    try:
+        import requests
+        return requests
+    except ImportError as exc:
+        raise RuntimeError("抓取网页需要 requests，请执行：pip install requests") from exc
+
+
+def pdf_parts():
+    """延迟导入 pdfminer，返回 (extract_pages, LTTextContainer, LTTextLineHorizontal)。"""
+    try:
+        from pdfminer.high_level import extract_pages
+        from pdfminer.layout import LTTextContainer, LTTextLineHorizontal
+        return extract_pages, LTTextContainer, LTTextLineHorizontal
+    except ImportError as exc:
+        raise RuntimeError("解析 PDF 需要 pdfminer.six，请执行：pip install pdfminer.six") from exc
+
+
+def __getattr__(name: str):
+    """模块级惰性属性（PEP 562）：历史代码/测试用 ``common.requests`` 访问时按需解析，
+    顶层仍不导入第三方库，看板等只读接口零依赖。"""
+    if name == "requests":
+        mod = http_client()
+        globals()["requests"] = mod
+        return mod
+    if name in ("extract_pages", "LTTextContainer", "LTTextLineHorizontal"):
+        ep, tc, tl = pdf_parts()
+        globals().update(extract_pages=ep, LTTextContainer=tc, LTTextLineHorizontal=tl)
+        return globals()[name]
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
+
 
 BACKEND = Path(__file__).resolve().parents[1]
 OUT_DIR = BACKEND / "data" / "rank_tables"
@@ -85,6 +116,7 @@ def http_get(url: str, timeout: int = 60, retries: int = 4) -> bytes:
     1. 偶发 555 字节 404 页（限流，HTTP 200 但内容不是正文）；
     2. TLS 握手失败 / 连接重置（证书链与 requests 不兼容，curl 可以）。
     """
+    requests = http_client()  # 懒加载：看板等只读路径无需安装 requests
     last: Exception | None = None
     for attempt in range(retries):
         try:
@@ -220,6 +252,7 @@ def _rows_from_lines(
 
 
 def page_lines(page) -> list[tuple[float, float, str]]:
+    _, LTTextContainer, LTTextLineHorizontal = pdf_parts()  # 懒加载
     lines = []
     for el in page:
         if isinstance(el, LTTextContainer):
@@ -236,6 +269,7 @@ def _page_rows(page, n_cols: int = N_COLS) -> list[list[str]]:
 
 
 def _pdf_rows(pdf_bytes: bytes, n_cols: int = N_COLS) -> list[list[str]]:
+    extract_pages, _, _ = pdf_parts()  # 懒加载
     rows: list[list] = []
     with tempfile.NamedTemporaryFile(suffix=".pdf", delete=False) as f:
         f.write(pdf_bytes)
@@ -335,6 +369,7 @@ def _page_block_rows(page) -> list[list[int]]:
 
 
 def parse_blocked_pdf(pdf_bytes: bytes) -> tuple[list[list[int]], str]:
+    extract_pages, _, _ = pdf_parts()  # 懒加载
     rows: list[list[int]] = []
     with tempfile.NamedTemporaryFile(suffix=".pdf", delete=False) as f:
         f.write(pdf_bytes)

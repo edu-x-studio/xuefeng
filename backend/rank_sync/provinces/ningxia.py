@@ -33,10 +33,7 @@ import tempfile
 from pathlib import Path
 from urllib.parse import urljoin
 
-from pdfminer.high_level import extract_pages
-from pdfminer.layout import LTTextContainer, LTTextLineHorizontal
-
-from ..common import http_get, http_get_html, now_iso, sha256, validate_rows
+from ..common import http_get, http_get_html, now_iso, pdf_parts, sha256, validate_rows
 
 PROVINCE = "宁夏"
 SITE = "https://www.nxjyks.cn"
@@ -185,6 +182,7 @@ def rows_from_lines(lines: list[tuple[float, float, str]]) -> dict:
 
 def pages_of(blob: bytes) -> list[list[tuple[float, float, str]]]:
     """PDF 字节 -> 每页的 (x, y, text) 行集合。"""
+    extract_pages, LTTextContainer, LTTextLineHorizontal = pdf_parts()  # 懒加载
     with tempfile.NamedTemporaryFile(suffix=".pdf", delete=False) as f:
         f.write(blob)
         path = f.name

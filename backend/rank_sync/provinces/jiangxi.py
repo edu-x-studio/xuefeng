@@ -16,9 +16,7 @@ from __future__ import annotations
 import json
 import re
 
-import requests
-
-from ..common import decode_html, http_get, now_iso, sha256, validate_rows
+from ..common import decode_html, http_get, http_client, now_iso, sha256, validate_rows
 
 PROVINCE = "江西"
 SITE = "https://www.jxeea.cn"
@@ -153,6 +151,7 @@ def discover(year: int) -> dict[str, str]:
     同一篇文章常被同时投到「公示公告 gsgg91」与「通知公告 tzgg92」两个栏目，
     URL 不同、内容一致——优先取 gsgg91，与 SOURCES 里的登记口径保持一致。
     """
+    requests = http_client()  # 懒加载
     found: list[str] = []
     for kw in ("一分一段表", "分段表"):
         resp = requests.post(SEARCH_URL, data={**SEARCH_BASE, "title": kw},

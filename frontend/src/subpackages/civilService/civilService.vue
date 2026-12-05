@@ -140,7 +140,7 @@
   </wd-config-provider>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { ref, onMounted } from "vue";
 import { onLoad } from "@dcloudio/uni-app";
 import { api } from "@/utils/api";
@@ -170,22 +170,22 @@ const rankData = ref<any>(null);
 const rankLoading = ref(false);
 const rankErr = ref("");
 
-function fmtNum(n) { return n ? Number(n).toLocaleString() : "—"; }
-function fmtWan(n) {
+function fmtNum(n: any) { return n ? Number(n).toLocaleString() : "—"; }
+function fmtWan(n: any) {
   const v = Number(n);
   return v >= 10000 ? (v / 10000).toFixed(1) + " 万" : v.toLocaleString();
 }
-function matchLabel(t) {
-  return { exact: "精确命中", category: "专业大类映射", fuzzy: "模糊匹配" }[t] || t;
+function matchLabel(t: any) {
+  return ({ exact: "精确命中", category: "专业大类映射", fuzzy: "模糊匹配" } as any)[t] || t;
 }
-function easeKey(e) {
-  return { "岗位充裕": "ample", "较易": "easy", "中等": "mid", "竞争集中": "hard" }[e] || "mid";
+function easeKey(e: any) {
+  return ({ "岗位充裕": "ample", "较易": "easy", "中等": "mid", "竞争集中": "hard" } as any)[e] || "mid";
 }
-function barWidth(recruits) {
+function barWidth(recruits: any) {
   const max = (rankData.value && rankData.value.rows && rankData.value.rows[0] && rankData.value.rows[0].recruits) || 1;
   return Math.max(4, Math.round(100 * Number(recruits) / max)) + "%";
 }
-function open(url) {
+function open(url: any) {
   // #ifdef H5
   window.open(url, "_blank");
   // #endif
@@ -199,10 +199,10 @@ async function loadOverview() {
   overviewErr.value = "";
   try {
     const r = await api.civilOverview();
-    overviewData.value = r;
-    if (!r || !r.ok) overviewErr.value = (r && r.error) || "暂无数据";
+    overviewData.value = r as any;
+    if (!r || !(r as any).ok) overviewErr.value = ((r as any) && (r as any).error) || "暂无数据";
   } catch (e) {
-    overviewErr.value = e.message || "加载失败";
+    overviewErr.value = (e as any).message || "加载失败";
   } finally {
     overviewLoading.value = false;
   }
@@ -216,10 +216,10 @@ async function doMajor() {
   majorLoading.value = true;
   try {
     const r = await api.civilByMajor(m);
-    if (r && r.ok) majorData.value = r;
-    else majorErr.value = (r && r.error) || "暂无该专业的考公数据";
+    if (r && (r as any).ok) majorData.value = r as any;
+    else majorErr.value = ((r as any) && (r as any).error) || "暂无该专业的考公数据";
   } catch (e) {
-    majorErr.value = e.message || "加载失败";
+    majorErr.value = (e as any).message || "加载失败";
   } finally {
     majorLoading.value = false;
   }
@@ -231,10 +231,10 @@ async function doRanking() {
   rankLoading.value = true;
   try {
     const r = await api.civilRanking({ scope: "major", year: rankYear.value, limit: 15 });
-    if (r && r.ok) rankData.value = r;
-    else rankErr.value = (r && r.error) || "暂无排行数据";
+    if (r && (r as any).ok) rankData.value = r as any;
+    else rankErr.value = ((r as any) && (r as any).error) || "暂无排行数据";
   } catch (e) {
-    rankErr.value = e.message || "加载失败";
+    rankErr.value = (e as any).message || "加载失败";
   } finally {
     rankLoading.value = false;
   }

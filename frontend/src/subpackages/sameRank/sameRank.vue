@@ -101,7 +101,7 @@
   </wd-config-provider>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { ref, onMounted } from "vue";
 import { api } from "@/utils/api";
 import { useToast } from "wot-design-uni";
@@ -121,21 +121,21 @@ const loading = ref(false);
 const err = ref("");
 const result = ref<any>(null);
 
-function bandLabel(b) {
-  return { ahead: "冲", near: "稳", behind: "保" }[b] || b;
+function bandLabel(b: any) {
+  return ({ ahead: "冲", near: "稳", behind: "保" } as any)[b] || b;
 }
-function fmtRank(n) {
+function fmtRank(n: any) {
   return n ? Number(n).toLocaleString() : "—";
 }
-function fmtGap(g) {
+function fmtGap(g: any) {
   const n = Number(g);
   return n === 0 ? "同位次" : (n < 0 ? "靠前 " : "靠后 ") + Math.abs(n).toLocaleString();
 }
-function gapCls(g) {
+function gapCls(g: any) {
   const n = Number(g);
   return n < 0 ? "gap-ahead" : n > 0 ? "gap-behind" : "gap-near";
 }
-function open(url) {
+function open(url: any) {
   // #ifdef H5
   window.open(url, "_blank");
   // #endif
@@ -160,13 +160,13 @@ async function doSearch() {
       rank,
       delta: delta.value,
     });
-    if (r && r.ok) {
+    if (r && (r as any).ok) {
       result.value = r;
     } else {
-      err.value = (r && r.error) || "暂未匹配到同分院校";
+      err.value = ((r as any) && (r as any).error) || "暂未匹配到同分院校";
     }
   } catch (e) {
-    err.value = e && e.message ? e.message : "查询失败，请稍后重试";
+    err.value = e && (e as any).message ? (e as any).message : "查询失败，请稍后重试";
   } finally {
     loading.value = false;
   }

@@ -660,7 +660,7 @@ async function run() {
   position: sticky; top: 0; z-index: 30;
   display: flex; gap: 8rpx;
   margin: 0 -24rpx 20rpx; padding: 12rpx 24rpx;
-  background: rgba(15, 17, 21, 0.95);
+  background: var(--xf-surface);
   border-bottom: 1rpx solid var(--xf-line);
   backdrop-filter: blur(8px);
 }

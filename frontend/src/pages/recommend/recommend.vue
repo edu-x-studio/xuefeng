@@ -296,7 +296,7 @@ function goGroups(s: any) {
   position: sticky; top: 0; z-index: 20;
   display: flex; align-items: center; justify-content: space-between;
   margin: -24rpx -24rpx 20rpx; padding: 18rpx 24rpx;
-  background: rgba(15, 17, 21, 0.94);
+  background: var(--xf-surface);
   border-bottom: 1rpx solid var(--xf-line);
   backdrop-filter: blur(8px);
 }

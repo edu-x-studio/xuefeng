@@ -132,28 +132,6 @@
             <app-icon name="chevron-right" color="#c9a53a" :size="26"></app-icon>
           </view>
 
-          <view class="xf-action" @click="goRecommend">
-            <view class="xf-tile">
-              <app-icon name="school" color="#c2c8d0" :size="32"></app-icon>
-            </view>
-            <view class="xf-action-label">
-              <text class="xf-action-title">先看院校池</text>
-              <text class="xf-action-desc">每个档位有哪些学校、去年多少分</text>
-            </view>
-            <app-icon name="chevron-right" color="#6f7683" :size="26"></app-icon>
-          </view>
-
-          <view class="xf-action" @click="goVerify">
-            <view class="xf-tile">
-              <app-icon name="search" color="#c2c8d0" :size="32"></app-icon>
-            </view>
-            <view class="xf-action-label">
-              <text class="xf-action-title">查某个专业能不能上</text>
-              <text class="xf-action-desc">输入专业名，给能上 / 需谨慎 / 够不上</text>
-            </view>
-            <app-icon name="chevron-right" color="#6f7683" :size="26"></app-icon>
-          </view>
-
           <view class="xf-action" @click="goSameRank">
             <view class="xf-tile">
               <app-icon name="chart" color="#c2c8d0" :size="32"></app-icon>
@@ -161,6 +139,17 @@
             <view class="xf-action-label">
               <text class="xf-action-title">看看同分的人去了哪</text>
               <text class="xf-action-desc">按位次区间查院校投档线，含来源标注</text>
+            </view>
+            <app-icon name="chevron-right" color="#6f7683" :size="26"></app-icon>
+          </view>
+
+          <view class="xf-action" @click="goCivil">
+            <view class="xf-tile">
+              <app-icon name="chart" color="#c2c8d0" :size="32"></app-icon>
+            </view>
+            <view class="xf-action-label">
+              <text class="xf-action-title">这个专业能考什么岗</text>
+              <text class="xf-action-desc">查考公招录大盘、专业能报岗位与易考度</text>
             </view>
             <app-icon name="chevron-right" color="#6f7683" :size="26"></app-icon>
           </view>
@@ -242,7 +231,7 @@ import { useToast } from "wot-design-uni";
 import { api } from "@/utils/api";
 import { PLAN_KEY, buildPlan } from "@/utils/plan";
 import { themeVars, credMeta, levelColor, levelIcon } from "@/utils/theme";
-import { applyProfile, saveFromForm } from "@/utils/profile";
+import { applyProfile, saveFromForm, getProfile } from "@/utils/profile";
 
 const toast = useToast();
 
@@ -384,15 +373,7 @@ async function goPlan() {
   }
 }
 
-function goRecommend() {
-  // 条件已写入全局档案，tab 间用 switchTab 跳转（不再带 query）
-  uni.switchTab({ url: "/pages/recommend/recommend" });
-}
-
-// S3 下钻：带着条件进核验页（批量模式），「你能上哪档 → 哪些专业值得读」复用 verify 引擎
-function goVerify() {
-  uni.switchTab({ url: "/pages/verify/verify" });
-}
+// U2：院校池/查专业已在 tabBar 直达，结果页不再重复放这两个动作。
 
 // S5-D：直接打开已有志愿表草稿（不覆盖、不重新生成）
 function openPlan() {
@@ -408,6 +389,12 @@ function goCompass() {
 // S1 同分去向：带当前档案条件进入（分包页）
 function goSameRank() {
   uni.navigateTo({ url: "/subpackages/sameRank/sameRank" });
+}
+// U2：查考公提级——从结果页 1 次直达；带档案里的目标专业进入「专业能报」视图
+function goCivil() {
+  const major = getProfile().major;
+  const valid = major && !major.startsWith("不限") ? encodeURIComponent(major) : "";
+  uni.navigateTo({ url: "/subpackages/civilService/civilService" + (valid ? "?major=" + valid : "") });
 }
 </script>
 

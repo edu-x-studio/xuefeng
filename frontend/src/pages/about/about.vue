@@ -160,6 +160,16 @@
             </view>
             <app-icon name="chevron-right" color="#6f7683" :size="26"></app-icon>
           </view>
+          <view class="xf-action" @click="goCivil">
+            <view class="xf-tile">
+              <app-icon name="chart" color="#c2c8d0" :size="30"></app-icon>
+            </view>
+            <view class="xf-action-label">
+              <text class="xf-action-title">查考公 · 专业能报岗位</text>
+              <text class="xf-action-desc">国考招录大盘、专业可报岗位与易考度</text>
+            </view>
+            <app-icon name="chevron-right" color="#6f7683" :size="26"></app-icon>
+          </view>
         </view>
       </view>
 
@@ -358,6 +368,11 @@ function goDiagnose() {
 }
 function goCompass() {
   uni.navigateTo({ url: "/subpackages/compass/compass" });
+}
+// U2：查考公从「我的→图谱→选专业→考公」3 层提到本页 1 次直达；带档案专业
+function goCivil() {
+  const m = pf.value.major && pf.value.major !== NO_MAJOR ? encodeURIComponent(pf.value.major) : "";
+  uni.navigateTo({ url: "/subpackages/civilService/civilService" + (m ? "?major=" + m : "") });
 }
 function openLink(u: any) {
   // #ifdef H5

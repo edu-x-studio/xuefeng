@@ -71,10 +71,34 @@ for (const file of files) {
   }
 
   // —— 规则 3：wd-picker 的 :columns 必须绑定变量或数组，不能是空/undefined ——
-  // 这条较弱，只拦截明显的静态空字符串
   const pickerColumns = src.match(/<wd-picker\b[^>]*:columns\s*=\s*["']{2}/g);
   if (pickerColumns) {
     problems.push(`${rel(file)}: <wd-picker :columns=""> 空数组会导致选择器无选项`);
+  }
+
+  // —— 规则 4（C1）：wd-input 的 type 必须是 wot 合法值 ——
+  // 非法 type（如写 date/number2）在小程序上不校验输入，也不会报错，静默失效。
+  const VALID_INPUT_TYPES = new Set(["text", "number", "digit", "password", "textarea", "idcard"]);
+  const inputTypeRe = /<wd-input\b[^>]*?\btype\s*=\s*["']([^"']+)["']/g;
+  let it;
+  while ((it = inputTypeRe.exec(src)) !== null) {
+    if (!VALID_INPUT_TYPES.has(it[1])) {
+      problems.push(`${rel(file)}: <wd-input type="${it[1]}"> 非法类型（合法：${[...VALID_INPUT_TYPES].join("/")}）`);
+    }
+  }
+
+  // —— 规则 5（C1）：wd-picker 绑定的 columns 变量必须在 script 里初始化为数组 ——
+  // 静态绑定 :columns="provinces" 却漏定义，运行时 picker 无选项且无编译错误。
+  const boundCols = [...src.matchAll(/<wd-picker\b[^>]*:columns\s*=\s*["']([A-Za-z_$][\w$]*)["']/g)]
+    .map((m) => m[1]);
+  for (const varName of new Set(boundCols)) {
+    // 只要 script 里有任意形式的声明即可（ref()/[]/常量别名/对象属性/props 解构）。
+    // 我们要拦的是「完全没定义」这类静默失效，而不是去推断初始化表达式的形态
+    // （例如 about.vue 的 `const provinces = PROFILE_OPTIONS.provinces` 是合法的别名）。
+    const anyDecl = new RegExp(`(?:const|let|var)\\s+${varName}\\s*=|\\b${varName}\\s*:|\\b${varName}\\s*,`);
+    if (!anyDecl.test(src)) {
+      problems.push(`${rel(file)}: <wd-picker :columns="${varName}"> 但 script 中找不到 ${varName} 的声明（picker 会静默无选项）`);
+    }
   }
 }
 

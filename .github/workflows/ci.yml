@@ -2,7 +2,8 @@ name: CI
 
 on:
   push:
-    branches: [master, main]
+    # dev 是日常开发主线，必须同样过护栏，否则回归只能等合 master 才发现
+    branches: [dev, master, main]
   pull_request:
 
 jobs:
@@ -28,6 +29,11 @@ jobs:
         run: |
           python -c "from db import init_db; init_db()" && \
           python scripts/manage_data.py validate "$(python -c "import sys; sys.path.insert(0,'.'); from db import repository as repo; print(repo.active_year())")"
+      # C4：测试产物（.bk_tmp / __pycache__）长期会膨胀到几十 MB，CI 后置清理，
+      # 避免临时目录把仓库体积越滚越大（本地可用同脚本 --dry-run 核对）。
+      - name: Clean test temp artifacts (C4)
+        if: always()
+        run: python scripts/clean_test_tmp.py --keep-days 0 --include-pycache
 
   frontend-engine:
     runs-on: ubuntu-latest

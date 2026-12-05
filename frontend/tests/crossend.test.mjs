@@ -112,6 +112,31 @@ eq(/import\s*\(\s*["'](\.\.\/shared\/|@\/shared\/)/.test(contentCode), true,
 eq(/from\s*["']@shared\//.test(contentCode) || /import\s*["']@shared\//.test(contentCode), false,
   'content.ts 不引用项目外 @shared 别名（外部目录小程序编译失败）');
 
+console.log('\n▎端侧存储键单一真源（C2）');
+// 新增键必须登记 STORAGE_KEYS，业务代码禁止裸写 'zhiyuan_*' 字符串，
+// 否则 profile_v1/v2 位次双轨的历史问题会重演。storage.ts 自身是声明源，排除。
+const storageSrc = fs.readFileSync(path.join(SRC, 'utils/storage.ts'), 'utf8');
+const declaredKeys = [...storageSrc.matchAll(/:\s*["'](zhiyuan_[^"']+)["']/g)].map((m) => m[1]);
+eq(declaredKeys.length > 0, true, `storage.ts 声明了 ${declaredKeys.length} 个 zhiyuan_* 键`);
+const bareKeyHits = [];
+for (const f of files) {
+  if (f.endsWith(path.join('utils', 'storage.ts'))) continue;
+  const code = stripComments(fs.readFileSync(f, 'utf8'));
+  // 匹配字符串字面量里的 zhiyuan_*（排除通过 STORAGE_KEYS.xxx 引用）
+  const found = [...code.matchAll(/["'](zhiyuan_[A-Za-z0-9_]+)["']/g)].map((m) => m[1]);
+  for (const k of found) {
+    if (!declaredKeys.includes(k)) bareKeyHits.push(`${path.relative(ROOT, f)} → 未登记的裸键 ${k}`);
+  }
+}
+eq(bareKeyHits.length, 0,
+  bareKeyHits.length === 0 ? '业务源码无未登记的 zhiyuan_* 裸键' : `发现违规：\n    - ${bareKeyHits.join('\n    - ')}`);
+// 新增键若未在 STORAGE_KEYS 声明，上面的裸键检查会拦截；这里再守住「引用走常量」的正向约束
+const usesStorageKeys = files.some((f) => {
+  const code = fs.readFileSync(f, 'utf8');
+  return /STORAGE_KEYS\./.test(code);
+});
+eq(usesStorageKeys, true, '业务源码通过 STORAGE_KEYS 常量引用存储键');
+
 console.log('\n=====================');
 console.log(`结果：${pass} 通过 / ${fail} 失败`);
 console.log('=====================');

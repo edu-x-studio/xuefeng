@@ -198,11 +198,11 @@ function demoControlLines(year: number, province: string) {
 }
 
 
-function demoSameRankSchools(rank, delta) {
+function demoSameRankSchools(rank: any, delta: any) {
   const d = Math.max(500, Math.min(Number(delta || 3000), 50000));
   const r = Number(rank) || 40000;
   // 示意院校：按位次偏移生成，非真实投档线
-  const seeds = [
+  const seeds: Array<[string, number, number, string]> = [
     ["示例大学（冲）", -Math.round(d * 0.8), 612, "estimated_real"],
     ["示例理工（稳）", -Math.round(d * 0.2), 601, "official"],
     ["示例师范（稳）", Math.round(d * 0.15), 594, "estimated_real"],
@@ -257,7 +257,7 @@ const DEMO_EMPLOYMENT: Record<string, any[]> = {
   ],
 };
 
-function demoEmploymentJobs(major) {
+function demoEmploymentJobs(major: any) {
   const paths = DEMO_EMPLOYMENT[major] || [];
   if (!paths.length) {
     return { ok: false, error: `演示数据暂无「${major}」的就业出口`, major };
@@ -281,11 +281,11 @@ function demoEmploymentFamilies() {
   };
 }
 
-function demoEmploymentMajors(job) {
+function demoEmploymentMajors(job: any) {
   const hits = [];
   for (const major of Object.keys(DEMO_EMPLOYMENT)) {
     for (const p of DEMO_EMPLOYMENT[major]) {
-      if (p.jobs.some((j) => j.includes(job) || job.includes(j))) {
+      if (p.jobs.some((j: string) => j.includes(job) || job.includes(j))) {
         hits.push({ major, family: p.family, jobs: p.jobs, source_year: p.source_year });
       }
     }
@@ -318,9 +318,9 @@ function demoCivilOverview() {
   };
 }
 
-function demoCivilByMajor(major) {
-  const map = { "计算机科学与技术": "计算机类", "软件工程": "计算机类", "会计学": "财会审计类", "法学": "法学类", "财政学": "财政学类" };
-  const stats = { "计算机类": 8286, "财会审计类": 8799, "法学类": 6762, "财政学类": 12905 };
+function demoCivilByMajor(major: any) {
+  const map: Record<string, string> = { "计算机科学与技术": "计算机类", "软件工程": "计算机类", "会计学": "财会审计类", "法学": "法学类", "财政学": "财政学类" };
+  const stats: Record<string, number> = { "计算机类": 8286, "财会审计类": 8799, "法学类": 6762, "财政学类": 12905 };
   const cat = map[major] || (String(major).includes("计算机") ? "计算机类" : "");
   if (!cat) return { ok: false, error: `演示数据暂无「${major}」对应的招录大类`, major };
   const ease = stats[cat] >= 10000 ? "岗位充裕" : stats[cat] >= 7500 ? "较易" : "中等";

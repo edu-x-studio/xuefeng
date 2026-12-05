@@ -123,7 +123,7 @@
                 （填平 {{ patchDiff.before.breach - patchDiff.after.breach }} 所）
               </text>
             </text>
-            <text class="patch-line">新增兜底：{{ patchDiff.added.map((s) => s.name).join("、") }}</text>
+            <text class="patch-line">新增兜底：{{ patchAddedNames }}</text>
             <text v-if="patchDiff.skipped" class="patch-line muted">
               {{ patchDiff.skipped }} 所候选已在志愿表中，未重复加入
             </text>
@@ -285,14 +285,15 @@ import { api } from "@/utils/api";
 import { PLAN_KEY, applyMajors, breachStats, breachStatus, buildFillOrderText, buildPlanText, collectMajors, diffSafePatch, fillOrder as buildFillOrder, fillStats, flattenPlan, formatTime, groupRows, selectBackstops } from "@/utils/plan";
 
 const toast = useToast();
-const plan = ref(null);
+const plan = ref<any>(null);
 const rows = ref<any[]>([]);
 const patching = ref(false);
-const patchDiff = ref(null);   // S7-E 补位前后对比
+const patchDiff = ref<any>(null);   // S7-E 补位前后对比
 const showFillOrder = ref(false);   // S8-D 填报顺序展开开关
-const volLimit = ref(null);   // S10-B：本省志愿个数上限（本科批配额）
-const adjust = ref({ 冲: true, 稳: true, 保: true });  // S10-B：各组服从专业调剂
+const volLimit = ref<any>(null);   // S10-B：本省志愿个数上限（本科批配额）
+const adjust = ref<Record<string, boolean>>({ 冲: true, 稳: true, 保: true });  // S10-B：各组服从专业调剂
 
+const patchAddedNames = computed(() => (patchDiff.value?.added || []).map((s: any) => s.name).join("、"));
 const hasPlan = computed(() => !!plan.value);
 const isEmpty = computed(() => !plan.value);
 const groups = computed(() => groupRows(rows.value));
@@ -459,7 +460,7 @@ function move(key: any, dir: any) {
   if (!p || !Array.isArray(p.tiers)) return;
   for (const t of p.tiers) {
     const schools = t.schools || [];
-    const idx = schools.findIndex((s) => (t.tier + "-" + s.name) === key);
+    const idx = schools.findIndex((s: any) => (t.tier + "-" + s.name) === key);
     if (idx >= 0) {
       const j = dir === "up" ? idx - 1 : idx + 1;
       if (j < 0 || j >= schools.length) return;

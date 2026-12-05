@@ -277,8 +277,8 @@ const majors = computed(() =>
   )
 );
 function setCat(c: any) { cur.value = c; }
-function vlabel(v: any) { return VIEW_LABEL[v]; }
-function tagType(v: any) { return { recommend: "success", caution: "warning", avoid: "danger" }[v] || "default"; }
+function vlabel(v: any) { return (VIEW_LABEL as any)[v]; }
+function tagType(v: any) { return ({ recommend: "success", caution: "warning", avoid: "danger" } as any)[v] || "default"; }
 function shortVerify(s: any) { return s.length > 32 ? s.slice(0, 32) + "…" : s; }
 function copyVerify(s: any) {
   uni.setClipboardData({

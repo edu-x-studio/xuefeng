@@ -249,6 +249,7 @@
 
 <script setup lang="ts">
 import { ref, computed } from "vue";
+import type { Subject } from "@/types";
 import { onShow } from "@dcloudio/uni-app";
 import { useToast } from "wot-design-uni";
 import { APP_VERSION, DATA_DATE, CONTENT_SOURCE, RESOURCES, RES_CATS, MAJORS, SCHOOLS, ensureContent } from "@/utils/content";
@@ -286,7 +287,7 @@ onShow(async () => {
   pf.value = {
     province: p.province || "",
     subject: p.subject || "",
-    rank: p.rank || "",
+    rank: String(p.rank || ""),
     major: p.major || NO_MAJOR,
   };
   demoOn.value = api.isDemo();
@@ -307,7 +308,7 @@ function cancelEdit() {
   pf.value = {
     province: p.province || "",
     subject: p.subject || "",
-    rank: p.rank || "",
+    rank: String(p.rank || ""),
     major: p.major || NO_MAJOR,
   };
   editing.value = false;
@@ -326,7 +327,7 @@ function saveProfile() {
   try {
     setProfile({
       province: pf.value.province,
-      subject: pf.value.subject,
+      subject: pf.value.subject as Subject,
       rank: pf.value.rank,
       major: pf.value.major === NO_MAJOR ? "" : pf.value.major,
     });

@@ -317,7 +317,7 @@ const subjects = ["物理类", "历史类", "综合/未改革"];
 const majorNames = ref<any[]>([]);
 
 const p = reactive({ province: "", subject: "", user_rank: "", major_name: "" });
-const res = ref(null);
+const res = ref<any>(null);
 const err = ref("");
 const loading = ref(false);
 const schoolOpen = ref("");
@@ -338,14 +338,14 @@ const batchMode = ref(false);
 const candidates = ref<any[]>([]);      // 可勾选的专业（画布推荐方向）
 const selected = ref<any[]>([]);        // 已勾选
 const canvasPicks = ref<any[]>([]);     // 端侧存储的画布结果（仅本机）
-const batch = ref(null);
+const batch = ref<any>(null);
 const batchErr = ref("");
 const batchLoading = ref(false);
 
 // —— C2 等位分换算 ——
 const eq = reactive({ year: "", target: "", score: "" });
 const years = ref<any[]>([]);
-const eqRes = ref(null);
+const eqRes = ref<any>(null);
 const eqErr = ref("");
 const eqLoading = ref(false);
 const eqOpen = ref("");
@@ -388,7 +388,7 @@ function yearOf(v: any) {
 async function loadYears() {
   if (!p.province || !p.subject) return;
   try {
-    const j = await api.equivYears(p.province, p.subject);
+    const j: any = await api.equivYears(p.province, p.subject);
     years.value = j.years || [];
     if (years.value.length >= 2 && !eq.year) {
       eq.year = yearLabels.value[0];
@@ -411,7 +411,7 @@ async function runEquiv() {
     toast.show("请先选择源年份与目标年份");
     return;
   }
-  const params = { province: p.province, subject: p.subject, year: y, target_year: t };
+  const params: any = { province: p.province, subject: p.subject, year: y, target_year: t };
   if (eq.score) params.score = Number(eq.score);
   else if (p.user_rank) params.rank = Number(p.user_rank);
   else {
@@ -456,7 +456,7 @@ const sourceLabel = computed(() => {
 });
 
 function levelType(level: any) {
-  return { 保: "success", 稳: "primary", 冲: "warning", 不可及: "default" }[level] || "default";
+  return ({ 保: "success", 稳: "primary", 冲: "warning", 不可及: "default" } as any)[level] || "default";
 }
 
 // 当前最易触及的批次高亮（抽成方法，避免模板内长表达式）
@@ -466,11 +466,11 @@ function isBestTier(tier: any) {
 }
 
 function reachType(reach: any) {
-  return { out_of_reach: "danger", low: "warning", mid: "primary", high: "success" }[reach] || "default";
+  return ({ out_of_reach: "danger", low: "warning", mid: "primary", high: "success" } as any)[reach] || "default";
 }
 
 function alignType(alignment: any) {
-  return { refuted: "danger", unverified: "warning", supported: "success" }[alignment] || "default";
+  return ({ refuted: "danger", unverified: "warning", supported: "success" } as any)[alignment] || "default";
 }
 
 function dataGradeLabel(ds: any) {
@@ -606,7 +606,7 @@ function goRecommend() {
     toast.show("请先填写省份 / 科类 / 位次");
     return;
   }
-  setProfile({ province: p.province, subject: p.subject, rank: p.user_rank, major: p.major_name });
+  setProfile({ province: p.province, subject: p.subject as any, rank: p.user_rank, major: p.major_name });
   uni.switchTab({ url: "/pages/recommend/recommend" });
 }
 

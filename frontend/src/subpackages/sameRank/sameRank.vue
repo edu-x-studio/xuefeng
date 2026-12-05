@@ -119,7 +119,7 @@ const rankStr = ref("");
 const delta = ref(3000);
 const loading = ref(false);
 const err = ref("");
-const result = ref(null);
+const result = ref<any>(null);
 
 function bandLabel(b) {
   return { ahead: "冲", near: "稳", behind: "保" }[b] || b;

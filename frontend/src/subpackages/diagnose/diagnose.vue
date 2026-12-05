@@ -117,8 +117,8 @@ const toast = useToast();
 const questions = ref<any[]>([]);
 const form = reactive<Record<string, any>>({});
 const rankInput = ref("");
-const canvas = ref(null);
-const search = ref(null);
+const canvas = ref<any>(null);
+const search = ref<any>(null);
 const searchErr = ref("");
 const loading = ref(false);
 
@@ -140,7 +140,7 @@ onLoad(async () => {
   const gp = getProfile();
   if (gp.province && !form.province) form.province = gp.province;
   if (gp.subject && !form.subject) form.subject = gp.subject;
-  if (gp.rank && !rankInput.value) rankInput.value = gp.rank;
+  if (gp.rank && !rankInput.value) rankInput.value = String(gp.rank);
   if (form.province && form.subject && rankInput.value) {
     canvas.value = buildCanvas(form, MAJORS);
   }
@@ -178,7 +178,7 @@ function persistPicks() {
     province: form.province,
     subject: form.subject,
     user_rank: rankInput.value,
-    picks: (canvas.value && canvas.value.picks ? canvas.value.picks : []).map((x) => x.name),
+    picks: (canvas.value && canvas.value.picks ? canvas.value.picks : []).map((x: any) => x.name),
     at: Date.now(),
   });
 }

@@ -158,15 +158,15 @@ const view = ref("overview");
 const years = ref([2026, 2027, 2025, 2022]);
 const quickMajors = ref(["计算机科学与技术", "软件工程", "会计学", "法学", "经济学", "财政学"]);
 
-const overviewData = ref(null);
+const overviewData = ref<any>(null);
 const overviewLoading = ref(false);
 const overviewErr = ref("");
 const majorStr = ref("");
-const majorData = ref(null);
+const majorData = ref<any>(null);
 const majorLoading = ref(false);
 const majorErr = ref("");
 const rankYear = ref(2026);
-const rankData = ref(null);
+const rankData = ref<any>(null);
 const rankLoading = ref(false);
 const rankErr = ref("");
 

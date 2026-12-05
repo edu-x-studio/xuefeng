@@ -174,7 +174,7 @@ const NO_MAJOR = "不限（用省份基线）";
 const majorOptions = ref<any[]>([]);
 
 const f = reactive({ province: "", subject: "", user_rank: "", major: NO_MAJOR });
-const result = ref(null);
+const result = ref<any>(null);
 const err = ref("");
 const loading = ref(false);
 
@@ -246,7 +246,7 @@ async function run() {
   }
   loading.value = true;
   try {
-    const params = { province: f.province, subject: f.subject, user_rank: rank, limit: 8 };
+    const params: any = { province: f.province, subject: f.subject, user_rank: rank, limit: 8 };
     if (f.major !== NO_MAJOR) params.major_name = f.major;
     result.value = await api.recommendSchools(params);
     savePlan();

@@ -79,7 +79,7 @@ const subjects = ["物理类", "历史类", "综合/未改革"];
 const subject = ref("物理类");
 const q = ref("");
 const candidates = ref<any[]>([]);
-const result = ref(null);
+const result = ref<any>(null);
 const err = ref("");
 const loadingList = ref(false);
 
@@ -98,9 +98,9 @@ async function search() {
   err.value = "";
   loadingList.value = true;
   try {
-    const params = { limit: 20 };
+    const params: any = { limit: 20 };
     if (q.value.trim()) params.q = q.value.trim();
-    const r = await api.majorGroupUniversities(params);
+    const r: any = await api.majorGroupUniversities(params);
     candidates.value = r.items || [];
     if (!candidates.value.length) toast.show("没有匹配的院校，换个关键词试试");
   } catch (e: any) {

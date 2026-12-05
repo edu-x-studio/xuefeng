@@ -34,7 +34,7 @@ export function setDemo(on: boolean): void {
 const OFFLINE_MSG = "数据服务未连接，可在「我的」开启演示模式先体验完整流程";
 
 // 低层网络请求：成功解析、HTTP 错误抛 detail、网络不可达抛 OFFLINE_MSG。
-function rawRequest(method: string, path: string, data?: unknown): Promise<unknown> {
+function rawRequest(method: any, path: string, data?: any): Promise<unknown> {
   return new Promise((resolve, reject) => {
     uni.request({
       url: resolveBase() + path,
@@ -94,7 +94,7 @@ export const api = {
   volunteerLimit: (province: string) =>
     request("GET", "/api/admission/volunteer-limit", { province }),
   // S1 同分去向：按位次区间查「同分考生实际去了哪些院校」（复用投档线）
-  sameRankSchools: (params) => request("GET", "/api/same-rank/schools", params),
+  sameRankSchools: (params: unknown) => request("GET", "/api/same-rank/schools", params),
   sameRankCoverage: () => request("GET", "/api/same-rank/coverage"),
   // S2 查就业：专业 → 职业族 → 岗位映射
   employmentJobs: (major: string) => request("GET", "/api/employment/jobs", { major }),
@@ -105,7 +105,7 @@ export const api = {
   // S3 查考公：国考招录大盘 / 专业能报 / 易考排行
   civilOverview: () => request("GET", "/api/civil-service/overview"),
   civilByMajor: (major: string) => request("GET", "/api/civil-service/by-major", { major }),
-  civilRanking: (params) => request("GET", "/api/civil-service/ranking", params),
+  civilRanking: (params: unknown) => request("GET", "/api/civil-service/ranking", params),
 };
 
 export default api;

@@ -245,7 +245,7 @@ const subjects = ["物理类", "历史类", "综合/未改革"];
 const KEY = "zhiyuan_verdict_v1";
 
 const f = reactive({ province: "", subject: "", rank: "" });
-const r = ref(null);
+const r = ref<any>(null);
 const err = ref("");
 const loading = ref(false);
 const making = ref(false);
@@ -273,7 +273,7 @@ const RULER = ["985", "211", "普通二本", "专科"];
 
 const ruler = computed(() => {
   if (!r.value) return { zones: [], rows: [], me: 0 };
-  const gs = RULER.map((t) => r.value.gates.find((g) => g.tier === t)).filter(Boolean);
+  const gs = RULER.map((t) => r.value.gates.find((g: any) => g.tier === t)).filter(Boolean);
   if (!gs.length) return { zones: [], rows: [], me: 0 };
   const full = gs[gs.length - 1].min_rank;
   const zones: any[] = [];
@@ -366,7 +366,7 @@ async function goPlan() {
       province: r.value.province, subject: r.value.subject,
       user_rank: r.value.user_rank, limit: 8,
     });
-    const p = buildPlan(rec);
+    const p = buildPlan(rec as any);
     if (p) uni.setStorageSync(PLAN_KEY, p);
     uni.switchTab({ url: "/pages/plan/plan" });
   } catch (e: any) {

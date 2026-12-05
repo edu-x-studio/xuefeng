@@ -174,9 +174,9 @@ const loading = ref(false);
 const err = ref("");
 
 // 单省：{ 科类: { 档位: [ {year, score, line} ] } }
-const provData = ref(null);
+const provData = ref<any>(null);
 // 跨省：{ 省: { 科类: { 档位: {line, score} } } }
-const crossAll = ref(null);
+const crossAll = ref<any>(null);
 
 const crossTier = ref("普通一本");
 const crossSubject = ref("物理类");
@@ -191,7 +191,7 @@ function tiersOf(subj: any) {
 function cellOf(subj: any, tier: any) {
   const arr = provData.value && provData.value[subj] && provData.value[subj][tier];
   if (!arr) return null;
-  return arr.find((p) => p.year === year.value) || null;
+  return arr.find((p: any) => p.year === year.value) || null;
 }
 function lineOf(subj: any, tier: any) {
   const c = cellOf(subj, tier);
@@ -205,16 +205,16 @@ function scoreOf(subj: any, tier: any) {
 function sortedPoints(subj: any, tier: any) {
   const arr = provData.value && provData.value[subj] && provData.value[subj][tier];
   if (!arr || !arr.length) return [];
-  return arr.slice().sort((a, b) => a.year - b.year);
+  return arr.slice().sort((a: any, b: any) => a.year - b.year);
 }
 
 function trendBars(subj: any, tier: any) {
   const arr = sortedPoints(subj, tier);
   if (!arr.length) return [];
-  const scores = arr.map((p) => p.score);
+  const scores = arr.map((p: any) => p.score);
   const mn = Math.min(...scores);
   const mx = Math.max(...scores);
-  return arr.map((p) => ({
+  return arr.map((p: any) => ({
     year: p.year,
     score: p.score,
     h: mx === mn ? 50 : Math.round(30 + ((p.score - mn) / (mx - mn)) * 70),
@@ -225,14 +225,14 @@ function trendBars(subj: any, tier: any) {
 function rangeText(subj: any, tier: any) {
   const arr = sortedPoints(subj, tier);
   if (!arr.length) return "—";
-  const scores = arr.map((p) => p.score);
+  const scores = arr.map((p: any) => p.score);
   return Math.min(...scores) + "–" + Math.max(...scores) + " 分";
 }
 
 // 同比：较上一年变化，向上为红（分数涨），向下为绿
 function deltaValue(subj: any, tier: any) {
   const arr = sortedPoints(subj, tier);
-  const idx = arr.findIndex((p) => p.year === year.value);
+  const idx = arr.findIndex((p: any) => p.year === year.value);
   if (idx <= 0) return null;
   return arr[idx].score - arr[idx - 1].score;
 }
@@ -248,19 +248,19 @@ function deltaCls(subj: any, tier: any) {
   return d > 0 ? "up" : "down";
 }
 
-const subjectOptions = computed(() => {
-  const set = new Set();
+const subjectOptions = computed<string[]>(() => {
+  const set = new Set<string>();
   const d = crossAll.value;
-  if (d) Object.values(d).forEach((subjMap) => Object.keys(subjMap).forEach((s) => set.add(s)));
+  if (d) Object.values(d).forEach((subjMap: any) => Object.keys(subjMap).forEach((s: any) => set.add(s as string)));
   return [...set];
 });
-const tierOptions = computed(() => {
-  const set = new Set();
+const tierOptions = computed<string[]>(() => {
+  const set = new Set<string>();
   const d = crossAll.value;
   if (d)
-    Object.values(d).forEach((subjMap) => {
+    Object.values(d).forEach((subjMap: any) => {
       const sm = subjMap[crossSubject.value];
-      if (sm) Object.keys(sm).forEach((t) => set.add(t));
+      if (sm) Object.keys(sm).forEach((t) => set.add(t as string));
     });
   return [...set];
 });
@@ -269,7 +269,7 @@ const crossRows = computed(() => {
   if (!d) return [];
   const out: any[] = [];
   for (const [prov, subjMap] of Object.entries(d)) {
-    const sm = subjMap[crossSubject.value];
+    const sm = (subjMap as any)[crossSubject.value];
     if (!sm) continue;
     const t = sm[crossTier.value];
     if (!t) continue;
@@ -281,7 +281,7 @@ const crossRows = computed(() => {
 // 跨省条形按本组最高分归一，避免绝对刻度被极端值拉平
 const crossMax = computed(() => {
   const rows = crossRows.value;
-  return rows.length ? Math.max(...rows.map((r) => r.score)) : 1;
+  return rows.length ? Math.max(...rows.map((r: any) => r.score)) : 1;
 });
 function barWidth(score: any) {
   const mx = crossMax.value || 1;
@@ -290,8 +290,8 @@ function barWidth(score: any) {
 
 async function loadYears() {
   try {
-    const r = await api.controlLineYears();
-    const ys = (r.years || []).slice().sort((a, b) => b - a);
+    const r: any = await api.controlLineYears();
+    const ys = (r.years || []).slice().sort((a: any, b: any) => b - a);
     years.value = ys;
     yearInfo.value = r.by_year || {};
     const latest = ys[0];
@@ -309,14 +309,14 @@ async function loadSingle() {
   err.value = "";
   try {
     const ys = years.value.length ? years.value : [year.value];
-    const res = await Promise.all(ys.map((y) => api.controlLines(y, province.value)));
+    const res = await Promise.all(ys.map((y: any) => api.controlLines(y, province.value)));
     const merged: Record<string, any> = {};
-    res.forEach((r, i) => {
+    res.forEach((r: any, i) => {
       const y = ys[i];
       const subjMap = (r.data && r.data[province.value]) || {};
-      for (const [subj, tierMap] of Object.entries(subjMap)) {
+      for (const [subj, tierMap] of Object.entries(subjMap) as [string, any][]) {
         if (!merged[subj]) merged[subj] = {};
-        for (const [tier, info] of Object.entries(tierMap)) {
+        for (const [tier, info] of Object.entries(tierMap) as [string, any][]) {
           if (!merged[subj][tier]) merged[subj][tier] = [];
           merged[subj][tier].push({ year: y, score: info.score, line: info.line });
         }
@@ -335,7 +335,7 @@ async function loadCross() {
   loading.value = true;
   err.value = "";
   try {
-    const r = await api.controlLines(year.value);
+    const r: any = await (api.controlLines as any)(year.value);
     crossAll.value = (r && r.data) || {};
     const subs = subjectOptions.value;
     if (subs.length && !subs.includes(crossSubject.value)) crossSubject.value = subs[0];

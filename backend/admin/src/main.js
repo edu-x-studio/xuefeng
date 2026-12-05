@@ -12,6 +12,8 @@ import { useSync } from "./pages/sync.js";
 import { useLines } from "./pages/lines.js";
 import { useAcquisition } from "./pages/acquisition.js";
 import { useSourceArchive } from "./pages/source-archive.js";
+import { useFoundation } from "./pages/foundation.js";
+import { useOfficialAssets } from "./pages/official-assets.js";
 import { useEvents } from "./pages/events.js";
 import { useSettings } from "./pages/settings.js";
 
@@ -33,6 +35,8 @@ const app = createApp({
       { key: "lines", label: "校线导入", icon: "upload", title: "院校投档线导入", desc: "上传各省投档表（CSV/XLSX），校名匹配后落库；先预览再入库" },
       { key: "acquisition", label: "采集台账", icon: "database", title: "年度采集台账", desc: "31 省 × 年份 × 数据类：官方数据采集进度与库内实测覆盖，缺哪补哪；含一键体检" },
       { key: "source-archive", label: "源文件待办", icon: "upload", title: "源文件存证 · 人工处理队列", desc: "图片型/扫描件缺口：可点考试院链接、下载原文件、抓取归档、回写处理状态" },
+      { key: "foundation", label: "数据地基", icon: "database", title: "数据地基 · G0–G4", desc: "考试院源/院校ID/军校/专业/科类/批次/时效/契约/血统九类地基的真实覆盖" },
+      { key: "official-assets", label: "官方资产", icon: "upload", title: "官方资产核验", desc: "考公/志愿数/就业/投档源四类官方数据的来源、规模与 PDF/ZIP 落库预览" },
       { key: "events", label: "查询日志", icon: "list", title: "查询日志", desc: "匿名记录核验 / 检索调用，用于产品分析" },
       { key: "settings", label: "系统设置", icon: "settings", title: "系统设置", desc: "账号安全与运行环境" },
     ];
@@ -48,6 +52,8 @@ const app = createApp({
     const lines = useLines();
     const acq = useAcquisition();
     const sa = useSourceArchive();
+    const foundation = useFoundation();
+    const oa = useOfficialAssets();
     const events = useEvents();
     const settings = useSettings();
 
@@ -63,6 +69,8 @@ const app = createApp({
         if (page.value === "sync") await Promise.all([sync.loadSources(), sync.loadJobs(), sync.loadSyncTargets()]);
         if (page.value === "events") await events.loadEvents();
         if (page.value === "source-archive") await sa.loadSourceArchive();
+        if (page.value === "foundation") await foundation.loadFoundation();
+        if (page.value === "official-assets") await oa.loadOfficialAssets();
       } catch (e) {
         ElMessage.error(e.message);
       } finally {
@@ -73,6 +81,8 @@ const app = createApp({
     function go(key) {
       page.value = key;
       if (key === "source-archive") sa.loadSourceArchive();
+      if (key === "foundation") foundation.loadFoundation();
+      if (key === "official-assets") oa.loadOfficialAssets();
       window.scrollTo({ top: 0, behavior: "smooth" });
     }
 
@@ -141,6 +151,8 @@ const app = createApp({
         if (p === "sync") await Promise.all([sync.loadSources(), sync.loadJobs(), sync.loadSyncTargets()]);
         if (p === "lines") await Promise.all([lines.loadLineCoverage(), lines.loadSeedStatus(), lines.loadOfficialStatus(), lines.loadOfficialSources(), lines.loadRankProvinces()]);
         if (p === "acquisition") await acq.loadAcquisition();
+        if (p === "foundation") await foundation.loadFoundation();
+        if (p === "official-assets") await oa.loadOfficialAssets();
         if (p === "events") await events.loadEvents();
         if (p === "settings") await Promise.all([settings.loadProfile(), settings.loadDbConfig()]);
       } catch (e) {
@@ -158,7 +170,7 @@ const app = createApp({
       currentTitle, currentDesc, doLogin, logout, onUserCommand, refreshAll, go,
       exportCsv, fmtTime, jobTag, jobLabel, alignLabel,
       // 各页面
-      ...dash, ...uni, ...base, ...ver, ...sync, ...lines, ...acq, ...sa, ...events, ...settings,
+      ...dash, ...uni, ...base, ...ver, ...sync, ...lines, ...acq, ...sa, ...foundation, ...oa, ...events, ...settings,
     };
   },
 });

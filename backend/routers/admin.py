@@ -236,6 +236,14 @@ def overview(admin: dict = Depends(auth.require_admin)):
     pending = _pending_sync()
     jobs = repo.recent_jobs(6)
 
+    # A3：看板口径改用真实地基/官方资产，不再硬编码旧数（majors==38 等）
+    from services import foundation as FD, official_assets as OA
+    foundation = FD.overview()
+    official = OA.overview()
+    fdata = {i["key"]: (i.get("data") or {}) for i in foundation["items"]}
+    major_total = fdata.get("major_catalog", {}).get("total", 0) or content["majors"]
+    elite_985 = fdata.get("unified_universities", {}).get("elite_985", 0) or counts["count_985"]
+
     profile = auth.admin_profile(admin["username"])
     checks = [
         {"key": "db", "label": "数据库连接", "status": "ok",
@@ -243,8 +251,8 @@ def overview(admin: dict = Depends(auth.require_admin)):
         {"key": "universities", "label": "院校总表", "status": "ok" if counts["total"] == 2868 else "warn",
          "detail": f"{counts['total']} 所（本科 {counts['count_benke']} / 专科 {counts['count_zhuanke']}）"},
         {"key": "elite", "label": "985/211 权威清单",
-         "status": "ok" if counts["count_985"] >= 38 and counts["count_211"] == 112 else "warn",
-         "detail": f"985 {counts['count_985']} 所 · 211 {counts['count_211']} 所"},
+         "status": "ok" if elite_985 >= 39 and counts["count_211"] >= 112 else "warn",
+         "detail": f"985 {elite_985} 所 · 211 {counts['count_211']} 所（院校统一 ID 口径）"},
         {"key": "baselines", "label": "录取基线",
          "status": "ok" if db_info["active_rows"] >= 280 else "warn",
          "detail": f"{db_info['active_year']} 年生效版本 {db_info['active_rows']} 行"
@@ -253,8 +261,18 @@ def overview(admin: dict = Depends(auth.require_admin)):
          "status": "ok" if coverage else "warn",
          "detail": f"{len(coverage)} 省：{'、'.join(coverage) if coverage else '未接入'}"},
         {"key": "content", "label": "内容数据",
-         "status": "ok" if content["majors"] == 38 else "warn",
-         "detail": f"专业 {content['majors']} · 资源 {content['resources']}"},
+         "status": "ok" if major_total > 0 else "warn",
+         "detail": f"专业目录 {major_total} · 资源 {content['resources']}（专业目录 G3b 口径）"},
+        {"key": "foundation", "label": "数据地基完整性",
+         "status": "ok" if foundation["ok_count"] == foundation["total"] else "warn",
+         "detail": f"G0–G4 九类地基 {foundation['ok_count']}/{foundation['total']} 正常"},
+        {"key": "official_assets", "label": "官方资产登记",
+         "status": "ok" if official["with_source"] == official["total"] else "warn",
+         "detail": f"考公/志愿数/就业/投档源 {official['total']} 类，{official['with_source']} 类带可点来源"},
+        {"key": "contract", "label": "数据契约合规",
+         "status": "ok" if fdata.get("data_contract", {}).get("estimated_real_is_fact") is False else "warn",
+         "detail": "五档契约 " + " / ".join(fdata.get("data_contract", {}).get("tiers", []))
+                   + "；estimated_real 非事实层"},
         {"key": "sync", "label": "数据同步状态",
          "status": "warn" if pending else "ok",
          "detail": ("待同步：" + "、".join(TARGET_LABEL.get(p, p) for p in pending)) if pending else "所有数据源均为最新"},
@@ -284,8 +302,12 @@ def overview(admin: dict = Depends(auth.require_admin)):
             "zhuanke": counts["count_zhuanke"],
             "elite_985": counts["count_985"],
             "elite_211": counts["count_211"],
-            "majors": content["majors"],
+            "majors": major_total,
             "resources": content["resources"],
+            "foundation_ok": foundation["ok_count"],
+            "foundation_total": foundation["total"],
+            "official_asset_types": official["total"],
+            "official_asset_with_source": official["with_source"],
             "queries_today": queries["today"],
             "queries_week": queries["week"],
             "queries_total": queries["total"],
@@ -856,6 +878,67 @@ def source_archive_file(artifact_id: int,
         str(path), filename=name,
         media_type="application/octet-stream",
     )
+
+
+# ---------------------------------------------------------------- 数据地基可见性（A0）
+
+@router.get("/foundation")
+def admin_foundation(admin: dict = Depends(auth.require_admin)):
+    """G0–G4 九类地基真实覆盖（只读聚合，逐项隔离失败）。"""
+    from services import foundation as FD
+
+    return FD.overview()
+
+
+# ---------------------------------------------------------------- 官方资产核验（A1）
+
+@router.get("/official-assets")
+def admin_official_assets(admin: dict = Depends(auth.require_admin)):
+    """考公/志愿数/就业/投档源四类官方数据的来源与规模（只读）。"""
+    from services import official_assets as OA
+
+    return OA.overview()
+
+
+@router.post("/school-lines/import-pdf")
+async def import_school_line_pdf(
+        file: UploadFile = File(...),
+        year: int | None = Form(default=None),
+        province: str | None = Form(default=None),
+        subject: str | None = Form(default=None),
+        batch: str | None = Form(default=None),
+        source_url: str = Form(default=""),
+        source_org: str = Form(default=""),
+        dry_run: bool = Form(default=True),
+        admin: dict = Depends(auth.require_admin_ready)):
+    """上传考试院投档表 PDF/ZIP：解析 → 强校验 → 只预览（默认）或落为 official。
+
+    与 `import-official-file` 同一套校验与溯源口径：来源链接必填，
+    `dry_run=true` 只返回预览不写库；`dry_run=false` 才落库。
+    """
+    if not str(source_url or "").startswith(("http://", "https://")):
+        raise HTTPException(status_code=400,
+                            detail="官方数据必须填写来源链接 source_url（省考试院原表地址）")
+    raw = await file.read()
+    if not raw:
+        raise HTTPException(status_code=400, detail="文件为空")
+    if len(raw) > MAX_UPLOAD_BYTES:
+        raise HTTPException(status_code=413, detail="文件过大（上限 20MB），请拆分后上传")
+    defaults = {k: v for k, v in {
+        "year": year, "province": province, "subject": subject,
+        "batch": batch, "source_url": source_url, "source_org": source_org,
+    }.items() if v not in (None, "")}
+    try:
+        report = SL.import_pdf_table(raw, file.filename or "", defaults,
+                                     dry_run=dry_run, operator=admin["username"])
+    except Exception as exc:
+        raise HTTPException(status_code=400, detail=f"PDF 解析落库失败：{exc}")
+    if not report.get("ok"):
+        detail = report.get("error") or "解析失败"
+        if report.get("detected_headers"):
+            detail += f"；识别到的表头：{report['detected_headers'][:12]}"
+        raise HTTPException(status_code=400, detail=detail)
+    return report
 
 
 # ---------------------------------------------------------------- 数据体检（P2）

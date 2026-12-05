@@ -1419,3 +1419,81 @@ def import_seed(commit: bool = True, operator: str = "system",
             report[key] += report[part][key]
     invalidate_cache()
     return report
+
+
+def import_pdf_table(raw: bytes, filename: str = "", defaults: dict | None = None,
+                     dry_run: bool = True, operator: str = "admin",
+                     register: bool = True, archive: bool = True) -> dict:
+    """考试院投档表 PDF/ZIP 一键落库（A1）：解析 → 强校验 → 幂等写 official。
+
+    - 单份 PDF：按 defaults 的 subject 解析一次；
+    - ZIP 包：按文件名自动分科类解析，逐科类合并后统一校验落库；
+    - ``dry_run=True`` 只返回预览（含拒收明细），不写库、不登记、不归档。
+
+    PDF 解析出的 rows 已是规范化字段（校名/分数/位次/科类/来源链接齐全），
+    直接复用 ``import_official`` 的强校验与交叉校验路径，与 CSV/JSON 落库同口径。
+    """
+    from services import province_admission_pdf as PAP
+
+    defaults = dict(defaults or {})
+    lower = (filename or "").lower()
+    parsed_reports: list[dict] = []
+    if lower.endswith(".zip"):
+        zip_res = PAP.parse_zip(
+            raw, year=int(defaults.get("year") or 0),
+            province=str(defaults.get("province") or ""),
+            source_url=str(defaults.get("source_url") or ""),
+            source_org=str(defaults.get("source_org") or ""),
+            batch=str(defaults.get("batch") or "本科批"))
+        if not zip_res.get("ok"):
+            return {"ok": False, "error": zip_res.get("error", "ZIP 解析失败"),
+                    "file": filename, "parsed": 0}
+        for subj, res in zip_res.get("by_subject", {}).items():
+            if res.get("ok") and res.get("rows"):
+                parsed_reports.append({"subject": subj, "rows": res["rows"],
+                                       "rejected": res.get("rejected", []),
+                                       "stats": res.get("stats", {})})
+    else:
+        pdf_res = PAP.parse_pdf(
+            raw, subject=str(defaults.get("subject") or ""),
+            year=int(defaults.get("year") or 0),
+            province=str(defaults.get("province") or ""),
+            batch=str(defaults.get("batch") or "本科批"),
+            source_url=str(defaults.get("source_url") or ""),
+            source_org=str(defaults.get("source_org") or ""))
+        if not pdf_res.get("ok"):
+            return {"ok": False, "error": pdf_res.get("error", "PDF 解析失败"),
+                    "file": filename, "parsed": 0}
+        parsed_reports.append({"subject": str(defaults.get("subject") or ""),
+                               "rows": pdf_res["rows"], "rejected": pdf_res.get("rejected", []),
+                               "stats": pdf_res.get("stats", {})})
+
+    if not parsed_reports:
+        return {"ok": False, "error": "未解析出任何可落库行（检查文件是否为考试院投档表）",
+                "file": filename, "parsed": 0}
+
+    all_rows = [r for p in parsed_reports for r in p["rows"]]
+    all_rejected = [dict(r, subject=p["subject"]) for p in parsed_reports for r in p["rejected"]]
+    report = import_official(rows=all_rows, defaults=defaults,
+                             dry_run=dry_run, operator=operator)
+    report["file"] = filename
+    report["parsed"] = len(all_rows)
+    report["format"] = "zip" if lower.endswith(".zip") else "pdf"
+    report["by_subject"] = {p["subject"]: p["stats"] for p in parsed_reports}
+    report["parse_rejected"] = all_rejected[:20]
+    report["parse_rejected_count"] = len(all_rejected)
+
+    if register and not dry_run and report.get("ok") and (report.get("inserted", 0) + report.get("updated", 0)) > 0:
+        digest = sha256_bytes(raw)
+        archive_path = archive_official_table(raw, filename, digest) if archive else ""
+        rec = record_official_source(
+            filename=filename or "upload", province=str(defaults.get("province") or ""),
+            year=defaults.get("year"), subject=str(defaults.get("subject") or ""),
+            source_url=str(defaults.get("source_url") or ""),
+            source_org=str(defaults.get("source_org") or ""),
+            rows=report.get("accepted", 0), rejected=report.get("rejected", 0),
+            sha256=digest, archive=archive_path, operator=operator)
+        report["registry"] = rec
+        if archive_path:
+            report["archive"] = archive_path
+    return report

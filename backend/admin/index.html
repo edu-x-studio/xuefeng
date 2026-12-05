@@ -1101,7 +1101,42 @@
                   {{ quality.cross_check.warnings }} / 可比 {{ quality.cross_check.checked }}
                 </el-descriptions-item>
                 <el-descriptions-item label="跨年突变">{{ quality.year_over_year_anomalies.count }}</el-descriptions-item>
+                <el-descriptions-item label="契约合规">
+                  <el-tag size="small" :type="quality.contract_check.compliant ? 'success' : 'danger'" effect="plain">
+                    {{ quality.contract_check.compliant ? '通过' : '有野值' }}
+                  </el-tag>
+                </el-descriptions-item>
+                <el-descriptions-item label="契约档位">{{ (quality.contract_check.tiers || []).join(' / ') }}</el-descriptions-item>
+                <el-descriptions-item label="第三方校验行">
+                  {{ quality.third_party_validation.third_party_rows }}（仅校验·永不标官方）
+                </el-descriptions-item>
+                <el-descriptions-item label="省控线违规">{{ quality.control_line_violations.count }}</el-descriptions-item>
               </el-descriptions>
+
+              <div class="line-block" v-if="quality.contract_check && !quality.contract_check.compliant">
+                <h4>契约野值（不在五档内的历史来源，仅告警不篡改）</h4>
+                <pre>{{ quality.contract_check.unknown_sources }}</pre>
+              </div>
+
+              <div class="line-block" v-if="quality.third_party_validation">
+                <h4>第三方数据降级说明</h4>
+                <el-alert type="info" :closable="false" show-icon
+                          :title="`${quality.third_party_validation.third_party_rows} 行第三方数据仅用于交叉校验（role=${quality.third_party_validation.role}, is_fact=${quality.third_party_validation.is_fact}）`"
+                          :description="quality.third_party_validation.note">
+                </el-alert>
+              </div>
+
+              <div class="line-block" v-if="quality.control_line_violations && quality.control_line_violations.count">
+                <h4>省控线硬约束违规（投档分低于当年批次省控线，前 50 条）</h4>
+                <el-table :data="quality.control_line_violations.samples" size="small" max-height="240">
+                  <el-table-column prop="province" label="省份" width="86"></el-table-column>
+                  <el-table-column prop="year" label="年份" width="80"></el-table-column>
+                  <el-table-column prop="university" label="院校" min-width="170"></el-table-column>
+                  <el-table-column prop="batch" label="批次" min-width="140"></el-table-column>
+                  <el-table-column prop="min_score" label="投档分" width="90" align="right"></el-table-column>
+                  <el-table-column prop="control_line" label="省控线" width="90" align="right"></el-table-column>
+                </el-table>
+              </div>
 
               <div class="line-block" v-if="quality.cross_check.samples.length">
                 <h4>位次交叉校验告警（前 20 条）</h4>
@@ -1223,6 +1258,113 @@
               </el-table-column>
             </el-table>
             <el-empty v-if="!saItems.length && !saLoading" description="暂无待办，点「扫描缺口」从适配器登记事实生成" :image-size="60"></el-empty>
+          </div>
+        </section>
+
+        <!-- ---------------- 数据地基 G0–G4（A0） ---------------- -->
+        <section v-if="page === 'foundation'" class="page">
+          <div class="panel">
+            <div class="panel-head">
+              <h3>九类地基覆盖</h3>
+              <el-tag :type="foundation && foundation.ok_count === foundation.total ? 'success' : 'warning'" effect="plain">
+                {{ foundationOk }}
+              </el-tag>
+            </div>
+            <div class="hint">数据地基为后端服务的真实覆盖快照（只读），与用户侧口径一致；来源可点开核验。</div>
+            <el-row :gutter="16" v-loading="foundationLoading">
+              <el-col :span="12" v-for="it in foundationItems" :key="it.key" style="margin-bottom:16px">
+                <el-card shadow="never" size="small">
+                  <template #header>
+                    <div style="display:flex;justify-content:space-between;align-items:center">
+                      <b>{{ it.label }}</b>
+                      <el-tag size="small" :type="it.ok ? 'success' : 'danger'" effect="plain">
+                        {{ it.ok ? '正常' : '异常' }}
+                      </el-tag>
+                    </div>
+                  </template>
+                  <div v-if="it.error" class="line-block" style="color:#c45656">{{ it.error }}</div>
+                  <el-descriptions v-else :column="1" border size="small">
+                    <el-descriptions-item v-for="p in foundationPairs(it.data)" :key="p.k" :label="p.k">
+                      {{ p.v }}
+                    </el-descriptions-item>
+                  </el-descriptions>
+                  <div v-if="it.data && it.data.source_url" class="hint">
+                    <el-link :href="it.data.source_url" target="_blank" type="primary">来源文档 ↗</el-link>
+                  </div>
+                </el-card>
+              </el-col>
+            </el-row>
+            <el-empty v-if="!foundationItems.length && !foundationLoading" description="暂无地基数据" :image-size="60"></el-empty>
+          </div>
+        </section>
+
+        <!-- ---------------- 官方资产核验（A1） ---------------- -->
+        <section v-if="page === 'official-assets'" class="page">
+          <div class="panel">
+            <div class="panel-head"><h3>四类官方资产</h3></div>
+            <div class="hint">仅收录官方来源数据；行数与可点来源链接来自数据文件本体，供人工核验。</div>
+            <el-table :data="oaAssets" size="small" border v-loading="officialAssetsLoading">
+              <el-table-column prop="label" label="资产" min-width="160"></el-table-column>
+              <el-table-column label="行数" width="90" align="right">
+                <template #default="s">{{ s.row.rows != null ? s.row.rows : '—' }}</template>
+              </el-table-column>
+              <el-table-column label="带来源" width="110" align="right">
+                <template #default="s">{{ s.row.rows_with_source != null ? s.row.rows_with_source : '—' }}</template>
+              </el-table-column>
+              <el-table-column prop="data_date" label="数据日期" width="120"></el-table-column>
+              <el-table-column label="状态" width="90">
+                <template #default="s"><el-tag size="small" :type="oaTagType(s.row)" effect="plain">{{ s.row.error ? '异常' : '正常' }}</el-tag></template>
+              </el-table-column>
+              <el-table-column label="来源" min-width="220">
+                <template #default="s">
+                  <el-link v-if="s.row.source_url" :href="s.row.source_url" target="_blank" type="primary">{{ s.row.file }} ↗</el-link>
+                  <span v-else class="muted">{{ s.row.file || '—' }}</span>
+                </template>
+              </el-table-column>
+            </el-table>
+            <p class="hint" v-if="officialAssets && officialAssets.data_date">数据版本日期：{{ officialAssets.data_date }}</p>
+          </div>
+
+          <div class="panel">
+            <div class="panel-head"><h3>考试院投档表 PDF / ZIP 落库</h3></div>
+            <div class="hint">解析后默认只预览（dry-run 不写库）；确认无误再点「确认落库」。来源链接必填，落库自动留档 sha256。</div>
+            <el-form :model="oaForm" label-width="120px" size="small">
+              <el-form-item label="选择文件">
+                <input type="file" accept=".pdf,.zip" @change="onOaFile" />
+                <span class="hint" v-if="oaFileName">已选择：{{ oaFileName }}</span>
+              </el-form-item>
+              <el-form-item label="来源链接">
+                <el-input v-model="oaForm.source_url" placeholder="https://... 省考试院公告页（必填）"></el-input>
+              </el-form-item>
+              <el-form-item label="来源机构">
+                <el-input v-model="oaForm.source_org" placeholder="如：广东省教育考试院"></el-input>
+              </el-form-item>
+              <el-form-item label="省份">
+                <el-input v-model="oaForm.province" placeholder="如：广东"></el-input>
+              </el-form-item>
+              <el-form-item label="年份 / 科类 / 批次">
+                <el-input-number v-model="oaForm.year" :min="2000" :max="2100" controls-position="right" style="width:130px"></el-input-number>
+                <el-input v-model="oaForm.subject" placeholder="科类（PDF 单份必填）" style="width:180px;margin-left:8px"></el-input>
+                <el-input v-model="oaForm.batch" placeholder="批次" style="width:140px;margin-left:8px"></el-input>
+              </el-form-item>
+              <el-form-item>
+                <el-button :loading="oaBusy" @click="uploadOfficialPdf(false)">解析预览（不写库）</el-button>
+                <el-button type="primary" :loading="oaBusy" @click="uploadOfficialPdf(true)">确认落库</el-button>
+              </el-form-item>
+            </el-form>
+            <template v-if="oaReport">
+              <el-alert :type="oaReport.dry_run ? 'info' : 'success'" :closable="false" show-icon
+                        :title="`解析 ${oaReport.parsed || oaReport.total || 0} 行 · 可落库 ${oaReport.accepted || 0} 行 · 拒收 ${oaReport.rejected || 0} 行`">
+              </el-alert>
+              <div class="line-block" v-if="oaReport.by_subject">
+                <h4>按科类</h4>
+                <pre>{{ oaReport.by_subject }}</pre>
+              </div>
+              <div class="line-block" v-if="oaReport.rejected_samples && oaReport.rejected_samples.length">
+                <h4>拒收样例</h4>
+                <pre>{{ oaReport.rejected_samples.slice(0, 8) }}</pre>
+              </div>
+            </template>
           </div>
         </section>
 

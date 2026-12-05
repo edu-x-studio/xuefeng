@@ -28,7 +28,15 @@ NOTICES = {
     2025: "https://www.zjzs.net/art/2025/6/25/art_45_11373.html",
 }
 # 栏目页 JS 渲染 + 检索拿不到 ID，逐年待补（不是解析问题）
-KNOWN_GAPS = {y: "文章 ID 需人工定位（栏目页 JS 渲染）" for y in (2022, 2023, 2024, 2026)}
+KNOWN_GAPS = {
+    y: "文章 ID 需人工定位（栏目页 JS 渲染）" for y in (2022, 2023, 2024)
+}
+KNOWN_GAPS[2026] = (
+    "2026 官网仅有「二段线上考生成绩分数段表（总分）」"
+    "https://www.zjzs.net/art/2026/7/24/art_45_12573.html ——"
+    "不含已被录取的高分考生，拿它算位次会系统性偏低，按纪律不取；"
+    "须等「全体考生成绩分数段表（总分）」发布并由人工定位文章 ID"
+)
 
 
 def parse(year: int) -> dict:

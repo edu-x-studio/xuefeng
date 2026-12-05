@@ -181,6 +181,7 @@ def recommend_schools(province: str, subject: str, user_rank: int,
     lines = SL.map_for(province, subject, all_names, year=ref_year)
     for t in tiers:
         hits = 0
+        official_hits = 0
         for s in t["schools"]:
             rec = lines.get(s["name"])
             if not rec:
@@ -188,6 +189,7 @@ def recommend_schools(province: str, subject: str, user_rank: int,
                 s["min_rank"] = None
                 s["line_year"] = None
                 s["data_source"] = "estimated"
+                s["source_url"] = ""
                 continue
             s["min_score"] = rec["min_score"]
             s["min_rank"] = rec["min_rank"]
@@ -195,9 +197,15 @@ def recommend_schools(province: str, subject: str, user_rank: int,
             s["group_code"] = rec.get("group_code") or ""
             s["batch"] = rec.get("batch") or ""   # S9-B：批次随校线透传，供位次余量跨批次可比性判断
             # 数据来源透传：official（考试院原表）优先于估算口径，前端按此展示权威性
-            s["data_source"] = rec.get("data_source") or "school_line"
+            ds = rec.get("data_source") or "school_line"
+            s["data_source"] = ds
+            # P3：官方行带可点来源链接，前端徽章可核实；估算行留空
+            s["source_url"] = rec.get("source_url") or "" if ds == "official" else ""
             hits += 1
+            if ds == "official":
+                official_hits += 1
         t["school_line_hits"] = hits
+        t["official_hits"] = official_hits          # P3：区分 official 与 estimated_real
         t["basis"] = _basis(t["tier"], hits, t["pool_shared_with"])
 
     summary = {"reach": 0, "match": 0, "safe": 0, "unreachable": 0}
@@ -206,6 +214,7 @@ def recommend_schools(province: str, subject: str, user_rank: int,
         summary[key[t["level"]]] += 1
 
     total_hits = sum(t.get("school_line_hits", 0) for t in tiers)
+    official_hits = sum(t.get("official_hits", 0) for t in tiers)
     notes = [
         "985/211 档为教育部官方名单，档内未区分具体录取线；"
         "普通本科/专科档为同层次院校池，非「按你的位次录得到」的名单。",
@@ -217,8 +226,11 @@ def recommend_schools(province: str, subject: str, user_rank: int,
         notes.insert(1, "「普通一本」与「普通二本」共用同一个本科院校池，"
                         "院校只在其中一档展开，避免同一所学校在志愿表里重复出现。")
     if total_hits:
-        notes.insert(0, f"本次展开的 {len(all_names)} 所院校中，{total_hits} 所已匹配到院校级投档线"
-                        "（行内标注「去年最低」），其余仍为层次估算。")
+        hit_note = f"本次展开的 {len(all_names)} 所院校中，{total_hits} 所已匹配到院校级投档线" \
+                   "（行内标注「去年最低」），其余仍为层次估算。"
+        if official_hits:
+            hit_note += f"其中 {official_hits} 所为省考试院官方投档表（可点来源核实）。"
+        notes.insert(0, hit_note)
     else:
         notes.insert(0, "该省尚未导入院校级投档线，院校行不含「去年最低分」；"
                         "可在管理端「校线导入」上传本省投档表后重新生成。")
@@ -230,6 +242,7 @@ def recommend_schools(province: str, subject: str, user_rank: int,
         "official_provinces": A.official_coverage(),
         "tiers": tiers, "summary": summary, "limit": limit,
         "school_line_hits": total_hits,
+        "official_hits": official_hits,          # P3：official 占比供前端徽章/看板
         "notes": notes,
     }
 

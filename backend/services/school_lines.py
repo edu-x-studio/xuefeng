@@ -722,7 +722,8 @@ def map_for(province: str, subject: str, names: list[str], year: int = None) -> 
         cur = out.get(r.university)
         cand = {"year": r.year, "min_score": r.min_score, "min_rank": r.min_rank,
                 "group_code": r.group_code, "batch": r.batch,
-                "data_source": r.data_source or "school_line"}
+                "data_source": r.data_source or "school_line",
+                "source_url": r.source_url or ""}
         # 元组越大越优：年份新 → official 优先 → 位次数值小（门槛低）
         cand_key = (cand["year"], cand["data_source"] == "official", -cand["min_rank"])
         if cur is None or cand_key > (cur["year"], cur["data_source"] == "official",

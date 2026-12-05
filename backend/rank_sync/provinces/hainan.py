@@ -12,7 +12,7 @@ eol 2023 / 2025 有标准 ``<tr><td>`` 文本表，可解析。
 """
 from __future__ import annotations
 
-from ..common import doc_from_html_pages
+from ..common import doc_from_html_pages, http_get_html, parse_html_column_pairs, sha256, now_iso
 
 PROVINCE = "海南"
 SITE = "https://gaokao.eol.cn"
@@ -33,6 +33,11 @@ PAGES = {
         "综合": "https://gaokao.eol.cn/hai_nan/dongtai/202306/t20230625_2446964.shtml",
     },
 }
+# 2026：eol 页是「全体考生 + 选考物理/化学/…」多轨并排（列对 [人数,累计]），
+# 只取「全体考生」轨作综合（与 3+3 口径一致），选考轨属派生子集不混用。
+MULTITRACK_PAGES = {
+    2026: "https://gaokao.eol.cn/news/202606/t20260625_2749368.shtml",
+}
 KNOWN_GAPS = {
     2022: "海南 2022 官方与 eol 页均无表格层（图片）——不 OCR",
     2024: "海南 2024 官方与 eol 页均无表格层（图片）——不 OCR",
@@ -40,6 +45,25 @@ KNOWN_GAPS = {
 
 
 def parse(year: int) -> dict:
+    if year in MULTITRACK_PAGES:
+        url = MULTITRACK_PAGES[year]
+        html = http_get_html(url, timeout=60)
+        # 全体考生=人数列1/累计列2；分数在列0
+        tracks = parse_html_column_pairs(html, {"综合": (1, 2)})
+        rejected = tracks.pop("_rejected", [])
+        if not tracks:
+            raise ValueError(f"多轨表未解析出全体考生轨：{rejected}")
+        blk = tracks["综合"]
+        blob = html.encode("utf-8")
+        return {
+            "meta": {"year": year, "province": PROVINCE, "data_source": DATA_SOURCE,
+                     "source_url": url, "source_sha256": sha256(blob),
+                     "subject_scheme": SCHEME, "note": NOTE,
+                     "rejected_tracks": rejected, "fetched_at": now_iso()},
+            "subjects": {"综合": {"rows": blk["rows"], "source_url": url,
+                                  "source_sha256": sha256(blob),
+                                  "top_note": blk["top_note"]}},
+        }
     pages = PAGES.get(year)
     if not pages:
         raise ValueError(KNOWN_GAPS.get(year, "该年未登记文章页"))

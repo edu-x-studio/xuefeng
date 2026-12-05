@@ -103,7 +103,8 @@ def _links_for_year(mod, year: int) -> tuple[str, str]:
     """
     notice = ""
     attachment = ""
-    for attr in ("NOTICES", "PAGES", "SOURCES", "ATTACHMENTS", "PDFS"):
+    for attr in ("NOTICES", "PAGES", "SOURCES", "ATTACHMENTS", "PDFS",
+                 "BLOCKED_PAGES", "MULTITRACK_PAGES"):
         reg = getattr(mod, attr, None)
         if not isinstance(reg, dict) or year not in reg:
             continue
@@ -167,7 +168,8 @@ def scan_gaps() -> dict:
         site = getattr(mod, "SITE", "") or ""
         # 候选年：适配器已登记的年份 + KNOWN_GAPS 年份
         years = set()
-        for attr in ("NOTICES", "PDFS", "PAGES", "SOURCES", "ATTACHMENTS"):
+        for attr in ("NOTICES", "PDFS", "PAGES", "SOURCES", "ATTACHMENTS",
+                     "BLOCKED_PAGES", "MULTITRACK_PAGES"):
             years |= set(getattr(mod, attr, {}) or {})
         years |= set(known_gaps)
         for year in sorted(years, reverse=True):

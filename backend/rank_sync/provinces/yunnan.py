@@ -32,6 +32,8 @@ KNOWN_GAPS = {
     2022: "云南 2022 官方为 PNG、eol 页为图片——不 OCR",
     2024: "云南 2024 官方为 PNG、eol 页为图片——不 OCR",
     2025: "云南 2025 官方为 PNG、eol 页为图片——不 OCR",
+    2026: "云南 2026 eol 页为图片（73 张、0 表格层）——不 OCR；"
+          "文本镜像 https://gaokao.eol.cn/yun_nan/dongtai/202606/t20260626_2749515.shtml 供人工核对",
 }
 
 

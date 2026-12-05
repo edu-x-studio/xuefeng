@@ -38,6 +38,8 @@ PAGES = {
 KNOWN_GAPS = {
     2022: "福建 2022 官方与 eol 均为图片发布——不 OCR",
     2023: "福建 2023 官方与 eol 均为图片发布——不 OCR",
+    2026: "福建 2026 eol 页为图片（76 张、0 表格层）——不 OCR；"
+          "文本镜像 https://gaokao.eol.cn/fu_jian/dongtai/202606/t20260625_2748961.shtml 供人工核对",
 }
 
 

@@ -222,3 +222,28 @@ S7-C 的「≥10 条校线 / ≥5 所院校」是经验值。S8-B 用
   **已去除 xinshinet.com 第三方来源**。冲/稳/保分布标记为 `derived`（算法建议，非官方规定）。
 - 院校名单：`universities_national.json`（2868 所）与 `universities.json`（112 所 / 39 个 985）
   已是教育部官方名单，本次不改数据，新增契约测试锁定数量与来源标注。
+
+### 第二波 P3 投档表官方化
+- `province_admission_sources.json`：官方投档表源清单，每条带**可点考试院公告页** + 原表直链，
+  只收 `*.gov.cn` 官方源，第三方转录一律不进清单。首条：广东 2024 本科批
+  （eea.gd.gov.cn，历史/物理两 PDF，ZIP 打包，GBK 文件名）。
+- `scripts/import_province_batch.py`：批量下载 → `services/province_admission_pdf.py` 用 pdfplumber
+  解析官方 PDF 表格 → 水印清洗（不臆造，非法行拒收）→ 复用 `school_lines.import_official_table`
+  强校验/幂等/溯源/留档。dry-run 先行，逐省隔离，可 `--source` 单省回滚。
+- **实测落库**：广东 2024 本科批历史 1545 行 + 物理 3084 行 = **4629 行 official 校线**
+  （原 18 行），全部带可点 `source_url`，原件 sha256 留档 `data/official/archive/`。
+  军校/未匹配教育部名单的行按诚实边界拒收，不硬塞普通院校池。
+- 数据库不随仓库提交；clone 后运行 `python scripts/import_province_batch.py --commit` 重建。
+
+### 第二波 P4 一分一段补全 + 985/211 官方反查
+- 河北 2026（eol 并排双科类表，物理 562 + 历史 532 行）、海南 2026（多轨表取全体考生轨
+  546 行）真实落库；2026 覆盖 16 → 18 省，总行数 98656 → 101492。
+- `services/elite_threshold.py`：985/211 门槛用 P3 官方投档行按院校层次反查（样本 ≥10 才启用），
+  广东物理 985 门槛 29731 → 39859（38 所样本）、211 保持 100604（67 所样本），
+  标 `official` + 「官方投档表反查」；无官方行的省回退 seed 值，可回滚。
+- `equiv_score.py` 已确认优先用官方/第三方文本转录的一致曲线（`official_table`/`third_party_text`），
+  不用稀疏省控线锚点外推；本次无需改动。
+- **图片页省份**（福建/河南/四川/贵州/云南/天津/甘肃/山西 2026）按纪律不 OCR，显式登记
+  KNOWN_GAPS；`source_archive.scan_gaps()` 将其登记为 `pending_manual`，每行挂**考试院官方链接**
+  （G0 地基替换第三方镜像）供人工点击处理。浙江 2026 官网仅「二段线上」表（不含录取考生、
+  位次系统性偏低），明确不取。

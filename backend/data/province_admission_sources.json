@@ -1,0 +1,19 @@
+{
+  "meta": {
+    "note": "省考试院官方投档情况表源清单（P3）。每条必须带可点开的公告页 source_url；original_url 为原表下载直链。仅收录官方 *.gov.cn 源，第三方转录一律不进此清单。下载字节按 sha256 留档 data/official/archive/。",
+    "updated": "2026-12-06"
+  },
+  "sources": [
+    {
+      "id": "gd_2024_benke",
+      "province": "广东",
+      "year": 2024,
+      "batch": "本科批",
+      "source_org": "广东省教育考试院",
+      "source_url": "https://eea.gd.gov.cn/ptgk/content/post_4458330.html",
+      "original_url": "https://eea.gd.gov.cn/attachment/0/554/554636/4458330.zip",
+      "subjects": ["历史类", "物理类"],
+      "enabled": true
+    }
+  ]
+}

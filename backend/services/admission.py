@@ -179,10 +179,37 @@ def _thresholds_from_json(province: str, subject: str, diff: dict, baseline: dic
     return out
 
 
+def _apply_official_elite(tiers: list, province: str, subject: str, diff: dict) -> None:
+    """P4：985/211 门槛用 P3 官方投档表真实位次反查覆盖（样本≥10 才启用）。
+
+    就地修改 ``tiers``；样本不足或无官方行时原样保留 seed 门槛（可回滚）。
+    """
+    try:
+        from services import elite_threshold as ET
+        official = ET.threshold_from_official(province, subject)
+    except Exception:  # noqa: BLE001 - 覆盖层失败不影响主路径
+        return
+    if not official:
+        return
+    for t in tiers:
+        ov = official.get(t["tier"])
+        if not ov:
+            continue
+        t["min_score"] = ov["min_score"] + diff["score_add"]
+        t["min_rank"] = max(1, round(ov["min_rank"] * diff["rank_factor"]))
+        t["data_source"] = "official"
+        t["line"] = "官方投档表反查"
+        t["school"] = ov["school"]
+        t["source_year"] = ov["source_year"]
+        t["carried"] = False
+        t["official_sample"] = ov["sample"]
+
+
 def major_thresholds(province: str, subject: str, major_name: str, major_cat: str) -> dict:
     """返回某专业在指定省/科类下各批次的录取门槛（含专业难度系数）。
 
     官方值（11 省省控线 / 985·211 入门投档位次）已在落库时合并，逐层返回 data_source。
+    P4：985/211 档优先用 P3 官方投档表真实反查覆盖（样本充分时），否则沿用 seed 值。
     """
     subject = _norm_subject(subject)
     baseline = _load_baseline()
@@ -207,6 +234,7 @@ def major_thresholds(province: str, subject: str, major_name: str, major_cat: st
                 "carried": bool(r.get("carried")),
             })
         if out:
+            _apply_official_elite(out, province, subject, diff)
             return {"ok": True, "province": province, "subject": subject, "major": major_name,
                     "tiers": out, "data_source": data_source()}
     else:
@@ -217,6 +245,7 @@ def major_thresholds(province: str, subject: str, major_name: str, major_cat: st
     out = _thresholds_from_json(province, subject, diff, baseline)
     if not out:
         return {"ok": False, "error": f"暂无 {province}/{subject} 的录取基线数据"}
+    _apply_official_elite(out, province, subject, diff)
     return {"ok": True, "province": province, "subject": subject, "major": major_name,
             "tiers": out, "data_source": data_source()}
 

@@ -83,10 +83,11 @@
           :year="badgeYear"
         />
 
-        <!-- S5-A：校线权威声明（真实抓取 ≠ 官方） -->
+        <!-- S5-A / P3：校线权威声明——区分考试院官方投档表与真实抓取估算 -->
         <view v-if="result && result.school_line_hits" class="notice notice--real">
           <app-icon name="info" color="#6db3f2" :size="28"></app-icon>
-          <text class="notice-t">其中 {{ result.school_line_hits }} 所院校已匹配投档线（行内标「去年最低」）；当前为真实抓取结果，非考试院官方发布。</text>
+          <text v-if="result.official_hits" class="notice-t">其中 {{ result.school_line_hits }} 所院校已匹配投档线，其中 {{ result.official_hits }} 所为省考试院官方投档表（行内「官方」徽章可点来源核实），其余为真实抓取估算。</text>
+          <text v-else class="notice-t">其中 {{ result.school_line_hits }} 所院校已匹配投档线（行内标「去年最低」）；当前为真实抓取结果，非考试院官方发布。</text>
         </view>
         <view v-else-if="result" class="notice">
           <app-icon name="info" color="#8f96a2" :size="28"></app-icon>
@@ -122,6 +123,8 @@
               <view v-if="s.min_score" class="school-line">
                 <app-icon name="check" color="#5fd87f" :size="22"></app-icon>
                 <text class="school-line-t">去年最低 {{ s.min_score }} 分<text v-if="s.min_rank"> · 位次 {{ s.min_rank }}</text><text v-if="s.line_year">（{{ s.line_year }} 年投档线）</text></text>
+                <text v-if="s.data_source === 'official'" class="school-official">官方</text>
+                <text v-if="s.data_source === 'official' && s.source_url" class="school-src" @click.stop="openSource(s.source_url)">来源 ›</text>
               </view>
             </view>
           </view>
@@ -305,6 +308,17 @@ function goGroups(s: any) {
   const q = `university=${encodeURIComponent(s.name)}&subject=${encodeURIComponent(subj)}`;
   uni.navigateTo({ url: `/subpackages/majorGroup/majorGroup?${q}` });
 }
+
+// P3：官方投档表来源链接（H5 新窗 / 小程序 webview）
+function openSource(u: string) {
+  if (!u) return;
+  // #ifdef H5
+  window.open(u, "_blank");
+  // #endif
+  // #ifndef H5
+  uni.navigateTo({ url: "/subpackages/webview/webview?src=" + encodeURIComponent(u) });
+  // #endif
+}
 </script>
 
 <style scoped>
@@ -381,8 +395,10 @@ function goGroups(s: any) {
 .school-nature { font-size: 19rpx; color: var(--xf-text-3); border: 1rpx solid var(--xf-line); border-radius: 0; padding: 2rpx 8rpx; }
 .school-name { font-size: 26rpx; color: var(--xf-text); font-weight: 600; }
 .school-meta { display: block; font-size: 20rpx; color: var(--xf-text-4); margin-top: 5rpx; }
-.school-line { display: flex; align-items: center; gap: 8rpx; margin-top: 6rpx; }
+.school-line { display: flex; align-items: center; gap: 8rpx; margin-top: 6rpx; flex-wrap: wrap; }
 .school-line-t { font-size: 21rpx; color: var(--xf-safe); }
+.school-official { font-size: 19rpx; color: var(--xf-official); background: var(--xf-safe-soft); padding: 1rpx 8rpx; border-radius: 6rpx; }
+.school-src { font-size: 19rpx; color: var(--xf-link, #6db3f2); }
 
 /* 动作 */
 .actions { display: flex; flex-direction: column; gap: 14rpx; margin-top: 30rpx; }

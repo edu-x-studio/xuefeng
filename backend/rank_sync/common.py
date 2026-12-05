@@ -624,6 +624,51 @@ def doc_from_html_pages(province: str, year: int, pages: dict[str, str], *,
 # ---------------------------------------------------------------------------
 # 落盘
 # ---------------------------------------------------------------------------
+def parse_html_column_pairs(html: str, tracks: dict[str, tuple[int, int]],
+                            score_col: int = 0) -> dict[str, dict]:
+    """从 HTML 表格按「列对」抽取多条档位轨（河北物理/历史、海南全体/选考等）。
+
+    ``tracks`` 形如 ``{"物理类": (1, 2), "历史类": (3, 4)}``，值为
+    ``(人数列, 累计列)``；分数统一取 ``score_col``（默认 0）。顶部「701及以上」
+    这类截断桶用前导三位分数识别，交给 ``validate_rows`` 的首行规则处理。
+
+    返回 ``{track: {"rows": [[score, seg, cum], ...], "top_note": str}}``，
+    每条轨独立强校验；任一轨校验不过则整条丢弃（记入 ``_rejected``），不落半份。
+    """
+    def cells_of(tr: str) -> list[str]:
+        return [
+            re.sub(r"\s+", "", unescape(re.sub(r"<[^>]+>", "", c)))
+            for c in re.findall(r"<t[dh][^>]*>(.*?)</t[dh]>", tr, re.S | re.I)
+        ]
+
+    trs = [cells_of(tr) for tr in re.findall(r"<tr[^>]*>(.*?)</tr>", html, re.S | re.I)]
+    out: dict[str, dict] = {}
+    rejected: list[str] = []
+    for name, (seg_col, cum_col) in tracks.items():
+        rows: list[list[int]] = []
+        for c in trs:
+            if len(c) <= max(score_col, seg_col, cum_col):
+                continue
+            m = re.match(r"(\d{3})", c[score_col])
+            if not m or not c[seg_col].isdigit() or not c[cum_col].isdigit():
+                continue
+            rows.append([int(m.group(1)), int(c[seg_col]), int(c[cum_col])])
+        rows.sort(key=lambda r: -r[0])
+        if not rows:
+            rejected.append(f"{name}: 未解析出行")
+            continue
+        try:
+            validate_rows(rows)
+        except ValueError as e:
+            rejected.append(f"{name}: {e}")
+            continue
+        top_note = f"{rows[0][0]}↑" if rows[0][2] > rows[0][1] else ""
+        out[name] = {"rows": rows, "top_note": top_note}
+    if rejected:
+        out["_rejected"] = rejected  # type: ignore[assignment]
+    return out
+
+
 def save(doc: dict, out_dir: Path | None = None) -> Path:
     year, prov = doc["meta"]["year"], doc["meta"]["province"]
     d = (out_dir or OUT_DIR) / str(year)

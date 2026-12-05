@@ -118,6 +118,9 @@ def schools_near_rank(province: str, subject: str, rank: int,
     out = out[:limit]
 
     official = sum(1 for x in out if x["data_source"] == "official")
+    # P3：official 行中带可点来源链接的数量/占比（前端可提示「N 条官方可核实」）
+    official_with_source = sum(1 for x in out
+                               if x["data_source"] == "official" and x["source_url"])
     return {
         "ok": True,
         "province": province,
@@ -128,6 +131,7 @@ def schools_near_rank(province: str, subject: str, rank: int,
         "count": len(out),
         "matched_total": len(rows),
         "official": official,
+        "official_with_source": official_with_source,   # P3：官方且可点来源的条数
         "rows": out,
         "notes": [
             "投档线为「院校最低投档位次」，代表录取末位考生，不等于具体专业的录取位次。",

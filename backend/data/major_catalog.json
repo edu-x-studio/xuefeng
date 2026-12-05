@@ -1,0 +1,1691 @@
+{
+ "meta": {
+  "version": 1,
+  "source": "教育部《普通高等学校本科专业目录》（2025/2026 版）",
+  "total": 212,
+  "type_distribution": {
+   "standard": 182,
+   "category": 12,
+   "unmapped": 4,
+   "group": 3,
+   "special": 4,
+   "variant": 1,
+   "vocational": 6
+  },
+  "needs_verification": 10,
+  "note": "专业身份映射真源。standard=官方6位代码；category=专业类4位；group=合并多码；variant=口径变体；special=特殊招生（无专业代码）；vocational/unmapped=待核，绝不臆造。"
+ },
+ "majors": {
+  "计算机科学与技术": {
+   "mapping_type": "standard",
+   "codes": [
+    "080901"
+   ],
+   "needs_verification": false,
+   "note": ""
+  },
+  "软件工程": {
+   "mapping_type": "standard",
+   "codes": [
+    "080902"
+   ],
+   "needs_verification": false,
+   "note": ""
+  },
+  "电子信息类": {
+   "mapping_type": "category",
+   "codes": [
+    "0807"
+   ],
+   "needs_verification": false,
+   "note": "专业类/大类名，代码为专业类代码（4 位），非具体专业"
+  },
+  "电气工程及其自动化": {
+   "mapping_type": "standard",
+   "codes": [
+    "080601"
+   ],
+   "needs_verification": false,
+   "note": ""
+  },
+  "自动化": {
+   "mapping_type": "standard",
+   "codes": [
+    "080801"
+   ],
+   "needs_verification": false,
+   "note": ""
+  },
+  "机械类": {
+   "mapping_type": "category",
+   "codes": [
+    "0802"
+   ],
+   "needs_verification": false,
+   "note": "专业类/大类名，代码为专业类代码（4 位），非具体专业"
+  },
+  "临床医学": {
+   "mapping_type": "standard",
+   "codes": [
+    "100201K"
+   ],
+   "needs_verification": false,
+   "note": ""
+  },
+  "口腔医学": {
+   "mapping_type": "standard",
+   "codes": [
+    "100301K"
+   ],
+   "needs_verification": false,
+   "note": ""
+  },
+  "医学影像技术": {
+   "mapping_type": "standard",
+   "codes": [
+    "101003"
+   ],
+   "needs_verification": false,
+   "note": ""
+  },
+  "医学检验技术": {
+   "mapping_type": "standard",
+   "codes": [
+    "101001"
+   ],
+   "needs_verification": false,
+   "note": ""
+  },
+  "护理学": {
+   "mapping_type": "standard",
+   "codes": [
+    "101101"
+   ],
+   "needs_verification": false,
+   "note": ""
+  },
+  "口腔医学技术": {
+   "mapping_type": "unmapped",
+   "codes": [],
+   "needs_verification": true,
+   "note": "未匹配到教育部标准代码，待人工核定（不臆造）"
+  },
+  "法学": {
+   "mapping_type": "standard",
+   "codes": [
+    "030101K"
+   ],
+   "needs_verification": false,
+   "note": ""
+  },
+  "汉语言文学": {
+   "mapping_type": "standard",
+   "codes": [
+    "050101"
+   ],
+   "needs_verification": false,
+   "note": ""
+  },
+  "会计学/财务管理": {
+   "mapping_type": "group",
+   "codes": [
+    "120203K",
+    "120204"
+   ],
+   "needs_verification": false,
+   "note": "合并写法，对应多个官方专业代码"
+  },
+  "师范类": {
+   "mapping_type": "category",
+   "codes": [
+    "0401"
+   ],
+   "needs_verification": false,
+   "note": "专业类/大类名，代码为专业类代码（4 位），非具体专业"
+  },
+  "经济学类": {
+   "mapping_type": "category",
+   "codes": [
+    "0201"
+   ],
+   "needs_verification": false,
+   "note": "专业类/大类名，代码为专业类代码（4 位），非具体专业"
+  },
+  "公费师范生": {
+   "mapping_type": "special",
+   "codes": [],
+   "needs_verification": false,
+   "note": "特殊招生类型，见 special_admission（无教育部专业代码）"
+  },
+  "警校/公安类": {
+   "mapping_type": "special",
+   "codes": [],
+   "needs_verification": false,
+   "note": "特殊招生类型，见 special_admission（无教育部专业代码）"
+  },
+  "定向士官": {
+   "mapping_type": "special",
+   "codes": [],
+   "needs_verification": false,
+   "note": "特殊招生类型，见 special_admission（无教育部专业代码）"
+  },
+  "军校": {
+   "mapping_type": "special",
+   "codes": [],
+   "needs_verification": false,
+   "note": "特殊招生类型，见 special_admission（无教育部专业代码）"
+  },
+  "生物工程": {
+   "mapping_type": "standard",
+   "codes": [
+    "083001"
+   ],
+   "needs_verification": false,
+   "note": ""
+  },
+  "化学/应用化学": {
+   "mapping_type": "group",
+   "codes": [
+    "070301",
+    "070302"
+   ],
+   "needs_verification": false,
+   "note": "合并写法，对应多个官方专业代码"
+  },
+  "环境工程": {
+   "mapping_type": "standard",
+   "codes": [
+    "082502"
+   ],
+   "needs_verification": false,
+   "note": ""
+  },
+  "材料科学与工程": {
+   "mapping_type": "standard",
+   "codes": [
+    "080401"
+   ],
+   "needs_verification": false,
+   "note": ""
+  },
+  "新闻学": {
+   "mapping_type": "standard",
+   "codes": [
+    "050301"
+   ],
+   "needs_verification": false,
+   "note": ""
+  },
+  "金融学(无背景)": {
+   "mapping_type": "variant",
+   "codes": [
+    "020301K"
+   ],
+   "needs_verification": false,
+   "note": "金融学，面向无数学背景考生的培养口径"
+  },
+  "工商管理": {
+   "mapping_type": "standard",
+   "codes": [
+    "120201K"
+   ],
+   "needs_verification": false,
+   "note": ""
+  },
+  "市场营销": {
+   "mapping_type": "standard",
+   "codes": [
+    "120202"
+   ],
+   "needs_verification": false,
+   "note": ""
+  },
+  "哲学": {
+   "mapping_type": "standard",
+   "codes": [
+    "010101"
+   ],
+   "needs_verification": false,
+   "note": ""
+  },
+  "历史学": {
+   "mapping_type": "standard",
+   "codes": [
+    "060101"
+   ],
+   "needs_verification": false,
+   "note": ""
+  },
+  "心理学": {
+   "mapping_type": "standard",
+   "codes": [
+    "071101"
+   ],
+   "needs_verification": false,
+   "note": ""
+  },
+  "考古学": {
+   "mapping_type": "standard",
+   "codes": [
+    "060103"
+   ],
+   "needs_verification": false,
+   "note": ""
+  },
+  "土木工程": {
+   "mapping_type": "standard",
+   "codes": [
+    "081001"
+   ],
+   "needs_verification": false,
+   "note": ""
+  },
+  "建筑学": {
+   "mapping_type": "standard",
+   "codes": [
+    "082801"
+   ],
+   "needs_verification": false,
+   "note": ""
+  },
+  "旅游管理": {
+   "mapping_type": "standard",
+   "codes": [
+    "120901K"
+   ],
+   "needs_verification": false,
+   "note": ""
+  },
+  "酒店管理": {
+   "mapping_type": "standard",
+   "codes": [
+    "120902"
+   ],
+   "needs_verification": false,
+   "note": ""
+  },
+  "公共管理/社工": {
+   "mapping_type": "group",
+   "codes": [
+    "120401",
+    "030302"
+   ],
+   "needs_verification": false,
+   "note": "合并写法，对应多个官方专业代码"
+  },
+  "人工智能": {
+   "mapping_type": "standard",
+   "codes": [
+    "080717T"
+   ],
+   "needs_verification": false,
+   "note": ""
+  },
+  "数据科学与大数据技术": {
+   "mapping_type": "standard",
+   "codes": [
+    "080910T"
+   ],
+   "needs_verification": false,
+   "note": ""
+  },
+  "电子信息工程": {
+   "mapping_type": "standard",
+   "codes": [
+    "080701"
+   ],
+   "needs_verification": false,
+   "note": ""
+  },
+  "通信工程": {
+   "mapping_type": "standard",
+   "codes": [
+    "080703"
+   ],
+   "needs_verification": false,
+   "note": ""
+  },
+  "机械设计制造及其自动化": {
+   "mapping_type": "standard",
+   "codes": [
+    "080202"
+   ],
+   "needs_verification": false,
+   "note": ""
+  },
+  "车辆工程": {
+   "mapping_type": "standard",
+   "codes": [
+    "080207"
+   ],
+   "needs_verification": false,
+   "note": ""
+  },
+  "化学工程与工艺": {
+   "mapping_type": "standard",
+   "codes": [
+    "081301"
+   ],
+   "needs_verification": false,
+   "note": ""
+  },
+  "测绘工程": {
+   "mapping_type": "standard",
+   "codes": [
+    "081201"
+   ],
+   "needs_verification": false,
+   "note": ""
+  },
+  "测控技术与仪器": {
+   "mapping_type": "standard",
+   "codes": [
+    "080401"
+   ],
+   "needs_verification": false,
+   "note": ""
+  },
+  "网络空间安全": {
+   "mapping_type": "standard",
+   "codes": [
+    "080911TK"
+   ],
+   "needs_verification": false,
+   "note": ""
+  },
+  "药学": {
+   "mapping_type": "standard",
+   "codes": [
+    "100701"
+   ],
+   "needs_verification": false,
+   "note": ""
+  },
+  "医学影像学": {
+   "mapping_type": "standard",
+   "codes": [
+    "100203TK"
+   ],
+   "needs_verification": false,
+   "note": ""
+  },
+  "预防医学": {
+   "mapping_type": "standard",
+   "codes": [
+    "100401K"
+   ],
+   "needs_verification": false,
+   "note": ""
+  },
+  "中医学": {
+   "mapping_type": "standard",
+   "codes": [
+    "100501K"
+   ],
+   "needs_verification": false,
+   "note": ""
+  },
+  "法医学": {
+   "mapping_type": "standard",
+   "codes": [
+    "100901K"
+   ],
+   "needs_verification": false,
+   "note": ""
+  },
+  "会计学": {
+   "mapping_type": "standard",
+   "codes": [
+    "120203K"
+   ],
+   "needs_verification": false,
+   "note": ""
+  },
+  "财务管理": {
+   "mapping_type": "standard",
+   "codes": [
+    "120204"
+   ],
+   "needs_verification": false,
+   "note": ""
+  },
+  "金融学": {
+   "mapping_type": "standard",
+   "codes": [
+    "020301K"
+   ],
+   "needs_verification": false,
+   "note": ""
+  },
+  "国际经济与贸易": {
+   "mapping_type": "standard",
+   "codes": [
+    "020401"
+   ],
+   "needs_verification": false,
+   "note": ""
+  },
+  "审计学": {
+   "mapping_type": "standard",
+   "codes": [
+    "120207"
+   ],
+   "needs_verification": false,
+   "note": ""
+  },
+  "经济学": {
+   "mapping_type": "standard",
+   "codes": [
+    "020101"
+   ],
+   "needs_verification": false,
+   "note": ""
+  },
+  "财政学": {
+   "mapping_type": "standard",
+   "codes": [
+    "020201K"
+   ],
+   "needs_verification": false,
+   "note": ""
+  },
+  "统计学": {
+   "mapping_type": "standard",
+   "codes": [
+    "071201"
+   ],
+   "needs_verification": false,
+   "note": ""
+  },
+  "思想政治教育": {
+   "mapping_type": "standard",
+   "codes": [
+    "030503"
+   ],
+   "needs_verification": false,
+   "note": ""
+  },
+  "行政管理": {
+   "mapping_type": "standard",
+   "codes": [
+    "120301"
+   ],
+   "needs_verification": false,
+   "note": ""
+  },
+  "社会学": {
+   "mapping_type": "standard",
+   "codes": [
+    "030301"
+   ],
+   "needs_verification": false,
+   "note": ""
+  },
+  "新闻传播学": {
+   "mapping_type": "category",
+   "codes": [
+    "0503"
+   ],
+   "needs_verification": false,
+   "note": "专业类/大类名，代码为专业类代码（4 位），非具体专业"
+  },
+  "英语": {
+   "mapping_type": "standard",
+   "codes": [
+    "050201"
+   ],
+   "needs_verification": false,
+   "note": ""
+  },
+  "小学教育": {
+   "mapping_type": "standard",
+   "codes": [
+    "040107"
+   ],
+   "needs_verification": false,
+   "note": ""
+  },
+  "学前教育": {
+   "mapping_type": "standard",
+   "codes": [
+    "040106"
+   ],
+   "needs_verification": false,
+   "note": ""
+  },
+  "应用心理学": {
+   "mapping_type": "standard",
+   "codes": [
+    "071102"
+   ],
+   "needs_verification": false,
+   "note": ""
+  },
+  "政治学与行政学": {
+   "mapping_type": "standard",
+   "codes": [
+    "030201"
+   ],
+   "needs_verification": false,
+   "note": ""
+  },
+  "计算机类（大类）": {
+   "mapping_type": "category",
+   "codes": [
+    "0809"
+   ],
+   "needs_verification": false,
+   "note": "专业类/大类名，代码为专业类代码（4 位），非具体专业"
+  },
+  "信息安全": {
+   "mapping_type": "standard",
+   "codes": [
+    "080904K"
+   ],
+   "needs_verification": false,
+   "note": ""
+  },
+  "微电子科学与工程": {
+   "mapping_type": "standard",
+   "codes": [
+    "080704"
+   ],
+   "needs_verification": false,
+   "note": ""
+  },
+  "新能源科学与工程": {
+   "mapping_type": "standard",
+   "codes": [
+    "080503T"
+   ],
+   "needs_verification": false,
+   "note": ""
+  },
+  "生物医学工程": {
+   "mapping_type": "unmapped",
+   "codes": [],
+   "needs_verification": true,
+   "note": "未匹配到教育部标准代码，待人工核定（不臆造）"
+  },
+  "环境科学与工程": {
+   "mapping_type": "standard",
+   "codes": [
+    "0825"
+   ],
+   "needs_verification": false,
+   "note": ""
+  },
+  "食品科学与工程": {
+   "mapping_type": "standard",
+   "codes": [
+    "082701"
+   ],
+   "needs_verification": false,
+   "note": ""
+  },
+  "生物科学": {
+   "mapping_type": "standard",
+   "codes": [
+    "071001"
+   ],
+   "needs_verification": false,
+   "note": ""
+  },
+  "数学与应用数学": {
+   "mapping_type": "standard",
+   "codes": [
+    "070101"
+   ],
+   "needs_verification": false,
+   "note": ""
+  },
+  "物理学": {
+   "mapping_type": "standard",
+   "codes": [
+    "070201"
+   ],
+   "needs_verification": false,
+   "note": ""
+  },
+  "地理信息科学": {
+   "mapping_type": "standard",
+   "codes": [
+    "070504"
+   ],
+   "needs_verification": false,
+   "note": ""
+  },
+  "城乡规划": {
+   "mapping_type": "standard",
+   "codes": [
+    "082802"
+   ],
+   "needs_verification": false,
+   "note": ""
+  },
+  "风景园林": {
+   "mapping_type": "standard",
+   "codes": [
+    "082803"
+   ],
+   "needs_verification": false,
+   "note": ""
+  },
+  "农业工程": {
+   "mapping_type": "standard",
+   "codes": [
+    "082301"
+   ],
+   "needs_verification": false,
+   "note": ""
+  },
+  "园艺": {
+   "mapping_type": "standard",
+   "codes": [
+    "090102"
+   ],
+   "needs_verification": false,
+   "note": ""
+  },
+  "动物医学": {
+   "mapping_type": "standard",
+   "codes": [
+    "090401"
+   ],
+   "needs_verification": false,
+   "note": ""
+  },
+  "水产养殖学": {
+   "mapping_type": "standard",
+   "codes": [
+    "090601"
+   ],
+   "needs_verification": false,
+   "note": ""
+  },
+  "地质工程": {
+   "mapping_type": "standard",
+   "codes": [
+    "081401"
+   ],
+   "needs_verification": false,
+   "note": ""
+  },
+  "采矿工程": {
+   "mapping_type": "standard",
+   "codes": [
+    "081501"
+   ],
+   "needs_verification": false,
+   "note": ""
+  },
+  "石油工程": {
+   "mapping_type": "standard",
+   "codes": [
+    "081502"
+   ],
+   "needs_verification": false,
+   "note": ""
+  },
+  "测绘科学与技术": {
+   "mapping_type": "standard",
+   "codes": [
+    "0812"
+   ],
+   "needs_verification": false,
+   "note": ""
+  },
+  "工业设计": {
+   "mapping_type": "standard",
+   "codes": [
+    "080203"
+   ],
+   "needs_verification": false,
+   "note": ""
+  },
+  "数字媒体艺术": {
+   "mapping_type": "standard",
+   "codes": [
+    "130508"
+   ],
+   "needs_verification": false,
+   "note": ""
+  },
+  "视觉传达设计": {
+   "mapping_type": "standard",
+   "codes": [
+    "130102"
+   ],
+   "needs_verification": false,
+   "note": ""
+  },
+  "音乐表演": {
+   "mapping_type": "standard",
+   "codes": [
+    "130201"
+   ],
+   "needs_verification": false,
+   "note": ""
+  },
+  "体育教育": {
+   "mapping_type": "standard",
+   "codes": [
+    "040201"
+   ],
+   "needs_verification": false,
+   "note": ""
+  },
+  "播音与主持艺术": {
+   "mapping_type": "standard",
+   "codes": [
+    "130309"
+   ],
+   "needs_verification": false,
+   "note": ""
+  },
+  "电子商务": {
+   "mapping_type": "standard",
+   "codes": [
+    "120801"
+   ],
+   "needs_verification": false,
+   "note": ""
+  },
+  "物流管理": {
+   "mapping_type": "standard",
+   "codes": [
+    "120604"
+   ],
+   "needs_verification": false,
+   "note": ""
+  },
+  "工业工程": {
+   "mapping_type": "standard",
+   "codes": [
+    "120601"
+   ],
+   "needs_verification": false,
+   "note": ""
+  },
+  "能源与动力工程": {
+   "mapping_type": "standard",
+   "codes": [
+    "080501"
+   ],
+   "needs_verification": false,
+   "note": ""
+  },
+  "交通运输": {
+   "mapping_type": "standard",
+   "codes": [
+    "081801"
+   ],
+   "needs_verification": false,
+   "note": ""
+  },
+  "遥感科学与技术": {
+   "mapping_type": "standard",
+   "codes": [
+    "081202"
+   ],
+   "needs_verification": false,
+   "note": ""
+  },
+  "测绘类（大类）": {
+   "mapping_type": "category",
+   "codes": [
+    "0812"
+   ],
+   "needs_verification": false,
+   "note": "专业类/大类名，代码为专业类代码（4 位），非具体专业"
+  },
+  "信息与计算科学": {
+   "mapping_type": "standard",
+   "codes": [
+    "070102"
+   ],
+   "needs_verification": false,
+   "note": ""
+  },
+  "应用统计学": {
+   "mapping_type": "standard",
+   "codes": [
+    "071202"
+   ],
+   "needs_verification": false,
+   "note": ""
+  },
+  "金融科技": {
+   "mapping_type": "standard",
+   "codes": [
+    "020310T"
+   ],
+   "needs_verification": false,
+   "note": ""
+  },
+  "智能科学与技术": {
+   "mapping_type": "standard",
+   "codes": [
+    "080907T"
+   ],
+   "needs_verification": false,
+   "note": ""
+  },
+  "机器人工程": {
+   "mapping_type": "standard",
+   "codes": [
+    "080803T"
+   ],
+   "needs_verification": false,
+   "note": ""
+  },
+  "物联网工程": {
+   "mapping_type": "standard",
+   "codes": [
+    "080905"
+   ],
+   "needs_verification": false,
+   "note": ""
+  },
+  "数据计算及应用": {
+   "mapping_type": "standard",
+   "codes": [
+    "070104T"
+   ],
+   "needs_verification": false,
+   "note": ""
+  },
+  "储能科学与工程": {
+   "mapping_type": "standard",
+   "codes": [
+    "080504T"
+   ],
+   "needs_verification": false,
+   "note": ""
+  },
+  "集成电路设计与集成系统": {
+   "mapping_type": "standard",
+   "codes": [
+    "080710T"
+   ],
+   "needs_verification": false,
+   "note": ""
+  },
+  "密码科学与技术": {
+   "mapping_type": "unmapped",
+   "codes": [],
+   "needs_verification": true,
+   "note": "未匹配到教育部标准代码，待人工核定（不臆造）"
+  },
+  "大数据管理与应用": {
+   "mapping_type": "standard",
+   "codes": [
+    "120108T"
+   ],
+   "needs_verification": false,
+   "note": ""
+  },
+  "数字经济": {
+   "mapping_type": "standard",
+   "codes": [
+    "020109T"
+   ],
+   "needs_verification": false,
+   "note": ""
+  },
+  "软件技术（高职）": {
+   "mapping_type": "vocational",
+   "codes": [],
+   "needs_verification": true,
+   "note": "高职专科专业，专科目录代码待核（本表以本科目录为准）"
+  },
+  "护理（高职）": {
+   "mapping_type": "vocational",
+   "codes": [],
+   "needs_verification": true,
+   "note": "高职专科专业，专科目录代码待核（本表以本科目录为准）"
+  },
+  "机电一体化技术": {
+   "mapping_type": "vocational",
+   "codes": [],
+   "needs_verification": true,
+   "note": "高职专科专业，专科目录代码待核（本表以本科目录为准）"
+  },
+  "工程造价": {
+   "mapping_type": "standard",
+   "codes": [
+    "120505"
+   ],
+   "needs_verification": false,
+   "note": ""
+  },
+  "电气自动化技术": {
+   "mapping_type": "vocational",
+   "codes": [],
+   "needs_verification": true,
+   "note": "高职专科专业，专科目录代码待核（本表以本科目录为准）"
+  },
+  "数字媒体技术": {
+   "mapping_type": "standard",
+   "codes": [
+    "080906"
+   ],
+   "needs_verification": false,
+   "note": ""
+  },
+  "康复治疗学": {
+   "mapping_type": "standard",
+   "codes": [
+    "101005"
+   ],
+   "needs_verification": false,
+   "note": ""
+  },
+  "针灸推拿学": {
+   "mapping_type": "standard",
+   "codes": [
+    "100502K"
+   ],
+   "needs_verification": false,
+   "note": ""
+  },
+  "药学（高职）": {
+   "mapping_type": "vocational",
+   "codes": [],
+   "needs_verification": true,
+   "note": "高职专科专业，专科目录代码待核（本表以本科目录为准）"
+  },
+  "学前教育（高职）": {
+   "mapping_type": "vocational",
+   "codes": [],
+   "needs_verification": true,
+   "note": "高职专科专业，专科目录代码待核（本表以本科目录为准）"
+  },
+  "电子信息类（大类）": {
+   "mapping_type": "category",
+   "codes": [
+    "0807"
+   ],
+   "needs_verification": false,
+   "note": "专业类/大类名，代码为专业类代码（4 位），非具体专业"
+  },
+  "机械类（大类）": {
+   "mapping_type": "category",
+   "codes": [
+    "0802"
+   ],
+   "needs_verification": false,
+   "note": "专业类/大类名，代码为专业类代码（4 位），非具体专业"
+  },
+  "经济学类（大类）": {
+   "mapping_type": "category",
+   "codes": [
+    "0201"
+   ],
+   "needs_verification": false,
+   "note": "专业类/大类名，代码为专业类代码（4 位），非具体专业"
+  },
+  "工商管理类（大类）": {
+   "mapping_type": "category",
+   "codes": [
+    "1202"
+   ],
+   "needs_verification": false,
+   "note": "专业类/大类名，代码为专业类代码（4 位），非具体专业"
+  },
+  "新闻传播类（大类）": {
+   "mapping_type": "category",
+   "codes": [
+    "0503"
+   ],
+   "needs_verification": false,
+   "note": "专业类/大类名，代码为专业类代码（4 位），非具体专业"
+  },
+  "光电信息科学与工程": {
+   "mapping_type": "standard",
+   "codes": [
+    "080705"
+   ],
+   "needs_verification": false,
+   "note": ""
+  },
+  "智能制造工程": {
+   "mapping_type": "standard",
+   "codes": [
+    "080213T"
+   ],
+   "needs_verification": false,
+   "note": ""
+  },
+  "飞行器设计与工程": {
+   "mapping_type": "standard",
+   "codes": [
+    "082001"
+   ],
+   "needs_verification": false,
+   "note": ""
+  },
+  "核工程与核技术": {
+   "mapping_type": "standard",
+   "codes": [
+    "082201"
+   ],
+   "needs_verification": false,
+   "note": ""
+  },
+  "水利水电工程": {
+   "mapping_type": "standard",
+   "codes": [
+    "081101"
+   ],
+   "needs_verification": false,
+   "note": ""
+  },
+  "交通工程": {
+   "mapping_type": "standard",
+   "codes": [
+    "081802"
+   ],
+   "needs_verification": false,
+   "note": ""
+  },
+  "船舶与海洋工程": {
+   "mapping_type": "standard",
+   "codes": [
+    "081901"
+   ],
+   "needs_verification": false,
+   "note": ""
+  },
+  "中药学": {
+   "mapping_type": "standard",
+   "codes": [
+    "100801"
+   ],
+   "needs_verification": false,
+   "note": ""
+  },
+  "眼视光医学": {
+   "mapping_type": "standard",
+   "codes": [
+    "100204TK"
+   ],
+   "needs_verification": false,
+   "note": ""
+  },
+  "儿科学": {
+   "mapping_type": "standard",
+   "codes": [
+    "100202TK"
+   ],
+   "needs_verification": false,
+   "note": ""
+  },
+  "卫生检验与检疫": {
+   "mapping_type": "standard",
+   "codes": [
+    "101007"
+   ],
+   "needs_verification": false,
+   "note": ""
+  },
+  "生物制药": {
+   "mapping_type": "standard",
+   "codes": [
+    "083002T"
+   ],
+   "needs_verification": false,
+   "note": ""
+  },
+  "助产学": {
+   "mapping_type": "standard",
+   "codes": [
+    "101102T"
+   ],
+   "needs_verification": false,
+   "note": ""
+  },
+  "金融工程": {
+   "mapping_type": "standard",
+   "codes": [
+    "020302"
+   ],
+   "needs_verification": false,
+   "note": ""
+  },
+  "保险学": {
+   "mapping_type": "standard",
+   "codes": [
+    "020303"
+   ],
+   "needs_verification": false,
+   "note": ""
+  },
+  "税收学": {
+   "mapping_type": "standard",
+   "codes": [
+    "020202"
+   ],
+   "needs_verification": false,
+   "note": ""
+  },
+  "供应链管理": {
+   "mapping_type": "standard",
+   "codes": [
+    "120604T"
+   ],
+   "needs_verification": false,
+   "note": ""
+  },
+  "工程管理": {
+   "mapping_type": "standard",
+   "codes": [
+    "120504"
+   ],
+   "needs_verification": false,
+   "note": ""
+  },
+  "信息管理与信息系统": {
+   "mapping_type": "standard",
+   "codes": [
+    "120102"
+   ],
+   "needs_verification": false,
+   "note": ""
+  },
+  "人力资源管理": {
+   "mapping_type": "standard",
+   "codes": [
+    "120206"
+   ],
+   "needs_verification": false,
+   "note": ""
+  },
+  "日语": {
+   "mapping_type": "standard",
+   "codes": [
+    "050207"
+   ],
+   "needs_verification": false,
+   "note": ""
+  },
+  "翻译": {
+   "mapping_type": "standard",
+   "codes": [
+    "050261"
+   ],
+   "needs_verification": false,
+   "note": ""
+  },
+  "广告学": {
+   "mapping_type": "standard",
+   "codes": [
+    "050303"
+   ],
+   "needs_verification": false,
+   "note": ""
+  },
+  "网络与新媒体": {
+   "mapping_type": "standard",
+   "codes": [
+    "050306T"
+   ],
+   "needs_verification": false,
+   "note": ""
+  },
+  "社会工作": {
+   "mapping_type": "standard",
+   "codes": [
+    "030302"
+   ],
+   "needs_verification": false,
+   "note": ""
+  },
+  "消防工程": {
+   "mapping_type": "standard",
+   "codes": [
+    "082302"
+   ],
+   "needs_verification": false,
+   "note": ""
+  },
+  "海关管理": {
+   "mapping_type": "standard",
+   "codes": [
+    "120406TK"
+   ],
+   "needs_verification": false,
+   "note": ""
+  },
+  "飞行技术": {
+   "mapping_type": "standard",
+   "codes": [
+    "081805K"
+   ],
+   "needs_verification": false,
+   "note": ""
+  },
+  "航海技术": {
+   "mapping_type": "standard",
+   "codes": [
+    "081803K"
+   ],
+   "needs_verification": false,
+   "note": ""
+  },
+  "轮机工程": {
+   "mapping_type": "standard",
+   "codes": [
+    "081804K"
+   ],
+   "needs_verification": false,
+   "note": ""
+  },
+  "农学": {
+   "mapping_type": "standard",
+   "codes": [
+    "090101"
+   ],
+   "needs_verification": false,
+   "note": ""
+  },
+  "植物保护": {
+   "mapping_type": "standard",
+   "codes": [
+    "090103"
+   ],
+   "needs_verification": false,
+   "note": ""
+  },
+  "林学": {
+   "mapping_type": "standard",
+   "codes": [
+    "090501"
+   ],
+   "needs_verification": false,
+   "note": ""
+  },
+  "资源勘查工程": {
+   "mapping_type": "standard",
+   "codes": [
+    "081403"
+   ],
+   "needs_verification": false,
+   "note": ""
+  },
+  "舞蹈学": {
+   "mapping_type": "standard",
+   "codes": [
+    "130202"
+   ],
+   "needs_verification": false,
+   "note": ""
+  },
+  "环境设计": {
+   "mapping_type": "standard",
+   "codes": [
+    "130503"
+   ],
+   "needs_verification": false,
+   "note": ""
+  },
+  "运动康复": {
+   "mapping_type": "standard",
+   "codes": [
+    "040206T"
+   ],
+   "needs_verification": false,
+   "note": ""
+  },
+  "生态学": {
+   "mapping_type": "standard",
+   "codes": [
+    "071004"
+   ],
+   "needs_verification": false,
+   "note": ""
+  },
+  "生物技术": {
+   "mapping_type": "standard",
+   "codes": [
+    "071002"
+   ],
+   "needs_verification": false,
+   "note": ""
+  },
+  "环境科学": {
+   "mapping_type": "standard",
+   "codes": [
+    "082501"
+   ],
+   "needs_verification": false,
+   "note": ""
+  },
+  "档案学": {
+   "mapping_type": "standard",
+   "codes": [
+    "120502"
+   ],
+   "needs_verification": false,
+   "note": ""
+  },
+  "智能电网信息工程": {
+   "mapping_type": "standard",
+   "codes": [
+    "080602T"
+   ],
+   "needs_verification": false,
+   "note": ""
+  },
+  "智能建造": {
+   "mapping_type": "standard",
+   "codes": [
+    "081008T"
+   ],
+   "needs_verification": false,
+   "note": ""
+  },
+  "给排水科学与工程": {
+   "mapping_type": "standard",
+   "codes": [
+    "081003"
+   ],
+   "needs_verification": false,
+   "note": ""
+  },
+  "建筑环境与能源应用工程": {
+   "mapping_type": "standard",
+   "codes": [
+    "081002"
+   ],
+   "needs_verification": false,
+   "note": ""
+  },
+  "工程力学": {
+   "mapping_type": "standard",
+   "codes": [
+    "080102"
+   ],
+   "needs_verification": false,
+   "note": ""
+  },
+  "高分子材料与工程": {
+   "mapping_type": "standard",
+   "codes": [
+    "080407"
+   ],
+   "needs_verification": false,
+   "note": ""
+  },
+  "无机非金属材料工程": {
+   "mapping_type": "standard",
+   "codes": [
+    "080406"
+   ],
+   "needs_verification": false,
+   "note": ""
+  },
+  "包装工程": {
+   "mapping_type": "standard",
+   "codes": [
+    "081702"
+   ],
+   "needs_verification": false,
+   "note": ""
+  },
+  "汽车服务工程": {
+   "mapping_type": "standard",
+   "codes": [
+    "080208"
+   ],
+   "needs_verification": false,
+   "note": ""
+  },
+  "海洋科学": {
+   "mapping_type": "standard",
+   "codes": [
+    "070701"
+   ],
+   "needs_verification": false,
+   "note": ""
+  },
+  "地球物理学": {
+   "mapping_type": "standard",
+   "codes": [
+    "070801"
+   ],
+   "needs_verification": false,
+   "note": ""
+  },
+  "空间信息与数字技术": {
+   "mapping_type": "unmapped",
+   "codes": [],
+   "needs_verification": true,
+   "note": "未匹配到教育部标准代码，待人工核定（不臆造）"
+  },
+  "中西医临床医学": {
+   "mapping_type": "standard",
+   "codes": [
+    "100601K"
+   ],
+   "needs_verification": false,
+   "note": ""
+  },
+  "临床药学": {
+   "mapping_type": "standard",
+   "codes": [
+    "100703TK"
+   ],
+   "needs_verification": false,
+   "note": ""
+  },
+  "医学实验技术": {
+   "mapping_type": "standard",
+   "codes": [
+    "101002"
+   ],
+   "needs_verification": false,
+   "note": ""
+  },
+  "听力与言语康复学": {
+   "mapping_type": "standard",
+   "codes": [
+    "101008T"
+   ],
+   "needs_verification": false,
+   "note": ""
+  },
+  "资产评估": {
+   "mapping_type": "standard",
+   "codes": [
+    "120208"
+   ],
+   "needs_verification": false,
+   "note": ""
+  },
+  "国际商务": {
+   "mapping_type": "standard",
+   "codes": [
+    "120205"
+   ],
+   "needs_verification": false,
+   "note": ""
+  },
+  "劳动与社会保障": {
+   "mapping_type": "standard",
+   "codes": [
+    "120403"
+   ],
+   "needs_verification": false,
+   "note": ""
+  },
+  "土地资源管理": {
+   "mapping_type": "standard",
+   "codes": [
+    "120404"
+   ],
+   "needs_verification": false,
+   "note": ""
+  },
+  "会展经济与管理": {
+   "mapping_type": "standard",
+   "codes": [
+    "120903"
+   ],
+   "needs_verification": false,
+   "note": ""
+  },
+  "汉语国际教育": {
+   "mapping_type": "standard",
+   "codes": [
+    "050103"
+   ],
+   "needs_verification": false,
+   "note": ""
+  },
+  "文物与博物馆学": {
+   "mapping_type": "standard",
+   "codes": [
+    "060104T"
+   ],
+   "needs_verification": false,
+   "note": ""
+  },
+  "传播学": {
+   "mapping_type": "standard",
+   "codes": [
+    "050304"
+   ],
+   "needs_verification": false,
+   "note": ""
+  },
+  "编辑出版学": {
+   "mapping_type": "standard",
+   "codes": [
+    "050305"
+   ],
+   "needs_verification": false,
+   "note": ""
+  },
+  "商务英语": {
+   "mapping_type": "standard",
+   "codes": [
+    "050262"
+   ],
+   "needs_verification": false,
+   "note": ""
+  },
+  "边防管理": {
+   "mapping_type": "standard",
+   "codes": [
+    "030202K"
+   ],
+   "needs_verification": false,
+   "note": ""
+  },
+  "禁毒学": {
+   "mapping_type": "standard",
+   "codes": [
+    "030204T"
+   ],
+   "needs_verification": false,
+   "note": ""
+  },
+  "警务指挥与战术": {
+   "mapping_type": "standard",
+   "codes": [
+    "030615TK"
+   ],
+   "needs_verification": false,
+   "note": ""
+  },
+  "动物科学": {
+   "mapping_type": "standard",
+   "codes": [
+    "090301"
+   ],
+   "needs_verification": false,
+   "note": ""
+  },
+  "园林": {
+   "mapping_type": "standard",
+   "codes": [
+    "090502"
+   ],
+   "needs_verification": false,
+   "note": ""
+  },
+  "农业资源与环境": {
+   "mapping_type": "standard",
+   "codes": [
+    "090201"
+   ],
+   "needs_verification": false,
+   "note": ""
+  },
+  "矿物加工工程": {
+   "mapping_type": "standard",
+   "codes": [
+    "081503"
+   ],
+   "needs_verification": false,
+   "note": ""
+  },
+  "动画": {
+   "mapping_type": "standard",
+   "codes": [
+    "130310"
+   ],
+   "needs_verification": false,
+   "note": ""
+  },
+  "广播电视编导": {
+   "mapping_type": "standard",
+   "codes": [
+    "130305"
+   ],
+   "needs_verification": false,
+   "note": ""
+  },
+  "产品设计": {
+   "mapping_type": "standard",
+   "codes": [
+    "130504"
+   ],
+   "needs_verification": false,
+   "note": ""
+  },
+  "书法学": {
+   "mapping_type": "standard",
+   "codes": [
+    "130405T"
+   ],
+   "needs_verification": false,
+   "note": ""
+  },
+  "草业科学": {
+   "mapping_type": "standard",
+   "codes": [
+    "090701"
+   ],
+   "needs_verification": false,
+   "note": ""
+  },
+  "茶学": {
+   "mapping_type": "standard",
+   "codes": [
+    "090104"
+   ],
+   "needs_verification": false,
+   "note": ""
+  },
+  "图书馆学": {
+   "mapping_type": "standard",
+   "codes": [
+    "120501"
+   ],
+   "needs_verification": false,
+   "note": ""
+  }
+ }
+}

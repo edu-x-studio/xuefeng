@@ -1,0 +1,64 @@
+"""G3e 地基：时效基线契约测试（回归守护）。
+
+核心纪律：
+- 统一四件套 observed_at/ingested_at/source_year/carried；
+- 兼容别名 fetched_at/imported_at/year；
+- freshness_label 全端一致（沿用/官方/普通）；
+- is_stale 与采集窗口判定正确；
+- DATA_DATE 语义显式标注为"仓库版本日"（不是未来日期，也不是观测日）。
+"""
+import os
+import sys
+from datetime import datetime, timezone
+
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
+
+from services import freshness as FR
+
+
+def test_normalize_four_fields():
+    n = FR.normalize(source_year=2024, observed_at="2024-06-25", ingested_at="2024-07-01", carried=True)
+    assert n == {"source_year": 2024, "observed_at": "2024-06-25",
+                 "ingested_at": "2024-07-01", "carried": True}
+
+
+def test_normalize_compat_aliases():
+    n = FR.normalize(fetched_at="2025-06-20T00:00:00+00:00")
+    assert n["ingested_at"].startswith("2025-06-20")
+    assert n["source_year"] == 2025
+    n2 = FR.normalize(imported_at="2023-07-01")
+    assert n2["source_year"] == 2023
+
+
+def test_freshness_label():
+    assert FR.freshness_label(2024, carried=True) == "2024 年数据（当年未更新，沿用）"
+    assert FR.freshness_label(2026, data_source="official") == "2026 年官方数据"
+    assert FR.freshness_label(2025) == "2025 年数据"
+    assert FR.freshness_label(0) == "时效未知"
+
+
+def test_is_stale():
+    now = datetime(2026, 12, 5, tzinfo=timezone.utc)
+    assert FR.is_stale("2024-06-25", now=now) is True
+    assert FR.is_stale("2026-06-25", now=now) is False
+    assert FR.is_stale(source_year=2024, now=now) is True
+
+
+def test_acquisition_window():
+    assert FR.in_acquisition_window(datetime(2026, 7, 15, tzinfo=timezone.utc)) is True
+    assert FR.in_acquisition_window(datetime(2026, 12, 5, tzinfo=timezone.utc)) is False
+
+
+def test_coverage():
+    c = FR.coverage()
+    assert c["ok"] is True
+    assert set(c["fields"]) == {"observed_at", "ingested_at", "source_year", "carried"}
+
+
+def test_data_lineage_exposes_semantics():
+    from services import data_lineage as DL
+    r = DL.lineage()
+    assert r["data_date_semantics"] == "仓库数据版本日期（非数据实际观测日）"
+    assert "freshness" in r
+    c = DL.coverage()
+    assert "data_date_semantics" in c

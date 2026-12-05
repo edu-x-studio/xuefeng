@@ -23,6 +23,7 @@ import os
 import re
 import unicodedata
 from datetime import datetime, timezone
+from urllib.parse import urlparse
 
 from sqlalchemy import func, select
 
@@ -153,6 +154,130 @@ def match_university(name: str) -> tuple[str | None, str, float]:
         score = difflib.SequenceMatcher(None, bare or clean, close[0]).ratio()
         return close[0], "fuzzy", round(score, 3)
     return None, "none", 0.0
+
+
+def _university_code(name: str) -> str:
+    """规范校名 → 统一院校主键（G1）。查不到返回空，不臆造。"""
+    try:
+        from services import unified_universities as U
+        return U.code_of(name)
+    except Exception:
+        return ""
+
+
+def official_url_audit() -> dict:
+    """G2 地基：审计 official 行的来源链接质量。
+
+    official 行的 source_url 必须：① 官方考试院域名（G0）；② 具体原表页（非域名级首页）。
+    返回逐项统计与域名级 URL 的行 id，供回填/人工补录。不修改数据。
+    """
+    try:
+        from services import exam_authorities as EA
+    except Exception:
+        EA = None
+    total = 0
+    official_domain = 0
+    specific = 0
+    domain_only_rows: list[int] = []
+    non_official_rows: list[int] = []
+    with session_scope() as s:
+        rows = s.execute(select(SchoolLine).where(SchoolLine.data_source == "official")).scalars().all()
+        for r in rows:
+            total += 1
+            url = r.source_url or ""
+            is_off = EA.is_official(url) if EA else url.startswith(("http://", "https://"))
+            if is_off:
+                official_domain += 1
+            else:
+                non_official_rows.append(r.id)
+            path = urlparse(url).path.strip("/")
+            if path:
+                specific += 1
+            else:
+                domain_only_rows.append(r.id)
+    return {
+        "ok": True,
+        "total": total,
+        "official_domain": official_domain,
+        "specific_page": specific,
+        "domain_only_ids": domain_only_rows,
+        "non_official_ids": non_official_rows,
+        "note": "域名级 URL 指向考试院首页，非具体原表页；应由人工补录具体公告页链接。",
+    }
+
+
+def backfill_official_homepage() -> dict:
+    """G2：把域名级 official 行的 source_url 升级为该省考试院官网首页（G0）。
+
+    这是"最低限度可点官方入口"的兜底，不是具体原表页——具体公告页仍需人工补录。
+    只用注册中心官方域名，不臆造公告页路径。
+    """
+    try:
+        from services import exam_authorities as EA
+    except Exception:
+        return {"ok": False, "error": "考试院注册中心不可用"}
+    audit = official_url_audit()
+    updated = 0
+    with session_scope() as s:
+        for rid in audit["domain_only_ids"]:
+            row = s.get(SchoolLine, rid)
+            if not row:
+                continue
+            home = EA.official_url(row.province or "")
+            if home and EA.is_official(home):
+                row.source_url = home
+                updated += 1
+    return {"ok": True, "updated": updated, "remaining": len(audit["domain_only_ids"]) - updated,
+            "note": "已升级为考试院官网首页；具体原表页待人工补录（不臆造路径）。"}
+
+
+def fix_mislabeled_official() -> dict:
+    """G2 地基纪律：修正"标 official 但来源非官方域名"的行。
+
+    实证：历史导入中 4 行江苏校线 data_source=official 却指向 eol.cn 第三方转录。
+    这类行要么换官方来源（若有具体官方页），要么降级为 estimated_real——
+    绝不允许第三方来源冒充 official。降级不删数据，只改口径标签。
+    """
+    try:
+        from services import exam_authorities as EA
+    except Exception:
+        return {"ok": False, "error": "考试院注册中心不可用"}
+    audit = official_url_audit()
+    downgraded = 0
+    ids = list(audit["non_official_ids"])
+    with session_scope() as s:
+        for rid in ids:
+            row = s.get(SchoolLine, rid)
+            if not row:
+                continue
+            note = (row.note or "") + " | G2 校验：来源非官方域名，由 official 降级为 estimated_real"
+            row.data_source = "estimated_real"
+            row.note = note[:500]
+            downgraded += 1
+    return {"ok": True, "downgraded": downgraded,
+            "note": "第三方来源的伪 official 行已降级；宁可少标官方，也不乱标。"}
+
+
+def backfill_university_codes() -> dict:
+    """回填历史行缺失的 university_code（按规范校名查统一表，幂等）。
+
+    G2 迁移只加列不回填；本函数在导入/启动时按需调用，逐行补 code，
+    匹配不到的保留空串（不臆造）。返回 {scanned, filled, remaining}。
+    """
+    filled = 0
+    scanned = 0
+    remaining = 0
+    with session_scope() as s:
+        rows = s.execute(select(SchoolLine).where(SchoolLine.university_code == "")).scalars().all()
+        for row in rows:
+            scanned += 1
+            code = _university_code(row.university or "")
+            if code:
+                row.university_code = code
+                filled += 1
+            else:
+                remaining += 1
+    return {"ok": True, "scanned": scanned, "filled": filled, "remaining": remaining}
 
 
 # ---------------------------------------------------------------- 解析
@@ -296,6 +421,8 @@ def normalize_row(row: list, mapping: dict, defaults: dict) -> dict:
 
     group = norm_text(str(cell("group_code") or ""))
     canonical, method, sim = match_university(name_input)
+    # G1/G2 地基：以统一院校主键（教育部标识码/MIL_*）关联，替代校名字符串
+    ucode = _university_code(canonical or name_input)
 
     return {
         "ok": not errors,
@@ -305,6 +432,7 @@ def normalize_row(row: list, mapping: dict, defaults: dict) -> dict:
         "subject": subject,
         "batch": norm_text(str(cell("batch") or "")),
         "university": canonical or "",
+        "university_code": ucode,
         "university_input": name_input[:128],
         "match_method": method,
         "match_score": sim,
@@ -387,6 +515,7 @@ def import_table(raw: bytes, filename: str, defaults: dict, dry_run: bool = True
                 s.add(SchoolLine(
                     year=rec["year"], province=rec["province"], subject=rec["subject"],
                     batch=rec["batch"], university=rec["university"],
+                    university_code=rec.get("university_code", ""),
                     university_input=rec["university_input"], group_code=rec["group_code"],
                     min_score=rec["min_score"], min_rank=rec["min_rank"],
                     data_source=data_source, match_method=rec["match_method"],
@@ -409,6 +538,8 @@ def import_table(raw: bytes, filename: str, defaults: dict, dry_run: bool = True
             row.min_rank = rec["min_rank"]
             row.batch = rec["batch"] or row.batch
             row.university_input = rec["university_input"]
+            if rec.get("university_code"):
+                row.university_code = rec["university_code"]
             row.match_method = rec["match_method"]
             row.data_source = data_source
             row.source_url = rec["source_url"] or source_url or row.source_url
@@ -1166,6 +1297,7 @@ def _upsert(records: list[dict], operator: str, report: dict) -> None:
                 s.add(SchoolLine(
                     year=rec["year"], province=rec["province"], subject=rec["subject"],
                     batch=rec.get("batch", ""), university=rec["university"],
+                    university_code=rec.get("university_code") or _university_code(rec["university"]),
                     university_input=rec.get("university_input", ""),
                     group_code=rec.get("group_code", ""),
                     min_score=rec["min_score"], min_rank=rec["min_rank"],
@@ -1189,6 +1321,9 @@ def _upsert(records: list[dict], operator: str, report: dict) -> None:
             row.min_rank = rec["min_rank"]
             row.batch = rec.get("batch", "") or row.batch
             row.university_input = rec.get("university_input", "")
+            code = rec.get("university_code") or _university_code(rec["university"])
+            if code:
+                row.university_code = code
             row.match_method = rec.get("match_method", row.match_method)
             row.data_source = rec["data_source"]
             row.source_url = rec.get("source_url", "") or row.source_url

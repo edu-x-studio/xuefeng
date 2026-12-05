@@ -1,0 +1,63 @@
+"""G1 地基：统一院校主数据契约测试（回归守护）。
+
+核心纪律：
+- code 唯一且齐全（2873 所 = 2868 国家名单 + 5 特例）；
+- 三套名单归一，985 口径统一为 39（含国防科大）；
+- 军校有稳定虚拟 code、in_national_list=False；
+- code_of 不臆造（匹配不到返回空）。
+"""
+import os
+import sys
+
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
+
+from services import unified_universities as U
+
+
+def test_coverage_numbers():
+    c = U.coverage()
+    assert c["ok"] is True
+    assert c["total"] == c["unique_codes"]
+    assert c["total"] == 2873
+    assert c["national"] == 2868
+    assert c["special"] == 5
+    assert c["military"] == 3
+
+
+def test_985_count_unified():
+    # 结果页说 39 所，主数据也必须是 39（含国防科大），不再 38 vs 39 分裂
+    assert len(U.elite("985")) == 39
+    assert U.coverage()["elite_985"] == 39
+
+
+def test_military_has_stable_code():
+    mil = U.military()
+    names = {u["name"] for u in mil}
+    assert "国防科学技术大学" in names
+    for u in mil:
+        assert u["code"].startswith("MIL_")
+        assert u["in_national_list"] is False
+        assert u["is_military"] is True
+
+
+def test_national_universities_have_moe_code():
+    for u in U.all():
+        if u["in_national_list"]:
+            assert u["code"].isdigit() and len(u["code"]) == 10, u["name"]
+
+
+def test_code_lookup():
+    pku = U.by_name("北京大学")
+    assert pku and pku["code"] == "4111010001"
+    assert U.by_code("4111010001")["name"] == "北京大学"
+    assert U.code_of("国防科学技术大学") == "MIL_NUDT"
+
+
+def test_code_of_never_fabricates():
+    assert U.code_of("某某不存在的大学xyz") == ""
+    assert U.code_of("") == ""
+
+
+def test_normalize_name():
+    assert U.normalize_name(" 北京 大学 ") == "北京大学"
+    assert U.by_name(" 北京大学 ")["code"] == "4111010001"

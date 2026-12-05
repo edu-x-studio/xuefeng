@@ -52,6 +52,7 @@ class SchoolLine(Base):
     subject: Mapped[str] = mapped_column(String(16), index=True, default="")
     batch: Mapped[str] = mapped_column(String(32), default="")
     university: Mapped[str] = mapped_column(String(128), index=True, default="")
+    university_code: Mapped[str] = mapped_column(String(32), index=True, default="")  # G1 统一院校主键（教育部标识码/MIL_*）
     university_input: Mapped[str] = mapped_column(String(128), default="")
     group_code: Mapped[str] = mapped_column(String(32), default="")     # 院校专业组/专业代码
     min_score: Mapped[int] = mapped_column(Integer, default=0)

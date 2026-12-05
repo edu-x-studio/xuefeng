@@ -175,6 +175,19 @@ def scan_gaps() -> dict:
                 continue
             notice, attachment = _links_for_year(mod, year)
             source_url = notice or attachment or site
+            # G0 地基：缺口行的 source_url 必须是官方考试院链接。
+            # 适配器历史登记的第三方源站（eol.cn / gk100）由注册中心替换为官方入口，
+            # 原第三方链接降级为 mirror_url 留痕，永不标官方。
+            try:
+                from services import exam_authorities as EA
+                resolved = EA.resolving(prov, source_url)
+                source_url = resolved["source_url"]
+                if resolved.get("mirror_url") and resolved["mirror_url"] != source_url:
+                    # 附件直链若是第三方，也一并换为官方入口（不臆造具体附件页）
+                    if attachment and not EA.is_official(attachment):
+                        attachment = ""
+            except Exception:
+                pass
             reason_text = str(known_gaps.get(year, "")) if year in known_gaps else "源站当年未发布/尚未采集"
             reason = _classify_reason(reason_text)
             # 幂等键：与 ORM 唯一约束一致（省年类 + 附件URL + 文件名）

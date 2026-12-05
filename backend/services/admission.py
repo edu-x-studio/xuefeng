@@ -25,15 +25,18 @@ SAFETY_RATIO = 0.85   # < 0.85 保
 MATCH_HI = 1.00       # 0.85~1.00 稳
 REACH_HI = 1.20       # 1.00~1.20 冲；>1.20 不可及
 
-# 科类别名归一化：内容侧用「综合/未改革」，基线侧用「综合」
-SUBJECT_ALIASES = {"综合/未改革": "综合", "综合类": "综合"}
+# 科类别名归一化：G3c 收归 subject_registry 单一真源。
+# 保留 SUBJECT_ALIASES 作为向后兼容导出（内容侧→data 口径的子集）。
+from services import subject_registry as _SR  # noqa: E402
+SUBJECT_ALIASES = {k: v for k, v in _SR.ALIASES.items()
+                   if k in ("综合/未改革", "综合类", "综合改革", "未改革")}
 
 _BASELINE_CACHE = None
 _OFFICIAL_CACHE = None
 
 
 def _norm_subject(subject: str) -> str:
-    return SUBJECT_ALIASES.get(subject, subject)
+    return _SR.canonical(subject)
 
 
 def _load_baseline() -> dict:

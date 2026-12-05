@@ -148,4 +148,13 @@ def migrate() -> dict:
                     conn.execute(text(ddl))
                 actions.append(f"source_artifacts 增加 {col} 列")
 
+    # G2 地基：院校投档线加统一院校主键 university_code（G1 unified_universities）。
+    # 老库缺列时补齐；回填在 service 导入时按需进行，迁移只负责结构。
+    if _table_exists(insp, "school_lines"):
+        cols = _column_names(insp, "school_lines")
+        if "university_code" not in cols:
+            with engine.begin() as conn:
+                conn.execute(text("ALTER TABLE school_lines ADD COLUMN university_code VARCHAR(32) DEFAULT ''"))
+            actions.append("school_lines 增加 university_code 列")
+
     return {"ok": True, "actions": actions, "migrated": bool(actions)}

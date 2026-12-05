@@ -18,6 +18,7 @@ from services import admission as A
 from services import school_lines as SL
 from services import data_quality as DQ
 from services import control_lines as CL
+from services import freshness as FR
 
 
 def _health_summary() -> dict:
@@ -85,6 +86,9 @@ def lineage(province: str = "", subject: str = "", year: int | None = None) -> d
         "subject": (subject or "").strip(),
         "year": year,
         "data_date": C.DATA_DATE,            # 仓库数据版本日期，不是用户点同步的时间
+        # G3e：时效统一语义——DATA_DATE 是仓库版本日，数据实际时效见 freshness
+        "data_date_semantics": "仓库数据版本日期（非数据实际观测日）",
+        "freshness": FR.coverage(),
         "admission_data_source": A.data_source(),
         "school_lines": {
             "total": sc.get("total", 0),
@@ -185,11 +189,24 @@ def coverage() -> dict:
                 # 缺口格也带可点开的考试院链接，人工可直接进去操作（缺口不是死路）
                 try:
                     from services.source_archive import _links_for_year
+                    from services import exam_authorities as EA
                     from rank_sync.provinces import REGISTRY as _REG
                     mod = _REG.get(prov)
                     if mod:
                         notice, attachment = _links_for_year(mod, year)
-                        cell["source_url"] = notice or attachment or getattr(mod, "SITE", "")
+                        raw = notice or attachment or getattr(mod, "SITE", "")
+                        # G0：缺口格链接必须官方优先，第三方源站降级为镜像留痕
+                        resolved = EA.resolving(prov, raw)
+                        cell["source_url"] = resolved["source_url"]
+                        cell["source_is_official"] = resolved["is_official"]
+                        if resolved.get("mirror_url"):
+                            cell["source_mirror_url"] = resolved["mirror_url"]
+                    else:
+                        # 无适配器但注册中心有官方入口的省，仍给可点官网
+                        official = EA.official_url(prov)
+                        if official:
+                            cell["source_url"] = official
+                            cell["source_is_official"] = EA.is_official(official)
                 except Exception:
                     pass
             row["provinces"][prov] = cell
@@ -202,6 +219,8 @@ def coverage() -> dict:
     return {
         "ok": True,
         "data_date": C.DATA_DATE,
+        "data_date_semantics": "仓库数据版本日期（非数据实际观测日）",
+        "freshness": FR.coverage(),
         "years": years,
         "provinces": _ALL_PROVINCES,
         "matrix": matrix,

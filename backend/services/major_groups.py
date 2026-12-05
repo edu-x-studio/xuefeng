@@ -150,7 +150,22 @@ REQ_ORDER = ["物理+化学", "物理", "地理", "政治", "不限", "历史"]
 
 # 院校类别 → 可提供专业池（专业名须与 shared/content.json 一致）
 _ALL_MAJORS = list(SUBJECT_REQ.keys())
-_NON_GENERAL = {"公费师范生", "警校/公安类", "定向士官", "军校"}
+# G3a 地基：特殊招生类型收归 special_admission 配置，不再硬编码。
+# 保留原集合为 fallback（配置不可用时行为不变），正常路径从配置生成。
+_NON_GENERAL_FALLBACK = {"公费师范生", "警校/公安类", "定向士官", "军校"}
+
+
+def _non_general() -> set[str]:
+    try:
+        from services import special_admission as SA
+        names = SA.non_general_names()
+        # 只保留确实出现在专业池里的类型名，避免配置新增类型误伤
+        return {n for n in names if n in _ALL_MAJORS} or set(_NON_GENERAL_FALLBACK)
+    except Exception:
+        return set(_NON_GENERAL_FALLBACK)
+
+
+_NON_GENERAL = _non_general()
 
 CATEGORY_POOL = {
     "综合": [m for m in _ALL_MAJORS if m not in _NON_GENERAL],
@@ -199,7 +214,9 @@ ELIGIBLE = {
     "历史类": {"历史", "地理", "政治", "不限"},
     "综合/未改革": None,
 }
-SUBJECT_ALIAS = {"物理": "物理类", "历史": "历史类", "综合": "综合/未改革", "未改革": "综合/未改革"}
+# G3c：科类归一收归 subject_registry；本模块 ELIGIBLE 用 content 口径。
+from services import subject_registry as _SR  # noqa: E402
+SUBJECT_ALIAS = {"物理": "物理类", "历史": "历史类", "综合": "综合/未改革", "未改革": "综合/未改革"}  # 兼容导出
 
 _lock = threading.Lock()
 _CACHE: dict = {"uni": None, "majors": None, "by_name": None}
@@ -246,8 +263,9 @@ def infer_category(name: str, official: str | None) -> tuple[str, str]:
 
 
 def _norm_subject(subject: str) -> str:
-    s = (subject or "").strip()
-    return SUBJECT_ALIAS.get(s, s if s in ELIGIBLE else "综合/未改革")
+    # content 口径：综合 → 综合/未改革；物理类/历史类原样；无法识别回退综合/未改革
+    normalized = _SR.normalize(subject, "content")
+    return normalized if normalized in ELIGIBLE else "综合/未改革"
 
 
 def list_universities(province: str | None = None, level: str | None = None,

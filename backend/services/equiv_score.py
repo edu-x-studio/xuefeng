@@ -41,17 +41,12 @@ _REAL = os.path.join(_DATA_DIR, "admission_real_baseline.json")
 _SAMPLE = os.path.join(_DATA_DIR, "admission_sample.json")
 
 # 与 admission.SUBJECT_ALIASES 保持一致：内容侧用「综合/未改革」，数据侧用「综合」
-SUBJECT_ALIASES = {"综合/未改革": "综合", "综合类": "综合"}
-
-# rank_tables 落盘 JSON 里出现过的科类键，统一归一化到系统内部口径
-# （物理类/历史类/综合）。注意：山东等综合改革省同时落了「综合」与六个「选考*」表，
-# 二者是同一考生池，取「综合」主表即可（_anchors_from_rank_tables 已处理）。
-RANKTABLE_SUBJECT_ALIASES = {
-    "理科": "物理类", "理工类": "物理类", "物理科目组合": "物理类",
-    "文科": "历史类", "文史类": "历史类", "历史科目组合": "历史类",
-    "选考物理": "综合", "选考化学": "综合", "选考生物": "综合",
-    "选考思想政治": "综合", "选考历史": "综合", "选考地理": "综合",
-}
+# G3c：科类归一收归 subject_registry 单一真源；保留别名变量向后兼容。
+from services import subject_registry as _SR  # noqa: E402
+SUBJECT_ALIASES = {k: v for k, v in _SR.ALIASES.items()
+                   if k in ("综合/未改革", "综合类", "综合改革", "未改革")}
+# ranktable 口径含全部落盘别名（理科/文科/选考*/科目组合）
+RANKTABLE_SUBJECT_ALIASES = dict(_SR.ALIASES)
 
 SCORE_MIN, SCORE_MAX = 0, 750
 RANK_MAX = 2_000_000
@@ -77,7 +72,7 @@ except Exception:  # 兼容以脚本方式直接运行
 
 
 def _norm_subject(subject: str) -> str:
-    return SUBJECT_ALIASES.get(subject, subject)
+    return _SR.canonical(subject)
 
 
 def _load_json(path: str) -> dict:

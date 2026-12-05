@@ -16,7 +16,8 @@ from sqlalchemy import select
 
 from db.database import session_scope
 from db.models import SchoolLine
-from services.admission import SUBJECT_ALIASES
+from services import subject_registry as _SR
+SUBJECT_ALIASES = _SR.ALIASES  # 兼容导出（G3c 收归 registry）
 
 # 与 school_lines / admission 保持一致的位次上限
 MAX_USER_RANK = 2_000_000

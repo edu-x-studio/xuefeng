@@ -52,6 +52,7 @@ from services import observability as OBS
 from services import db_config as DBC
 from services import client_sync as CLS
 from services import data_lineage as DL
+from services import exam_authorities as EA
 from db import init_db
 from db import repository as repo
 from routers import admin as admin_api
@@ -236,6 +237,12 @@ def data_coverage():
     只读聚合，不触发抓取；供关于页与管理端展示「哪些数据有、哪些没有、为什么」。
     """
     return DL.coverage()
+
+
+@app.get("/api/exam-authorities")
+def exam_authorities():
+    """G0 地基：31 省考试院权威源注册概况（官方域名合法性 + 第三方镜像标注）。"""
+    return EA.coverage()
 
 
 @app.get("/api/admission/control-line-years")

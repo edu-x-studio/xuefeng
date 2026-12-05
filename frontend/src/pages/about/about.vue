@@ -281,7 +281,8 @@ const version = ref("");
 const date = ref("");
 const majorCount = ref(0);
 const schoolCount = ref(0);
-const open = ref("");
+// wd-collapse 非手风琴模式要求 modelValue 为 string[]（传字符串会触发 value must be Array 并无法展开）
+const open = ref<string[]>([]);
 const src = ref<Record<string, any>>({});
 
 const toast = useToast();

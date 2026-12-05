@@ -320,7 +320,8 @@ const p = reactive({ province: "", subject: "", user_rank: "", major_name: "" })
 const res = ref<any>(null);
 const err = ref("");
 const loading = ref(false);
-const schoolOpen = ref("");
+// wd-collapse 非手风琴模式要求 modelValue 为 string[]（字符串会触发 value must be Array）
+const schoolOpen = ref<string[]>([]);
 // P3-C：分段导航（一次只做一件事）。one=查专业 / eq=等位分 / batch=批量核验
 const tab = ref("one");
 
@@ -362,7 +363,8 @@ const years = ref<any[]>([]);
 const eqRes = ref<any>(null);
 const eqErr = ref("");
 const eqLoading = ref(false);
-const eqOpen = ref("");
+// wd-collapse 非手风琴模式要求 modelValue 为 string[]（字符串会触发 value must be Array）
+const eqOpen = ref<string[]>([]);
 
 const yearLabels = computed(() => years.value.map((y) => y.year + " · " + dsLabel(y.data_source)));
 // 等位分可用性提示（抽成 computed：模板里写复合 v-else-if 会编译失败，是踩过的坑）

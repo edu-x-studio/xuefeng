@@ -199,6 +199,9 @@
                 <el-option label="211" value="211"></el-option>
                 <el-option label="双一流" value="dfc"></el-option>
               </el-select>
+              <el-select v-model="uniFilters.identity" placeholder="院校身份" clearable style="width: 120px">
+                <el-option label="军校（提前批）" value="military"></el-option>
+              </el-select>
               <el-select v-model="uniFilters.nature" placeholder="办学性质" clearable style="width: 130px">
                 <el-option v-for="n in (meta ? meta.natures : [])" :key="n" :label="n" :value="n"></el-option>
               </el-select>
@@ -224,9 +227,19 @@
                   <el-tag v-if="s.row.is_985" size="small" type="danger" effect="dark">985</el-tag>
                   <el-tag v-else-if="s.row.is_211" size="small" type="warning">211</el-tag>
                   <el-tag v-if="s.row.is_dfc" size="small" type="info" effect="plain">双一流</el-tag>
+                  <el-tag v-if="s.row.identity_type === 'military'" size="small" type="danger" effect="plain">军校</el-tag>
                 </template>
               </el-table-column>
-              <el-table-column prop="code" label="标识码" width="130"></el-table-column>
+              <el-table-column label="旧名/来源" min-width="180">
+                <template #default="s">
+                  <template v-if="s.row.identity_type === 'military'">
+                    <div v-if="s.row.aliases && s.row.aliases.length" class="hint">旧名：{{ s.row.aliases.join(' / ') }}</div>
+                    <el-link v-if="s.row.source_url" :href="s.row.source_url" target="_blank" type="primary">官方名单 ↗</el-link>
+                  </template>
+                  <span v-else>{{ s.row.code }}</span>
+                </template>
+              </el-table-column>
+              <el-table-column prop="code" label="标识码 / 虚拟码" width="130"></el-table-column>
             </el-table>
 
             <div class="pager">
@@ -1295,6 +1308,56 @@
               </el-col>
             </el-row>
             <el-empty v-if="!foundationItems.length && !foundationLoading" description="暂无地基数据" :image-size="60"></el-empty>
+          </div>
+
+          <div class="panel" style="margin-top:16px">
+            <div class="panel-head">
+              <h3>G3a 军校名册核验</h3>
+              <el-tag :type="military && military.total === military.with_source && !military.duplicate_names.length ? 'success' : 'warning'" effect="plain">
+                {{ military ? `${military.total} 所 · ${military.with_source} 带来源` : '—' }}
+              </el-tag>
+            </div>
+            <div class="hint">
+              现役名单以阳光高考（教育部指定高考信息平台）为准，旧名仅作别名用于历史投档行匹配，不作为独立院校。
+              <el-link v-if="military && military.registry_url" :href="military.registry_url" target="_blank" type="primary">打开官方名单 ↗</el-link>
+              <span v-if="military && military.data_date"> · 名单年份 {{ military.data_date }}</span>
+            </div>
+            <div v-if="military && military.qualification_note" class="line-block" style="color:#b8860b">
+              {{ military.qualification_note }}
+              <span v-if="military.requirements && military.requirements.length">（{{ military.requirements.join(' / ') }}）</span>
+            </div>
+            <el-alert v-if="military && military.duplicate_names && military.duplicate_names.length"
+                      type="error" show-icon :closable="false"
+                      :title="`检测到重复院校名：${military.duplicate_names.join('、')}`"></el-alert>
+            <el-table :data="militaryRows" size="small" border stripe v-loading="militaryLoading" style="width:100%;margin-top:8px">
+              <el-table-column label="院校" min-width="200" show-overflow-tooltip>
+                <template #default="s">
+                  <b>{{ s.row.name }}</b>
+                  <el-tag v-if="s.row.is_985" size="small" type="danger" effect="dark" style="margin-left:6px">985</el-tag>
+                  <el-tag v-else-if="s.row.is_211" size="small" type="warning" style="margin-left:6px">211</el-tag>
+                </template>
+              </el-table-column>
+              <el-table-column label="别名" min-width="160">
+                <template #default="s">
+                  <span class="hint">{{ (s.row.aliases || []).join(' / ') || '—' }}</span>
+                </template>
+              </el-table-column>
+              <el-table-column prop="city" label="城市" width="90"></el-table-column>
+              <el-table-column prop="code" label="虚拟码" width="120"></el-table-column>
+              <el-table-column label="普通池" width="80" align="center">
+                <template #default="s">
+                  <el-tag size="small" :type="s.row.in_general_pool ? 'warning' : 'info'" effect="plain">
+                    {{ s.row.in_general_pool ? '是' : '否' }}
+                  </el-tag>
+                </template>
+              </el-table-column>
+              <el-table-column label="来源" min-width="150">
+                <template #default="s">
+                  <el-link v-if="s.row.source_url" :href="s.row.source_url" target="_blank" type="primary">官方名单 ↗</el-link>
+                  <el-tag v-else size="small" type="danger">缺来源</el-tag>
+                </template>
+              </el-table-column>
+            </el-table>
           </div>
         </section>
 

@@ -16,12 +16,16 @@ def test_military_pool_expanded():
 
 
 def test_match_university_military_precise_before_fuzzy():
-    # 国防科大必须精确命中军校池，不能被模糊匹配成「中国科学技术大学」
-    assert SL.match_university("国防科学技术大学") == ("国防科学技术大学", "military", 1.0)
+    # 国防科大旧名精确归一到现役名，不能被模糊匹配成「中国科学技术大学」
+    assert SL.match_university("国防科学技术大学") == ("国防科技大学", "military", 1.0)
+    assert SL.match_university("国防科技大学") == ("国防科技大学", "military", 1.0)
     assert SL.match_university("海军工程大学") == ("海军工程大学", "military", 1.0)
+    # 军校旧名不能被「包含」误命中普通院校（信息工程大学 ≠ 南京信息工程大学）
+    assert SL.match_university("信息工程大学") == ("网络空间部队信息工程大学", "military", 1.0)
     # 普通院校不受影响
     assert SL.match_university("北京大学")[1] == "exact"
     assert SL.match_university("中国科学技术大学") == ("中国科学技术大学", "exact", 1.0)
+    assert SL.match_university("南京信息工程大学") == ("南京信息工程大学", "exact", 1.0)
 
 
 def test_validate_official_rows_admits_military_with_note():

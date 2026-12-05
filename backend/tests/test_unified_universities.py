@@ -31,13 +31,27 @@ def test_985_count_unified():
 
 
 def test_military_has_stable_code():
+    # G3a 修复：22 所现役名，旧名只作别名，不再作为独立院校
     mil = U.military()
     names = {u["name"] for u in mil}
-    assert "国防科学技术大学" in names
+    assert len(mil) == 22
+    assert "国防科技大学" in names
+    assert "国防科学技术大学" not in names  # 旧名已归一
     for u in mil:
         assert u["code"].startswith("MIL_")
         assert u["in_national_list"] is False
         assert u["is_military"] is True
+        assert u.get("in_general_pool") is False
+        assert str(u.get("source_url", "")).startswith("http")  # 官方名单来源必填
+
+
+def test_military_old_names_are_aliases():
+    assert U.canonical_military_name("国防科学技术大学") == "国防科技大学"
+    assert U.canonical_military_name("第二军医大学") == "海军军医大学"
+    assert U.canonical_military_name("信息工程大学") == "网络空间部队信息工程大学"
+    assert U.canonical_military_name("北京大学") == ""
+    # 旧名查 code 归一到现役名的稳定码
+    assert U.code_of("国防科学技术大学") == U.code_of("国防科技大学") == "MIL_NUDT"
 
 
 def test_national_universities_have_moe_code():

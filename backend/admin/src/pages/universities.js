@@ -4,7 +4,7 @@ import { api } from "../api.js";
 import { ElMessage } from "../vue.js";
 
 export function useUniversities() {
-  const uniFilters = reactive({ q: "", province: "", level: "", tier: "", nature: "" });
+  const uniFilters = reactive({ q: "", province: "", level: "", tier: "", nature: "", identity: "" });
   const uniRows = ref([]);
   const uniTotal = ref(0);
   const uniPage = ref(1);

@@ -141,6 +141,18 @@ def match_university(name: str) -> tuple[str | None, str, float]:
     if bare in alias:
         return alias[bare], "normalized", 0.98
 
+    # G3a/U2：军校精确回退——必须早于「包含」与「模糊」，有两个原因：
+    # ①「国防科学技术大学」会被模糊命中「中国科学技术大学」；
+    # ② 军校旧名「信息工程大学」会被包含命中「南京信息工程大学」。
+    # 军校现役名 + 旧名别名都归一到现役名，method 标 military，不混入普通池。
+    try:
+        from services import unified_universities as UU
+        canon = UU.canonical_military_name(bare or clean)
+        if canon:
+            return canon, "military", 1.0
+    except Exception:  # noqa: BLE001 - 地基服务不可用时不影响普通匹配
+        pass
+
     # 包含关系：输入是官方名的子串（或反之），且长度差不超过 6 字，避免「北京大学」命中「北京大学医学部」
     candidates = [n for n in names if (bare and (bare in n or n in bare)) and abs(len(n) - len(bare)) <= 6]
     if len(candidates) == 1:
@@ -148,18 +160,6 @@ def match_university(name: str) -> tuple[str | None, str, float]:
     if len(candidates) > 1:
         best = min(candidates, key=lambda n: abs(len(n) - len(bare)))
         return best, "contains", 0.9
-
-    # G3a/U2：军校回退——必须早于模糊匹配，否则「国防科学技术大学」会被
-    # 模糊命中「中国科学技术大学」。精确命中独立军校池才返回，method 标 military；
-    # 军校不混入教育部 2868 普通池。
-    try:
-        from services import unified_universities as UU
-        for mil in UU.military():
-            mn = mil.get("name") or ""
-            if norm_text(mn) == (bare or clean):
-                return mn, "military", 1.0
-    except Exception:  # noqa: BLE001 - 地基服务不可用时不影响普通匹配
-        pass
 
     close = difflib.get_close_matches(bare or clean, names, n=1, cutoff=0.86)
     if close:

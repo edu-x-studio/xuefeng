@@ -69,7 +69,7 @@ const app = createApp({
         if (page.value === "sync") await Promise.all([sync.loadSources(), sync.loadJobs(), sync.loadSyncTargets()]);
         if (page.value === "events") await events.loadEvents();
         if (page.value === "source-archive") await sa.loadSourceArchive();
-        if (page.value === "foundation") await foundation.loadFoundation();
+        if (page.value === "foundation") await Promise.all([foundation.loadFoundation(), foundation.loadMilitary()]);
         if (page.value === "official-assets") await oa.loadOfficialAssets();
       } catch (e) {
         ElMessage.error(e.message);
@@ -81,7 +81,7 @@ const app = createApp({
     function go(key) {
       page.value = key;
       if (key === "source-archive") sa.loadSourceArchive();
-      if (key === "foundation") foundation.loadFoundation();
+      if (key === "foundation") { foundation.loadFoundation(); foundation.loadMilitary(); }
       if (key === "official-assets") oa.loadOfficialAssets();
       window.scrollTo({ top: 0, behavior: "smooth" });
     }
@@ -151,7 +151,7 @@ const app = createApp({
         if (p === "sync") await Promise.all([sync.loadSources(), sync.loadJobs(), sync.loadSyncTargets()]);
         if (p === "lines") await Promise.all([lines.loadLineCoverage(), lines.loadSeedStatus(), lines.loadOfficialStatus(), lines.loadOfficialSources(), lines.loadRankProvinces()]);
         if (p === "acquisition") await acq.loadAcquisition();
-        if (p === "foundation") await foundation.loadFoundation();
+        if (p === "foundation") await Promise.all([foundation.loadFoundation(), foundation.loadMilitary()]);
         if (p === "official-assets") await oa.loadOfficialAssets();
         if (p === "events") await events.loadEvents();
         if (p === "settings") await Promise.all([settings.loadProfile(), settings.loadDbConfig()]);

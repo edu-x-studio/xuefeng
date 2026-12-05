@@ -359,10 +359,37 @@ def meta(admin: dict = Depends(auth.require_admin)):
 def list_universities(q: str | None = None, province: str | None = None,
                       level: str | None = None, tier: str | None = None,
                       category: str | None = None, nature: str | None = None,
+                      identity: str | None = None,
                       page: int = 1, page_size: int = 20,
                       admin: dict = Depends(auth.require_admin)):
     page = max(1, page)
     page_size = max(1, min(page_size, 200))
+    # 军校维度：军校不在教育部普通高校库（DB University 表），走统一院校服务。
+    if identity == "military":
+        from services import unified_universities as UU
+        rows = UU.military()
+        if q:
+            kw = q.strip()
+            rows = [u for u in rows if kw in u.get("name", "") or kw in " ".join(u.get("aliases", []))]
+        total = len(rows)
+        chunk = rows[(page - 1) * page_size: page * page_size]
+        items = [{
+            "id": u.get("code", ""), "name": u.get("name", ""),
+            "province": u.get("province", ""), "city": u.get("city", ""),
+            "level": u.get("level", ""), "nature": u.get("nature", ""),
+            "supervisor": u.get("belong", ""), "code": u.get("code", ""),
+            "category": u.get("category", ""), "is_985": u.get("is_985", False),
+            "is_211": u.get("is_211", False), "is_dfc": False,
+            "website": "", "identity_type": "military",
+            "aliases": u.get("aliases", []), "source_url": u.get("source_url", ""),
+        } for u in chunk]
+        return {"ok": True, "count": len(items), "total_matched": total,
+                "offset": (page - 1) * page_size, "limit": page_size, "total": total,
+                "count_benke": total, "count_zhuanke": 0, "count_985": sum(1 for u in rows if u.get("is_985")),
+                "count_211": sum(1 for u in rows if u.get("is_211")),
+                "universities": items, "data_source": "unified_universities/military",
+                "page": page, "page_size": page_size,
+                "pages": max(1, (total + page_size - 1) // page_size)}
     result = repo.universities(province=province, tier=tier, category=category,
                                level=level, q=q, nature=nature,
                                limit=page_size, offset=(page - 1) * page_size)
@@ -888,6 +915,44 @@ def admin_foundation(admin: dict = Depends(auth.require_admin)):
     from services import foundation as FD
 
     return FD.overview()
+
+
+@router.get("/military")
+def admin_military(admin: dict = Depends(auth.require_admin)):
+    """G3a 军校核验：22 所现役名单逐所展示来源链接/别名/985-211 身份/资格提示。
+
+    数据真源是 military_registry.json（阳光高考 2026 官方名单），经 unified_universities
+    归一。管理端可逐所点击来源链接核对；旧名别名用于历史投档行匹配，不作为独立院校。
+    """
+    from services import special_admission as SP, unified_universities as UU
+
+    cov = UU.coverage()
+    rows = []
+    for u in UU.military():
+        rows.append({
+            "code": u.get("code", ""),
+            "name": u.get("name", ""),
+            "city": u.get("city", ""),
+            "aliases": u.get("aliases", []),
+            "is_985": bool(u.get("is_985")),
+            "is_211": bool(u.get("is_211")),
+            "in_general_pool": bool(u.get("in_general_pool")),
+            "source_url": u.get("source_url", ""),
+            "source_org": u.get("source_org", ""),
+            "source_tier": u.get("source_tier", ""),
+        })
+    return {
+        "ok": True,
+        "total": len(rows),
+        "with_source": sum(1 for r in rows if str(r["source_url"]).startswith("http")),
+        "duplicate_names": cov.get("military_duplicate_names", []),
+        "non_general": cov.get("military_non_general", 0),
+        "data_date": cov.get("military_data_date", ""),
+        "registry_url": cov.get("military_source_url", ""),
+        "qualification_note": SP.qualification_for("军校"),
+        "requirements": (SP.get("军校") or {}).get("requirements", []),
+        "military": rows,
+    }
 
 
 # ---------------------------------------------------------------- 官方资产核验（A1）

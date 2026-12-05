@@ -1,0 +1,48 @@
+{
+  "meta": {
+    "version": 1,
+    "data_date": "2026",
+    "source_url": "https://gaokao.chsi.com.cn/gkzt/jxzs",
+    "source_org": "教育部阳光高考平台",
+    "source_title": "军队院校面向普通高中毕业生招生专题 · 2026 年 22 所招生院校",
+    "source_tier": "official_transcribed",
+    "cross_check_url": "https://gaokao.chsi.com.cn/gkxx/zc/ss/202606/20260616/2293812427.html",
+    "note": "军校名单以阳光高考（教育部指定高考信息平台）2026 年军队院校招生专题为准，共 22 所。现役名称为准，旧名仅作别名用于历史投档行匹配。位次/分数不在本表——军校走提前批，需政审/体检/面试，位次仅供参考。"
+  },
+  "aliases": {
+    "国防科学技术大学": "国防科技大学",
+    "国防科大": "国防科技大学",
+    "第二军医大学": "海军军医大学",
+    "二医大": "海军军医大学",
+    "第四军医大学": "空军军医大学",
+    "四医大": "空军军医大学",
+    "航天工程大学": "军事航天部队航天工程大学",
+    "信息工程大学": "网络空间部队信息工程大学",
+    "战略支援部队信息工程大学": "网络空间部队信息工程大学",
+    "陆军军事交通学院": "联勤保障部队工程大学"
+  },
+  "military": [
+    {"name": "国防科技大学", "code": "MIL_NUDT", "city": "长沙", "is_985": true, "is_211": true, "alias": ["国防科学技术大学", "国防科大"]},
+    {"name": "陆军工程大学", "code": "MIL_ACE", "city": "南京", "is_985": false, "is_211": false, "alias": []},
+    {"name": "陆军兵种大学", "code": "MIL_ACB", "city": "合肥", "is_985": false, "is_211": false, "alias": []},
+    {"name": "陆军军医大学", "code": "MIL_AMU", "city": "重庆", "is_985": false, "is_211": false, "alias": ["第三军医大学"]},
+    {"name": "陆军步兵学院", "code": "MIL_AI", "city": "南昌", "is_985": false, "is_211": false, "alias": []},
+    {"name": "陆军防化学院", "code": "MIL_ADC", "city": "北京", "is_985": false, "is_211": false, "alias": []},
+    {"name": "海军工程大学", "code": "MIL_NUE", "city": "武汉", "is_985": false, "is_211": false, "alias": []},
+    {"name": "海军军医大学", "code": "MIL_NMU", "city": "上海", "is_985": false, "is_211": true, "alias": ["第二军医大学", "二医大"]},
+    {"name": "海军大连舰艇学院", "code": "MIL_DLNA", "city": "大连", "is_985": false, "is_211": false, "alias": []},
+    {"name": "海军潜艇学院", "code": "MIL_NS", "city": "青岛", "is_985": false, "is_211": false, "alias": []},
+    {"name": "海军航空大学", "code": "MIL_NAU", "city": "烟台", "is_985": false, "is_211": false, "alias": []},
+    {"name": "空军工程大学", "code": "MIL_AFE", "city": "西安", "is_985": false, "is_211": false, "alias": []},
+    {"name": "空军军医大学", "code": "MIL_AFMU", "city": "西安", "is_985": false, "is_211": true, "alias": ["第四军医大学", "四医大"]},
+    {"name": "空军航空大学", "code": "MIL_AVU", "city": "长春", "is_985": false, "is_211": false, "alias": []},
+    {"name": "空军预警学院", "code": "MIL_AWA", "city": "武汉", "is_985": false, "is_211": false, "alias": []},
+    {"name": "火箭军工程大学", "code": "MIL_RPE", "city": "西安", "is_985": false, "is_211": false, "alias": []},
+    {"name": "军事航天部队航天工程大学", "code": "MIL_ASAE", "city": "北京", "is_985": false, "is_211": false, "alias": ["航天工程大学"]},
+    {"name": "网络空间部队信息工程大学", "code": "MIL_CFIEU", "city": "郑州", "is_985": false, "is_211": false, "alias": ["信息工程大学", "战略支援部队信息工程大学"]},
+    {"name": "信息支援部队工程大学", "code": "MIL_ISIEU", "city": "武汉", "is_985": false, "is_211": false, "alias": []},
+    {"name": "联勤保障部队工程大学", "code": "MIL_JLSEU", "city": "重庆", "is_985": false, "is_211": false, "alias": ["陆军军事交通学院"]},
+    {"name": "武警工程大学", "code": "MIL_PAPEU", "city": "西安", "is_985": false, "is_211": false, "alias": []},
+    {"name": "武警警官学院", "code": "MIL_PAPO", "city": "成都", "is_985": false, "is_211": false, "alias": []}
+  ]
+}

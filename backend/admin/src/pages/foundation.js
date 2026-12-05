@@ -5,12 +5,15 @@ import { api } from "../api.js";
 export function useFoundation() {
   const foundation = ref(null);
   const foundationLoading = ref(false);
+  const military = ref(null);
+  const militaryLoading = ref(false);
 
   const foundationItems = computed(() => (foundation.value || {}).items || []);
   const foundationOk = computed(() => {
     const f = foundation.value || {};
     return `${f.ok_count || 0} / ${f.total || 0}`;
   });
+  const militaryRows = computed(() => (military.value || {}).military || []);
 
   // 把 coverage 数据拍平成若干「标签→值」对，供卡片展示；跳过复杂嵌套对象。
   function foundationPairs(data) {
@@ -41,8 +44,16 @@ export function useFoundation() {
     finally { foundationLoading.value = false; }
   }
 
+  async function loadMilitary() {
+    militaryLoading.value = true;
+    try {
+      military.value = await api("/api/admin/military");
+    } catch (e) { /* 未登录时静默 */ }
+    finally { militaryLoading.value = false; }
+  }
+
   return {
-    foundation, foundationLoading, foundationItems, foundationOk, foundationPairs,
-    loadFoundation,
+    foundation, foundationLoading, foundationItems, foundationOk, foundationPairs, loadFoundation,
+    military, militaryLoading, militaryRows, loadMilitary,
   };
 }

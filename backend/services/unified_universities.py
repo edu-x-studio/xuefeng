@@ -20,10 +20,11 @@ _DATA = os.path.join(os.path.dirname(__file__), "..", "data", "unified_universit
 _CACHE: dict | None = None
 _BY_CODE: dict[str, dict] = {}
 _BY_NAME: dict[str, dict] = {}
+_ALIAS: dict[str, str] = {}  # 军校旧名/别名 → 现役名
 
 
 def _load() -> dict:
-    global _CACHE, _BY_CODE, _BY_NAME
+    global _CACHE, _BY_CODE, _BY_NAME, _ALIAS
     if _CACHE is None:
         try:
             with open(_DATA, "r", encoding="utf-8") as f:
@@ -32,14 +33,19 @@ def _load() -> dict:
             _CACHE = {"meta": {}, "universities": []}
         _BY_CODE = {u["code"]: u for u in _CACHE.get("universities", [])}
         _BY_NAME = {u["name"]: u for u in _CACHE.get("universities", [])}
+        _ALIAS = {}
+        for u in _CACHE.get("universities", []):
+            for a in u.get("aliases", []):
+                _ALIAS[normalize_name(a)] = u["name"]
     return _CACHE
 
 
 def invalidate_cache() -> None:
-    global _CACHE, _BY_CODE, _BY_NAME
+    global _CACHE, _BY_CODE, _BY_NAME, _ALIAS
     _CACHE = None
     _BY_CODE = {}
     _BY_NAME = {}
+    _ALIAS = {}
 
 
 def normalize_name(name: str) -> str:
@@ -58,13 +64,27 @@ def by_code(code: str) -> dict | None:
 def by_name(name: str) -> dict | None:
     _load()
     key = normalize_name(name)
-    return _BY_NAME.get(key) or _BY_NAME.get(str(name or ""))
+    # 现役名优先；再查军校旧名别名（归一到现役名）
+    return (_BY_NAME.get(key) or _BY_NAME.get(str(name or ""))
+            or _BY_NAME.get(_ALIAS.get(key, "")))
 
 
 def code_of(name: str) -> str:
-    """校名 → 规范 code。精确 + 归一化匹配；匹配不到返回空串（不臆造）。"""
+    """校名 → 规范 code。精确 + 归一化 + 军校旧名别名；匹配不到返回空串（不臆造）。"""
     u = by_name(name)
     return u["code"] if u else ""
+
+
+def canonical_military_name(name: str) -> str:
+    """军校现役名或旧名别名 → 现役规范名；非军校返回空串。
+
+    供校线匹配在模糊匹配前精确归一（避免「国防科学技术大学」误配中科大）。
+    """
+    _load()
+    key = normalize_name(name)
+    canonical = _ALIAS.get(key, key)
+    u = _BY_NAME.get(canonical)
+    return u["name"] if u and u.get("is_military") else ""
 
 
 def military() -> list[dict]:
@@ -97,4 +117,24 @@ def coverage() -> dict:
         "military": sum(1 for u in rows if u.get("is_military")),
         "elite_985": sum(1 for u in rows if u.get("is_985")),
         "source": m.get("source", ""),
+        # G3a/U2 军校核验：来源覆盖、别名归一、重复检测、身份字段一致性
+        "military_with_source": sum(1 for u in rows
+                                    if u.get("is_military") and str(u.get("source_url", "")).startswith("http")),
+        "military_non_general": sum(1 for u in rows
+                                    if u.get("is_military") and u.get("in_general_pool") is False),
+        "military_aliases": sum(len(u.get("aliases", [])) for u in rows if u.get("is_military")),
+        "military_duplicate_names": _duplicate_names(rows),
+        "military_source_url": m.get("military_source_url", ""),
+        "military_data_date": m.get("military_data_date", ""),
     }
+
+
+def _duplicate_names(rows: list[dict]) -> list[str]:
+    seen: set[str] = set()
+    dup: set[str] = set()
+    for u in rows:
+        n = u.get("name", "")
+        if n in seen:
+            dup.add(n)
+        seen.add(n)
+    return sorted(dup)

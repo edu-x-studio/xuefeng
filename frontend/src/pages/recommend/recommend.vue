@@ -87,7 +87,8 @@
         </view>
         <view v-else-if="result" class="notice">
           <app-icon name="info" color="#8f96a2" :size="28"></app-icon>
-          <text class="notice-t">该省尚未导入院校级投档线，院校行不含「去年最低」。可在管理端「校线导入」上传官方原表后重新生成。</text>
+          <text class="notice-t">该省尚未导入院校级投档线，院校行不含「去年最低」。可同步已有校线种子后重新生成。</text>
+          <sync-action target="school_lines" :province="f.province" label="同步院校投档线" @done="onSynced"></sync-action>
         </view>
 
         <!-- 档位卡：左侧色条 + 档位图标，扫读即分档 -->
@@ -232,6 +233,9 @@ function isShared(t: any) {
 function isEmptyTier(t: any) {
   return !hasSchools(t) && !t.pool_shared_with;
 }
+
+// 前端按需同步完成后：重跑推荐，让「去年最低」等校线字段出现
+function onSynced() { run(); }
 
 async function run() {
   err.value = "";

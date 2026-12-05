@@ -28,7 +28,7 @@ FastAPI 应用，提供：
 """
 import os
 
-from fastapi import FastAPI, HTTPException, Query
+from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import RedirectResponse
 from fastapi.staticfiles import StaticFiles
@@ -50,6 +50,7 @@ from services import employment as EM
 from services import civil_service as CS
 from services import observability as OBS
 from services import db_config as DBC
+from services import client_sync as CLS
 from db import init_db
 from db import repository as repo
 from routers import admin as admin_api
@@ -542,6 +543,36 @@ def same_rank_schools(province: str, subject: str,
 def same_rank_coverage():
     """同分去向可用性：哪些省/年份有逐校投档线。"""
     return SR.coverage()
+
+
+# ---------------------------------------------------------------- 前端按需同步（受控）
+class ClientSyncRequest(BaseModel):
+    target: str = Field(..., description="同步目标：rank_table / school_lines / admission")
+    province: str = Field("", max_length=16, description="省份（rank_table 必填）")
+    year: int | None = Field(None, ge=2015, le=2030, description="年份（rank_table 可选）")
+
+
+@app.get("/api/client-sync/catalog")
+def client_sync_catalog():
+    """前端按需同步：返回可同步的数据类与开关/限流状态（只读，前端据此决定显示按钮）。"""
+    return CLS.catalog()
+
+
+@app.post("/api/client-sync")
+def client_sync(req: ClientSyncRequest, request: Request):
+    """前端「未同步提示 → 立即同步」的受控入口。
+
+    复用 admin 同款固定源同步引擎，但带开关 / 单 IP 限流 / 白名单 / 审计留痕。
+    写库失败或解析失败时抛 4xx，前端优雅降级为「稍后重试 / 去管理端」。
+    """
+    ip = CLS._client_ip(request)
+    try:
+        return CLS.run(req.target, province=req.province, year=req.year, ip=ip)
+    except HTTPException:
+        raise
+    except Exception as exc:  # noqa: BLE001 - 同步引擎异常转用户友好错误
+        CLS._audit(req.target, ip, "failed", f"异常：{type(exc).__name__}: {exc}")
+        raise HTTPException(status_code=500, detail="同步失败，请稍后重试或联系管理员")
 
 
 @app.get("/api/employment/jobs")

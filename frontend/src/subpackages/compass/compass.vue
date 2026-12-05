@@ -53,6 +53,7 @@
             <app-icon name="info" color="var(--xf-text-4)" :size="56"></app-icon>
             <text class="xf-empty-title">该年暂无 {{ province }} 的省控线</text>
             <text class="xf-empty-desc">换一个年份或省份看看；其余年份仍有数据。</text>
+            <sync-action target="admission" :province="province" :year="year" label="同步录取数据" @done="onSynced"></sync-action>
           </view>
         </view>
 
@@ -286,6 +287,12 @@ const crossMax = computed(() => {
 function barWidth(score: any) {
   const mx = crossMax.value || 1;
   return Math.max(6, Math.round((score / mx) * 100));
+}
+
+// 前端按需同步完成后：刷新年份/省份清单与当前省数据
+async function onSynced() {
+  await loadYears();
+  await loadSingle();
 }
 
 async function loadYears() {

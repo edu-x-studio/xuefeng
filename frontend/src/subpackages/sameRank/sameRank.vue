@@ -42,6 +42,7 @@
       <view v-if="err" class="err">
         <app-icon name="alert" color="#ff8787" :size="26"></app-icon>
         <text class="err-t">{{ err }}</text>
+        <sync-action v-if="isMissingData" target="school_lines" :province="province" label="同步该校投档线" @done="onSynced"></sync-action>
       </view>
 
       <!-- 结果 -->
@@ -102,7 +103,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted } from "vue";
+import { ref, computed, onMounted } from "vue";
 import { api } from "@/utils/api";
 import { useToast } from "wot-design-uni";
 import { themeVars } from "@/utils/theme";
@@ -121,6 +122,11 @@ const delta = ref(3000);
 const loading = ref(false);
 const err = ref("");
 const result = ref<any>(null);
+
+// 错误文案判定为「数据缺失」时才显示同步按钮（而非输入错误/网络错误）
+const isMissingData = computed(() =>
+  /暂无|未导入|没有|未收录|未覆盖|无数据/.test(err.value));
+function onSynced() { doSearch(); }
 
 function bandLabel(b: any) {
   return ({ ahead: "冲", near: "稳", behind: "保" } as any)[b] || b;

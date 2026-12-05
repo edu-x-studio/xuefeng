@@ -107,6 +107,10 @@ export const api = {
   civilOverview: () => request("GET", "/api/civil-service/overview"),
   civilByMajor: (major: string) => request("GET", "/api/civil-service/by-major", { major }),
   civilRanking: (params: unknown) => request("GET", "/api/civil-service/ranking", params),
+  // 前端按需同步：未同步提示处「立即同步」直达后端受控同步入口
+  clientSyncCatalog: () => request("GET", "/api/client-sync/catalog"),
+  clientSync: (payload: { target: string; province?: string; year?: number }) =>
+    request("POST", "/api/client-sync", payload),
 };
 
 export default api;

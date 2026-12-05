@@ -8,6 +8,7 @@
 // data URI 交给 image 是唯一 H5/小程序/App 三端都稳的渲染方式。
 import { computed } from "vue";
 import { iconSrc } from "@/utils/icons";
+import { themeState, resolveIconColor } from "@/utils/theme";
 
 const props = defineProps({
   name: { type: String, required: true },
@@ -17,7 +18,11 @@ const props = defineProps({
   opacity: { type: [Number, String], default: 1 },
 });
 
-const src = computed(() => iconSrc(props.name, props.color, Number(props.width) || 1.7));
+// 图标色跟随主题：读取 themeState.id 建立响应式依赖，主题切换时重新解析并生成 data URI。
+const src = computed(() => {
+  void themeState.id;
+  return iconSrc(props.name, resolveIconColor(props.color), Number(props.width) || 1.7);
+});
 const box = computed(() => {
   const s = typeof props.size === "number" ? props.size + "rpx" : props.size;
   return { width: s, height: s, opacity: props.opacity };

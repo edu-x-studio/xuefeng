@@ -329,8 +329,8 @@ function goGroups(s: any) {
 .sum-source { flex: 1; font-size: 21rpx; color: var(--xf-text-4); line-height: 1.5; }
 
 /* 声明条 */
-.notice { display: flex; align-items: flex-start; gap: 12rpx; margin-top: 16rpx; padding: 16rpx 18rpx; border-radius: var(--xf-r-sm); background: rgba(143, 150, 162, 0.08); border: 1rpx solid var(--xf-line); }
-.notice--real { background: rgba(109, 179, 242, 0.08); border-color: rgba(109, 179, 242, 0.28); }
+.notice { display: flex; align-items: flex-start; gap: 12rpx; margin-top: 16rpx; padding: 16rpx 18rpx; border-radius: var(--xf-r-sm); background: var(--xf-fill-2); border: 1rpx solid var(--xf-line); }
+.notice--real { background: var(--xf-match-soft); border-color: var(--xf-match); }
 .notice-t { flex: 1; font-size: 21rpx; color: var(--xf-text-3); line-height: 1.65; }
 
 /* 档位卡 */
@@ -356,10 +356,10 @@ function goGroups(s: any) {
 /* 院校行 */
 .schools { margin-top: 8rpx; }
 .school { padding: 16rpx 0; min-height: 88rpx; border-top: 1rpx solid var(--xf-line-soft); }
-.school:active { background: rgba(255, 255, 255, 0.02); }
+.school:active { background: var(--xf-fill); }
 .school-top { display: flex; align-items: center; justify-content: space-between; gap: 12rpx; }
 .school-right { display: flex; align-items: center; gap: 10rpx; }
-.school-nature { font-size: 19rpx; color: var(--xf-text-3); border: 1rpx solid var(--xf-line); border-radius: 6rpx; padding: 2rpx 8rpx; }
+.school-nature { font-size: 19rpx; color: var(--xf-text-3); border: 1rpx solid var(--xf-line); border-radius: 0; padding: 2rpx 8rpx; }
 .school-name { font-size: 26rpx; color: var(--xf-text); font-weight: 600; }
 .school-meta { display: block; font-size: 20rpx; color: var(--xf-text-4); margin-top: 5rpx; }
 .school-line { display: flex; align-items: center; gap: 8rpx; margin-top: 6rpx; }
@@ -372,7 +372,7 @@ function goGroups(s: any) {
 .note { display: block; font-size: 21rpx; color: var(--xf-demo); line-height: 1.7; }
 
 /* 草稿入口 */
-.draft-row { display: flex; align-items: center; gap: 10rpx; margin-top: 18rpx; padding: 18rpx; min-height: 88rpx; border: 1rpx dashed rgba(95, 216, 127, 0.45); border-radius: var(--xf-r-md); background: rgba(95, 216, 127, 0.05); }
-.draft-dot { width: 14rpx; height: 14rpx; border-radius: 50%; background: var(--xf-danger); margin-right: 6rpx; box-shadow: 0 0 8rpx 1rpx rgba(229, 72, 77, 0.6); }
+.draft-row { display: flex; align-items: center; gap: 10rpx; margin-top: 18rpx; padding: 18rpx; min-height: 88rpx; border: 1rpx dashed var(--xf-safe); border-radius: var(--xf-r-md); background: var(--xf-safe-soft); }
+.draft-dot { width: 14rpx; height: 14rpx; border-radius: 50%; background: var(--xf-danger); margin-right: 6rpx; box-shadow: 0 0 8rpx 1rpx var(--xf-danger); }
 .draft-txt { flex: 1; font-size: 23rpx; color: var(--xf-text-2); }
 </style>

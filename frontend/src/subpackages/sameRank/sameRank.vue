@@ -197,12 +197,12 @@ onMounted(() => {
 .filter-k { width: 88rpx; flex-shrink: 0; font-size: 26rpx; color: var(--xf-text-3); }
 .chips { flex: 1; white-space: nowrap; }
 .chip { display: inline-block; padding: 10rpx 24rpx; margin-right: 12rpx; font-size: 26rpx; color: var(--xf-text-2); border: 1rpx solid var(--xf-line); border-radius: 100rpx; }
-.chip.on { color: #1a1a1a; background: #ffd24d; border-color: #ffd24d; font-weight: 600; }
+.chip.on { color: #252826; background: var(--xf-gold); border-color: var(--xf-gold); font-weight: 600; }
 .tag-row { display: flex; flex-wrap: wrap; gap: 12rpx; }
 .tag { padding: 10rpx 24rpx; font-size: 26rpx; color: var(--xf-text-2); border: 1rpx solid var(--xf-line); border-radius: 100rpx; }
-.tag.on { color: #1a1a1a; background: #ffd24d; border-color: #ffd24d; font-weight: 600; }
+.tag.on { color: #252826; background: var(--xf-gold); border-color: var(--xf-gold); font-weight: 600; }
 .form-hint { font-size: 23rpx; color: var(--xf-text-3); line-height: 1.5; }
-.err { display: flex; align-items: center; gap: 12rpx; padding: 24rpx; margin-bottom: 24rpx; background: rgba(255,119,119,0.08); border: 1rpx solid rgba(255,119,119,0.3); border-radius: var(--xf-r-md); }
+.err { display: flex; align-items: center; gap: 12rpx; padding: 24rpx; margin-bottom: 24rpx; background: var(--xf-danger-soft); border: 1rpx solid var(--xf-danger); border-radius: var(--xf-r-md); }
 .err-t { font-size: 26rpx; color: #ff9b9b; line-height: 1.5; }
 .result-head { margin: 8rpx 0 20rpx; }
 .rh-title { display: block; font-size: 32rpx; font-weight: 700; color: var(--xf-text); }
@@ -211,27 +211,27 @@ onMounted(() => {
 .lg-item { display: flex; align-items: center; gap: 8rpx; font-size: 23rpx; color: var(--xf-text-3); }
 .dot { width: 16rpx; height: 16rpx; border-radius: 50%; }
 .dot-ahead { background: #ff8f6b; }
-.dot-near { background: #ffd24d; }
-.dot-behind { background: #5fd87f; }
+.dot-near { background: var(--xf-gold); }
+.dot-behind { background: var(--xf-safe); }
 .school-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 20rpx; }
 .school-name { font-size: 30rpx; font-weight: 600; color: var(--xf-text); }
 .school-badge { font-size: 22rpx; padding: 6rpx 18rpx; border-radius: 100rpx; }
-.band-ahead { color: #ff8f6b; background: rgba(255,143,107,0.12); }
-.band-near { color: #ffd24d; background: rgba(255,210,77,0.12); }
-.band-behind { color: #5fd87f; background: rgba(95,216,127,0.12); }
+.band-ahead { color: #ff8f6b; background: var(--xf-danger-soft); }
+.band-near { color: var(--xf-gold); background: var(--xf-gold-soft); }
+.band-behind { color: var(--xf-safe); background: var(--xf-safe-soft); }
 .school-metrics { display: flex; gap: 12rpx; }
-.metric { flex: 1; background: var(--xf-bg); border-radius: 12rpx; padding: 16rpx 8rpx; text-align: center; }
+.metric { flex: 1; background: var(--xf-bg); border-radius: 0; padding: 16rpx 8rpx; text-align: center; }
 .m-v { display: block; font-size: 30rpx; font-weight: 700; color: var(--xf-text); }
 .m-k { display: block; margin-top: 6rpx; font-size: 22rpx; color: var(--xf-text-3); }
 .gap-ahead { color: #ff8f6b; }
-.gap-near { color: #ffd24d; }
-.gap-behind { color: #5fd87f; }
+.gap-near { color: var(--xf-gold); }
+.gap-behind { color: var(--xf-safe); }
 .school-foot { display: flex; align-items: center; flex-wrap: wrap; gap: 16rpx; margin-top: 20rpx; }
-.src-badge { font-size: 21rpx; padding: 6rpx 16rpx; border-radius: 8rpx; }
-.src-official { color: #6db3f2; background: rgba(109,179,242,0.12); }
-.src-est { color: #9aa3b2; background: rgba(154,163,178,0.12); }
+.src-badge { font-size: 21rpx; padding: 6rpx 16rpx; border-radius: 0; }
+.src-official { color: var(--xf-match); background: var(--xf-match-soft); }
+.src-est { color: #9aa3b2; background: var(--xf-fill-2); }
 .foot-batch { font-size: 22rpx; color: var(--xf-text-3); }
-.foot-link { font-size: 22rpx; color: #6db3f2; margin-left: auto; }
+.foot-link { font-size: 22rpx; color: var(--xf-match); margin-left: auto; }
 .notes { margin-top: 8rpx; }
 .note { display: block; font-size: 22rpx; color: var(--xf-text-3); line-height: 1.6; margin-bottom: 8rpx; }
 .xf-empty { display: flex; flex-direction: column; align-items: center; padding: 60rpx 20rpx; gap: 16rpx; }

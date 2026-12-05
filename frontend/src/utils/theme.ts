@@ -36,6 +36,14 @@ export const THEMES = [
       "--xf-surface-3": "#37423E",
       "--xf-line": "#3A4643",
       "--xf-line-soft": "#303A37",
+      // soft：语义色的低透明背景（深色底上用更深的同色相块表达层级）
+      "--xf-reach-soft": "#3A2E1E",
+      "--xf-match-soft": "#243640",
+      "--xf-safe-soft": "#223A2E",
+      "--xf-danger-soft": "#3A2521",
+      "--xf-gold-soft": "#37301F",
+      "--xf-fill-2": "#272F2E",
+      "--xf-fill-3": "#202827",
       "--xf-text": "#F1EDE2",
       "--xf-text-2": "#CDC7B7",
       "--xf-text-3": "#9FAE9B",
@@ -75,10 +83,18 @@ export const THEMES = [
       "--xf-surface-3": "#E9E3D2",
       "--xf-line": "#D8D2C4",
       "--xf-line-soft": "#E6E0D0",
+      // soft：语义色的低透明背景（浅色底上用极浅的同色相块表达层级）
+      "--xf-reach-soft": "#F3E9D8",
+      "--xf-match-soft": "#E4ECEA",
+      "--xf-safe-soft": "#E4EBE0",
+      "--xf-danger-soft": "#F2E2DB",
+      "--xf-gold-soft": "#F1EAD9",
+      "--xf-fill-2": "#F0EBDD",
+      "--xf-fill-3": "#E9E3D2",
       "--xf-text": "#252826",
       "--xf-text-2": "#55584F",
-      "--xf-text-3": "#6E7A6B",
-      "--xf-text-4": "#939B8D",
+      "--xf-text-3": "#5F6B5C", // 加深至 ≥4.5:1（原 #6E7A6B 仅 3.89:1）
+      "--xf-text-4": "#7A8274", // 四级注文 ≥3:1
       // 新增别名令牌（五角色语义）
       "--xf-accent": "#334A4D", // 主色·鸦青
       "--xf-assist": "#9FAE9B", // 辅助·沧浪
@@ -275,6 +291,22 @@ export const tokens = {
   space: { xs: "8rpx", sm: "12rpx", md: "18rpx", lg: "24rpx", xl: "36rpx" },
   motion: { fast: "140ms", base: "180ms" },
 };
+
+// 图标色跟随主题：app-icon 内部把 SVG data URI 里的旧硬编码色映射到当前令牌。
+// （CSS 用 var(--xf-*) 即可跟随，无需此步；图标色因编码进 data URI 才需要运行时解析。）
+const ICON_COLOR_MAP: Record<string, string> = {
+  "#ffd24d": "--xf-gold", "#c9a53a": "--xf-gold-dim", "#e6e8ec": "--xf-text-2",
+  "#c2c8d0": "--xf-text-2", "#8a909c": "--xf-text-2",
+  "#8f96a2": "--xf-text-3", "#98a0ac": "--xf-text-3",
+  "#6f7683": "--xf-text-4", "#7e8796": "--xf-text-4",
+  "#5fd87f": "--xf-safe", "#f0ad4e": "--xf-reach", "#6db3f2": "--xf-match",
+  "#e5484d": "--xf-danger", "#ff6b6b": "--xf-danger", "#ff8787": "--xf-danger-text",
+};
+export function resolveIconColor(color: string): string {
+  const token = ICON_COLOR_MAP[(color || "").toLowerCase()];
+  if (!token) return color;
+  return themeById(_active).vars[token] || color;
+}
 
 // 档位 → 语义色（冲/稳/保 全站统一，跟随当前主题）
 export function levelColor(level: string) {

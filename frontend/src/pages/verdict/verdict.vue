@@ -59,9 +59,12 @@
           </view>
         </view>
 
-        <!-- 主结果卡：结论一句话 + 位次尺，放同一张卡里，视线不打断 -->
+        <!-- 结论笺：新中式——宣纸底 + 宋体判断语 + 一方朱印，去卡片壳与渐变 -->
         <view class="hero-card">
-          <text class="headline">{{ r.headline }}</text>
+          <view class="verdict-line">
+            <text class="headline">{{ r.headline }}</text>
+            <text class="seal">断</text>
+          </view>
 
           <view class="ruler">
             <view class="zones">
@@ -420,37 +423,53 @@ function goCivil() {
 .topbar-right { display: flex; align-items: center; gap: 16rpx; }
 .offline-tip {
   display: flex; align-items: flex-start; gap: 12rpx;
-  font-size: 22rpx; color: var(--xf-demo); background: rgba(240, 173, 78, 0.09);
-  border: 1rpx solid rgba(240, 173, 78, 0.3); border-radius: var(--xf-r-sm);
+  font-size: 22rpx; color: var(--xf-demo); background: var(--xf-reach-soft);
+  border: 1rpx solid var(--xf-reach); border-radius: var(--xf-r-sm);
   padding: 14rpx 18rpx; margin-bottom: 20rpx;
 }
 .offline-tip-t { flex: 1; line-height: 1.6; }
 .cond { font-size: 22rpx; color: var(--xf-text-3); letter-spacing: 1rpx; }
 
-/* 主结果卡：金边 + 渐变，让「结论」是全页唯一焦点 */
+/* 结论笺：新中式——宣纸底、1px 墨线、大留白；结论是全页唯一朱砂焦点 */
 .hero-card {
   position: relative;
-  padding: 30rpx 26rpx 26rpx;
-  border-radius: var(--xf-r-lg);
-  background: linear-gradient(150deg, rgba(255, 210, 77, 0.13), rgba(255, 210, 77, 0.02) 58%), var(--xf-surface);
-  border: 1rpx solid rgba(255, 210, 77, 0.3);
+  padding: 40rpx 28rpx 30rpx;
+  border-radius: 0;
+  background: transparent;
+  border: none;
+  border-bottom: 1rpx solid var(--xf-line);
 }
-.headline { display: block; font-size: 42rpx; line-height: 1.5; font-weight: 700; color: var(--xf-gold); letter-spacing: 1rpx; }
+.verdict-line { display: flex; align-items: flex-start; gap: 18rpx; }
+/* 判断语用宋体骨相：H5 走系统宋体栈，小程序自然降级为黑体（不加载字体文件） */
+.headline {
+  flex: 1; min-width: 0; display: block;
+  font-family: "Songti SC", "STSong", "Noto Serif CJK SC", serif;
+  font-size: 46rpx; line-height: 1.5; font-weight: 600;
+  color: var(--xf-text); letter-spacing: 0.06em;
+}
+/* 朱砂小印：每页唯一高饱和焦点，题名之印 */
+.seal {
+  flex: 0 0 auto; width: 48rpx; height: 48rpx; margin-top: 6rpx;
+  display: flex; align-items: center; justify-content: center;
+  font-family: "Songti SC", "STSong", serif; font-size: 28rpx; font-weight: 700;
+  color: #F5F0E6; background: var(--xf-cinnabar);
+  border-radius: 0; box-shadow: none;
+}
 
 /* 位次带 */
 .ruler { margin: 34rpx 0 4rpx; }
-.zones { position: relative; height: 56rpx; border-radius: 8rpx; overflow: hidden; background: var(--xf-surface-3); }
+.zones { position: relative; height: 56rpx; border-radius: 0; overflow: hidden; background: var(--xf-surface-3); }
 .zone { position: absolute; top: 0; bottom: 0; border-right: 1rpx solid var(--xf-bg); }
-.zone.open { background: rgba(95, 216, 127, 0.2); }
-.zone.closed { background: rgba(120, 128, 140, 0.16); }
+.zone.open { background: var(--xf-safe-soft); }
+.zone.closed { background: var(--xf-fill-2); }
 .me { position: absolute; top: 0; bottom: 0; transform: translateX(-50%); transition: left 420ms var(--xf-ease); }
 .me-dot {
   position: absolute; top: 50%; left: 50%; width: 20rpx; height: 20rpx; margin: -10rpx 0 0 -10rpx;
-  border-radius: 50%; background: var(--xf-gold); box-shadow: 0 0 0 7rpx rgba(255, 210, 77, 0.2);
+  border-radius: 50%; background: var(--xf-accent); box-shadow: 0 0 0 6rpx var(--xf-match-soft);
 }
 .me-label {
   position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%);
-  font-size: 18rpx; color: var(--xf-gold); font-weight: 600; margin-bottom: 2rpx;
+  font-size: 18rpx; color: var(--xf-accent); font-weight: 600; margin-bottom: 2rpx;
 }
 .ticks { position: relative; height: 26rpx; margin-top: 10rpx; }
 .tick { position: absolute; top: 0; transform: translateX(-50%); font-size: 18rpx; color: var(--xf-text-4); }
@@ -479,7 +498,7 @@ function goCivil() {
 .guard {
   display: flex; align-items: flex-start; gap: 14rpx;
   margin-top: 18rpx; padding: 22rpx 22rpx; border-left: 6rpx solid var(--xf-danger);
-  background: rgba(229, 72, 77, 0.08); border-radius: 0 var(--xf-r-md) var(--xf-r-md) 0;
+  background: var(--xf-danger-soft); border-radius: 0 var(--xf-r-md) var(--xf-r-md) 0;
 }
 .guard-t { flex: 1; font-size: 25rpx; color: var(--xf-danger-text); line-height: 1.6; }
 
@@ -499,10 +518,10 @@ function goCivil() {
 .draft-row {
   display: flex; align-items: center; gap: 10rpx;
   margin-top: 20rpx; padding: 18rpx; min-height: 88rpx;
-  border: 1rpx dashed rgba(95, 216, 127, 0.45); border-radius: var(--xf-r-md);
-  background: rgba(95, 216, 127, 0.05);
+  border: 1rpx dashed var(--xf-safe); border-radius: var(--xf-r-md);
+  background: var(--xf-safe-soft);
 }
-.draft-dot { width: 14rpx; height: 14rpx; border-radius: 50%; background: var(--xf-danger); margin-right: 6rpx; box-shadow: 0 0 8rpx 1rpx rgba(229, 72, 77, 0.6); }
+.draft-dot { width: 14rpx; height: 14rpx; border-radius: 50%; background: var(--xf-danger); margin-right: 6rpx; box-shadow: 0 0 8rpx 1rpx var(--xf-danger); }
 .draft-txt { flex: 1; font-size: 23rpx; color: var(--xf-text-2); }
 
 /* 次级链接 */
@@ -518,9 +537,8 @@ function goCivil() {
 }
 .intro-card {
   width: 100%; max-width: 640rpx;
-  background: var(--xf-surface); border: 1rpx solid rgba(255, 210, 77, 0.3);
+  background: var(--xf-surface); border: 1rpx solid var(--xf-line);
   border-radius: var(--xf-r-lg); padding: 30rpx 26rpx 24rpx;
-  box-shadow: 0 24rpx 64rpx rgba(0, 0, 0, 0.5);
 }
 .intro-head { display: flex; align-items: center; gap: 16rpx; }
 .intro-head-body { flex: 1; min-width: 0; }
@@ -531,7 +549,7 @@ function goCivil() {
 .intro-step:first-child { border-top: none; }
 .intro-n {
   flex: 0 0 auto; width: 40rpx; height: 40rpx; border-radius: 50%;
-  background: rgba(255, 210, 77, 0.14); color: var(--xf-gold);
+  background: var(--xf-gold-soft); color: var(--xf-gold);
   font-size: 21rpx; font-weight: 700;
   display: flex; align-items: center; justify-content: center;
 }

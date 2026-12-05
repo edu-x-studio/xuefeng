@@ -45,11 +45,19 @@ export default {
   --xf-surface-3: #E9E3D2;
   --xf-line: #D8D2C4;
   --xf-line-soft: #E6E0D0;
+  /* soft 背景（语义色低透明，浅色） */
+  --xf-reach-soft: #F3E9D8;
+  --xf-match-soft: #E4ECEA;
+  --xf-safe-soft: #E4EBE0;
+  --xf-danger-soft: #F2E2DB;
+  --xf-gold-soft: #F1EAD9;
+  --xf-fill-2: #F0EBDD;
+  --xf-fill-3: #E9E3D2;
   /* 字（4 级） */
   --xf-text: #252826;
   --xf-text-2: #55584F;
-  --xf-text-3: #6E7A6B;
-  --xf-text-4: #939B8D;
+  --xf-text-3: #5F6B5C;
+  --xf-text-4: #7A8274;
   /* 五角色语义（新增） */
   --xf-accent: #334A4D;
   --xf-assist: #9FAE9B;
@@ -139,13 +147,13 @@ view, text, input, textarea, picker, scroll-view {
   border: 1rpx solid var(--xf-line);
   color: var(--xf-text-3); background: var(--xf-fill);
 }
-.xf-chip--official { color: var(--xf-official); border-color: rgba(95, 216, 127, 0.38); background: rgba(95, 216, 127, 0.08); }
-.xf-chip--real { color: var(--xf-real); border-color: rgba(109, 179, 242, 0.38); background: rgba(109, 179, 242, 0.08); }
-.xf-chip--est { color: var(--xf-est); border-color: rgba(154, 160, 170, 0.3); background: rgba(154, 160, 170, 0.07); }
-.xf-chip--demo { color: var(--xf-demo); border-color: rgba(240, 173, 78, 0.4); background: rgba(240, 173, 78, 0.1); }
-.xf-chip--reach { color: var(--xf-reach); border-color: rgba(240, 173, 78, 0.35); }
-.xf-chip--match { color: var(--xf-match); border-color: rgba(109, 179, 242, 0.35); }
-.xf-chip--safe { color: var(--xf-safe); border-color: rgba(95, 216, 127, 0.35); }
+.xf-chip--official { color: var(--xf-official); border-color: var(--xf-safe); background: var(--xf-safe-soft); }
+.xf-chip--real { color: var(--xf-real); border-color: var(--xf-match); background: var(--xf-match-soft); }
+.xf-chip--est { color: var(--xf-est); border-color: var(--xf-text-4); background: var(--xf-fill-2); }
+.xf-chip--demo { color: var(--xf-demo); border-color: var(--xf-reach); background: var(--xf-reach-soft); }
+.xf-chip--reach { color: var(--xf-reach); border-color: var(--xf-reach); }
+.xf-chip--match { color: var(--xf-match); border-color: var(--xf-match); }
+.xf-chip--safe { color: var(--xf-safe); border-color: var(--xf-safe); }
 
 /* ---- 动作行（替代一屏三四个等权按钮：主次分明，且能带图标）---- */
 .xf-action {
@@ -156,21 +164,21 @@ view, text, input, textarea, picker, scroll-view {
   transition: transform var(--xf-ease) 140ms, border-color var(--xf-ease) 140ms;
 }
 .xf-action:active { transform: scale(0.985); border-color: var(--xf-gold-dim); }
-.xf-action--primary { background: linear-gradient(135deg, rgba(255, 210, 77, 0.16), rgba(255, 210, 77, 0.04)); border-color: rgba(255, 210, 77, 0.42); }
+.xf-action--primary { background: linear-gradient(135deg, var(--xf-gold-soft), var(--xf-gold)); border-color: var(--xf-gold); }
 .xf-action-label { flex: 1; min-width: 0; }
 .xf-action-title { display: block; font-size: 27rpx; font-weight: 600; color: var(--xf-text); }
 .xf-action-desc { display: block; margin-top: 4rpx; font-size: 21rpx; color: var(--xf-text-3); line-height: 1.5; }
 /* 图标底座：让线条图标有落点，不飘在文字旁 */
 .xf-tile {
-  flex: 0 0 auto; width: 64rpx; height: 64rpx; border-radius: 18rpx;
+  flex: 0 0 auto; width: 64rpx; height: 64rpx; border-radius: 0;
   display: flex; align-items: center; justify-content: center;
   background: var(--xf-fill); border: 1rpx solid var(--xf-line);
 }
-.xf-tile--gold { background: rgba(255, 210, 77, 0.12); border-color: rgba(255, 210, 77, 0.3); }
-.xf-tile--reach { background: rgba(240, 173, 78, 0.12); border-color: rgba(240, 173, 78, 0.28); }
-.xf-tile--match { background: rgba(109, 179, 242, 0.12); border-color: rgba(109, 179, 242, 0.28); }
-.xf-tile--safe { background: rgba(95, 216, 127, 0.12); border-color: rgba(95, 216, 127, 0.28); }
-.xf-tile--danger { background: rgba(229, 72, 77, 0.14); border-color: rgba(229, 72, 77, 0.36); }
+.xf-tile--gold { background: var(--xf-gold-soft); border-color: var(--xf-gold); }
+.xf-tile--reach { background: var(--xf-reach-soft); border-color: var(--xf-reach); }
+.xf-tile--match { background: var(--xf-match-soft); border-color: var(--xf-match); }
+.xf-tile--safe { background: var(--xf-safe-soft); border-color: var(--xf-safe); }
+.xf-tile--danger { background: var(--xf-danger-soft); border-color: var(--xf-danger); }
 
 /* ---- 空状态：永远给「下一步做什么」，而不是一句「暂无数据」---- */
 .xf-empty { padding: 56rpx 24rpx; text-align: center; }
@@ -181,7 +189,7 @@ view, text, input, textarea, picker, scroll-view {
 .xf-skel {
   background: linear-gradient(100deg, var(--xf-shimmer-1) 20%, var(--xf-shimmer-2) 38%, var(--xf-shimmer-1) 56%);
   background-size: 260% 100%;
-  border-radius: 10rpx;
+  border-radius: 0;
   animation: xf-shimmer 1.25s ease-in-out infinite;
 }
 .xf-skel-line { height: 24rpx; margin-bottom: 14rpx; }

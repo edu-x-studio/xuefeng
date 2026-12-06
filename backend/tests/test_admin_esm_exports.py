@@ -84,3 +84,11 @@ def test_vendor_sourcemap_refs_resolve():
             if not map_path.exists():
                 dangling.append(f"{js.name} -> {m.group(1)} (不存在)")
     assert not dangling, "悬空的 sourcemap 引用:\n" + "\n".join(dangling)
+
+
+def test_admin_static_no_cache_middleware():
+    """后台静态资源必须禁缓存，否则 pull 新代码后浏览器仍加载旧的 ESM 导致整页空白。"""
+    main_py = (SRC.parents[1] / "main.py").read_text(encoding="utf-8")
+    assert "@app.middleware(\"http\")" in main_py, "缺少 HTTP 中间件"
+    assert "no-cache" in main_py, "未给静态资源设置 no-cache"
+    assert "path.startswith(\"/admin/\")" in main_py, "no-cache 中间件未限定 /admin 路径"

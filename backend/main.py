@@ -93,6 +93,18 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+# 管理端静态资源禁缓存：免构建 Vue ESM 若被浏览器启发式缓存，pull 新代码后
+# 仍会加载旧的 main.js/vue.js，典型症状是 "does not provide an export named ..." 整页空白。
+# no-cache 让浏览器每次向服务器校验（变了拿 200、没变拿 304），兼顾正确性与带宽。
+@app.middleware("http")
+async def _admin_no_cache(request: Request, call_next):
+    response = await call_next(request)
+    path = request.url.path
+    if path == "/admin" or path.startswith("/admin/"):
+        response.headers["Cache-Control"] = "no-cache"
+    return response
+
+
 # 访问日志：每请求一个 request id + 一行 JSON（慢请求标 warn）
 OBS.install(app)
 

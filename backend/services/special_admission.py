@@ -22,11 +22,14 @@ _CACHE: dict | None = None
 def _load() -> dict:
     global _CACHE
     if _CACHE is None:
-        try:
-            with open(_DATA, "r", encoding="utf-8") as f:
-                _CACHE = json.load(f)
-        except Exception:
-            _CACHE = {"meta": {}, "types": {}}
+        from services import authoritative as AUTH
+
+        _doc = AUTH.doc("special_admission")
+        if isinstance(_doc, dict) and _doc:
+            _CACHE = _doc
+        else:
+            # DB 尚未播种：不固化空缓存，保留 None 以便下次重试（避免收集期污染）。
+            return {"meta": {}, "types": {}}
     return _CACHE
 
 

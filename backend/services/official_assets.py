@@ -18,16 +18,25 @@ from services import content as CT
 
 DATA_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data")
 
+# 文件名 → 权威表 namespace（D0：运行时只读 DB，JSON 降级为构建期种子）
+_NS = {
+    "civil_service_official.json": "civil_service_official",
+    "volunteer_limits_official.json": "volunteer_limits_official",
+    "employment_reports.json": "employment_reports",
+    "province_admission_sources.json": "province_admission_sources",
+}
+
 
 def _load(name: str) -> dict:
-    path = os.path.join(DATA_DIR, name)
-    if not os.path.exists(path):
+    from services import authoritative as AUTH
+
+    ns = _NS.get(name)
+    if not ns:
         return {}
-    try:
-        with open(path, "r", encoding="utf-8") as f:
-            return json.load(f) or {}
-    except (OSError, ValueError):
+    doc = AUTH.doc(ns)
+    if not isinstance(doc, dict):
         return {}
+    return doc
 
 
 def _first_url(obj: dict, keys=("source_url", "url", "original_url")) -> str:

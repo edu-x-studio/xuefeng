@@ -25,7 +25,8 @@ from .models import (AdminUser, AdmissionBaseline, CivilServiceStat,
 
 DATA_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "data"))
 SHARED_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "shared"))
-TARGETS = ("universities", "admission", "content", "employment", "civil_service", "admin",
+TARGETS = ("authoritative",  # D0：功能数据权威源文档（须最先灌库，其余服务读此表）
+           "universities", "admission", "content", "employment", "civil_service", "admin",
            # L0–L4 新增地基真源落库目标
            "identity", "major_catalog", "military", "military_scores", "foundation_kv", "rank_segments")
 
@@ -987,6 +988,10 @@ def ensure_admin(session) -> dict:
 
 def _run(session, targets: list[str]) -> dict:
     result = {}
+    if "authoritative" in targets:
+        from services import authoritative as AUTH
+
+        result["authoritative"] = AUTH.seed_into(session)
     if "universities" in targets:
         result["universities"] = sync_universities(session)
         result["elite"] = sync_elite(session)
@@ -1024,7 +1029,11 @@ def sync_all(targets: list[str] | None = None, force: bool = False) -> dict:
     with session_scope() as session:
         for target in targets:
             sig_key = f"seed_sig:{target}"
-            if target == "universities":
+            if target == "authoritative":
+                from services.authoritative import SEEDS as _AUTH_SEEDS
+
+                sig = _signature(*[os.path.join(DATA_DIR, f) for f in _AUTH_SEEDS.values()])
+            elif target == "universities":
                 sig = _signature(os.path.join(DATA_DIR, "universities_national.json"),
                                  os.path.join(DATA_DIR, "universities.json"))
             elif target == "admission":

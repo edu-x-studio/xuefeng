@@ -32,11 +32,13 @@ _CACHE: dict | None = None
 def _load() -> dict:
     global _CACHE
     if _CACHE is None:
-        try:
-            with open(_DATA, "r", encoding="utf-8") as f:
-                _CACHE = json.load(f)
-        except Exception:
-            _CACHE = {"meta": {}, "provinces": {}, "mirror_provinces": {}}
+        from services import authoritative as AUTH
+
+        _doc = AUTH.doc("exam_authorities")
+        if isinstance(_doc, dict) and _doc:
+            _CACHE = _doc
+        else:
+            return {"meta": {}, "provinces": {}, "mirror_provinces": {}}
     return _CACHE
 
 

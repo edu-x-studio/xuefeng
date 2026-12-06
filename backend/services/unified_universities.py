@@ -29,11 +29,14 @@ _ALIAS: dict[str, str] = {}  # 军校旧名/别名 → 现役名
 def _load() -> dict:
     global _CACHE, _BY_CODE, _BY_NAME, _ALIAS
     if _CACHE is None:
-        try:
-            with open(_DATA, "r", encoding="utf-8") as f:
-                _CACHE = json.load(f)
-        except Exception:
-            _CACHE = {"meta": {}, "universities": []}
+        # D0：DB 权威源唯一读取（不再读 JSON 种子）。
+        from services import authoritative as AUTH
+
+        _doc = AUTH.doc("unified_universities")
+        if not isinstance(_doc, dict) or not _doc.get("universities"):
+            # DB 尚未播种：不固化空缓存，保留 None 以便下次重试。
+            return {"meta": {}, "universities": []}
+        _CACHE = _doc
         _BY_CODE = {u["code"]: u for u in _CACHE.get("universities", [])}
         _BY_NAME = {u["name"]: u for u in _CACHE.get("universities", [])}
         _ALIAS = {}

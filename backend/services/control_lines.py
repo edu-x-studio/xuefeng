@@ -20,11 +20,13 @@ _cache = None
 def _load() -> dict:
     global _cache
     if _cache is None:
-        if not os.path.exists(_DATA_FILE):
-            _cache = {"meta": {}, "by_year": {}}
-            return _cache
-        with open(_DATA_FILE, "r", encoding="utf-8") as f:
-            _cache = json.load(f)
+        from services import authoritative as AUTH
+
+        _doc = AUTH.doc("control_lines")
+        if isinstance(_doc, dict) and _doc:
+            _cache = _doc
+        else:
+            return {"meta": {}, "by_year": {}}
     return _cache
 
 

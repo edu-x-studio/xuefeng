@@ -16,6 +16,8 @@ import { useOfficialIntake } from "./pages/official-intake.js";
 import { useAcquisition } from "./pages/acquisition.js";
 import { useSourceArchive } from "./pages/source-archive.js";
 import { useFoundationHealth } from "./pages/foundation-health.js";
+import { useMajors } from "./pages/majors.js";
+import { useGroundRules } from "./pages/ground-rules.js";
 import { useWarehouse } from "./pages/warehouse.js";
 import { useIdentity } from "./pages/identity.js";
 import { useMilitaryVerify } from "./pages/military-verify.js";
@@ -55,6 +57,8 @@ const app = createApp({
       {
         key: "verify", label: "数据核验", items: [
           { key: "foundation-health", label: "地基体检", icon: "database", title: "地基体检", desc: "九类地基覆盖、采集进度与数据血统" },
+          { key: "majors", label: "专业库", icon: "school", title: "专业口径库", desc: "212 专业的教育部官方代码、映射类型与待核补码" },
+          { key: "ground-rules", label: "地基口径", icon: "database", title: "地基口径管理", desc: "考试院、特殊招生、批次、志愿数、省控线等口径的查看与维护" },
           { key: "identity", label: "院校身份", icon: "school", title: "院校身份", desc: "官网核心字段与公安、司法院校分组核验" },
           { key: "military-verify", label: "军校核验", icon: "database", title: "军校核验", desc: "三源证据矩阵、补链裁决与录取分核验" },
           { key: "official-assets", label: "官方资产", icon: "upload", title: "官方资产核验", desc: "考公、志愿数、就业与投档源四类官方数据的来源与存证" },
@@ -95,6 +99,8 @@ const app = createApp({
     const acq = useAcquisition();
     const sa = useSourceArchive();
     const foundationHealth = useFoundationHealth();
+    const majors = useMajors();
+    const groundRules = useGroundRules();
     const warehouse = useWarehouse();
     const identity = useIdentity();
     const militaryVerify = useMilitaryVerify();
@@ -125,6 +131,8 @@ const app = createApp({
         }
         if (page.value === "rank-sync") await Promise.all([rankSync.loadRankProvinces(), rankSync.loadRankSyncStatus()]);
         if (page.value === "foundation-health") await Promise.all([foundationHealth.loadFoundation(), lineage.loadLineage(), acq.loadAcquisition()]);
+        if (page.value === "majors") await majors.loadMajors();
+        if (page.value === "ground-rules") await groundRules.loadRules();
         if (page.value === "identity") await Promise.all([identity.loadCoreFields(), identity.loadPolice()]);
         if (page.value === "military-verify") await Promise.all([militaryVerify.loadMilitary(), militaryVerify.loadMilScores()]);
         if (page.value === "official-assets") await oa.loadOfficialAssets();
@@ -150,6 +158,8 @@ const app = createApp({
       if (real === "school-lines") { schoolLines.loadLineCoverage(); schoolLines.loadSeedStatus(); rankSync.loadRankProvinces(); }
       if (real === "rank-sync") { rankSync.loadRankProvinces(); rankSync.loadRankSyncStatus(); }
       if (real === "foundation-health") { foundationHealth.loadFoundation(); lineage.loadLineage(); acq.loadAcquisition(); }
+      if (real === "majors") majors.loadMajors();
+      if (real === "ground-rules") groundRules.loadRules();
       if (real === "identity") { identity.loadCoreFields(); identity.loadPolice(); }
       if (real === "military-verify") { militaryVerify.loadMilitary(); militaryVerify.loadMilScores(); }
       if (real === "official-assets") oa.loadOfficialAssets();
@@ -168,6 +178,7 @@ const app = createApp({
         return;
       }
       let target = resolvePage(action.page || "todos");
+      if (action.page === "majors" || tab === "majors") target = "majors";
       if (tab === "rank-sync") target = "rank-sync";
       if (tab === "core-fields") target = "identity";
       if (tab === "military" || tab === "mil-scores") {
@@ -257,6 +268,8 @@ const app = createApp({
         if (p === "school-lines") await Promise.all([schoolLines.loadLineCoverage(), schoolLines.loadSeedStatus(), rankSync.loadRankProvinces()]);
         if (p === "rank-sync") await Promise.all([rankSync.loadRankProvinces(), rankSync.loadRankSyncStatus()]);
         if (p === "foundation-health") await Promise.all([foundationHealth.loadFoundation(), lineage.loadLineage(), acq.loadAcquisition()]);
+        if (p === "majors") await majors.loadMajors();
+        if (p === "ground-rules") await groundRules.loadRules();
         if (p === "identity") await Promise.all([identity.loadCoreFields(), identity.loadPolice()]);
         if (p === "military-verify") await Promise.all([militaryVerify.loadMilitary(), militaryVerify.loadMilScores()]);
         if (p === "official-assets") await oa.loadOfficialAssets();
@@ -300,7 +313,7 @@ const app = createApp({
       // 各页面
       ...dash, ...todos, ...uni, ...base, ...ver, ...sync,
       ...schoolLines, ...rankSync, ...officialIntake, ...acq, ...sa,
-      ...foundationHealth, ...warehouse, ...identity, ...militaryVerify, ...lineage,
+      ...foundationHealth, ...majors, ...groundRules, ...warehouse, ...identity, ...militaryVerify, ...lineage,
       ...oa, ...events, ...accounts, ...settings,
     };
   },

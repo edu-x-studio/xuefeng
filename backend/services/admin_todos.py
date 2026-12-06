@@ -175,6 +175,22 @@ def _collect(errors: list[dict]) -> list[dict]:
     except Exception as exc:  # noqa: BLE001
         errors.append({"source": "warehouse", "error": str(exc)})
 
+    # 9. 专业口径待核补码
+    try:
+        from services import major_catalog as MC
+
+        cov = MC.coverage()
+        pending = int(cov.get("needs_verification") or 0)
+        if pending:
+            items.append(_item(
+                id="major_code_pending", group="foundation", level="info",
+                title=f"{pending} 个专业待核官方代码",
+                detail="专业口径库已定位待核专业，逐条补码写入权威库后自动消除。",
+                count=pending, page="majors", tab="majors",
+            ))
+    except Exception as exc:  # noqa: BLE001
+        errors.append({"source": "major_catalog", "error": str(exc)})
+
     items.sort(key=lambda x: (_LEVEL_ORDER.get(x["level"], 9), x["id"]))
     return items
 

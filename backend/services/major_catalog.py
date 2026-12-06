@@ -24,11 +24,14 @@ _BY_CODE: dict[str, list[str]] = {}
 def _load() -> dict:
     global _CACHE, _BY_CODE
     if _CACHE is None:
-        try:
-            with open(_DATA, "r", encoding="utf-8") as f:
-                _CACHE = json.load(f)
-        except Exception:
-            _CACHE = {"meta": {}, "majors": {}}
+        # D0：DB 权威源唯一读取；JSON 仅为构建期种子，由 seed 灌库后不再读。
+        from services import authoritative as AUTH
+
+        _doc = AUTH.doc("major_catalog")
+        if not isinstance(_doc, dict) or not _doc.get("majors"):
+            # DB 尚未播种：不固化空缓存，保留 None 以便下次重试。
+            return {"meta": {}, "majors": {}}
+        _CACHE = _doc
         _BY_CODE = {}
         for name, e in _CACHE.get("majors", {}).items():
             for code in e.get("codes", []):
@@ -95,6 +98,61 @@ def coverage() -> dict:
 
 # ---------------------------------------------------------------- L0 读库审计路径
 # 不改动上面的 JSON 口径（测试与下游依赖），另提供 DB 副本查询，供后台审计"落库是否完整"。
+def set_codes(name: str, *, codes: list[str], mapping_type: str = "",
+              needs_verification: bool = False, reason: str = "",
+              operator: str = "admin") -> dict:
+    """管理端补码/修正专业口径：写权威表 + data_changes 审计，不再写回 JSON。
+
+    - codes：官方专业代码列表（4 位专业类码或 6 位专业码，可带 K/T 后缀）；
+    - needs_verification：补码后置 False；无码保持 True（不臆造）。
+    """
+    import re
+    from services import authoritative as AUTH
+
+    valid = []
+    for c in (codes or []):
+        c = str(c).strip()
+        # 校验：4/6 位数字，可带 K/T 后缀（教育部惯例，如 100201K / 100203TK）
+        if re.fullmatch(r"\d{4}[KT]{0,2}|\d{6}[KT]{0,2}", c):
+            valid.append(c)
+    if not valid and needs_verification is False:
+        # 无有效代码却要清除待核标记 → 拒绝（不臆造）
+        return {"ok": False, "error": "无有效官方代码时不能清除待核标记"}
+    doc = AUTH.doc("major_catalog")
+    if not isinstance(doc, dict) or name not in doc.get("majors", {}):
+        return {"ok": False, "error": f"未知专业：{name}"}
+    entry = doc["majors"][name]
+    old = {"codes": list(entry.get("codes") or []),
+           "mapping_type": entry.get("mapping_type", ""),
+           "needs_verification": bool(entry.get("needs_verification"))}
+    entry["codes"] = valid
+    if mapping_type:
+        entry["mapping_type"] = mapping_type
+    entry["needs_verification"] = bool(needs_verification)
+    doc.setdefault("meta", {})["needs_verification"] = sum(
+        1 for e in doc["majors"].values() if e.get("needs_verification"))
+    saved = AUTH.put("major_catalog", doc, operator=operator,
+                     reason=reason or f"专业 {name} 口径补码", action="patch")
+    invalidate_cache()
+    return {"ok": True, "name": name, "old": old, "source": "db",
+            "codes": valid, "needs_verification": bool(needs_verification),
+            "sha256": saved.get("sha256", "")}
+
+
+def list_majors() -> dict:
+    """管理端专业库清单（读权威表）：逐条口径 + 覆盖统计。"""
+    doc = _load()
+    majors = doc.get("majors", {})
+    rows = [{"name": name, "codes": list(e.get("codes") or []),
+             "mapping_type": e.get("mapping_type", "unmapped"),
+             "needs_verification": bool(e.get("needs_verification")),
+             "note": e.get("note", "")}
+            for name, e in majors.items()]
+    rows.sort(key=lambda r: (r["needs_verification"], r["name"]))
+    return {"ok": True, "total": len(rows), "rows": rows, "coverage": coverage(),
+            "source": "db"}
+
+
 def warehouse_stats() -> dict:
     """DB 副本覆盖统计（读库）。库不可用/未播种时回退 JSON 口径并标注来源。"""
     try:

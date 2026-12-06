@@ -29,10 +29,20 @@ _CACHE = {}
 
 def _load() -> dict:
     if _CACHE.get("data") is None:
-        path = _DATA_OFFICIAL if os.path.exists(_DATA_OFFICIAL) else _DATA
-        with open(path, "r", encoding="utf-8") as f:
-            _CACHE["data"] = json.load(f)
-        _CACHE["official"] = path == _DATA_OFFICIAL
+        # D0：DB 权威源唯一读取；官方版优先，普通版兜底（均为灌库后的文档）。
+        from services import authoritative as AUTH
+
+        official = AUTH.doc("volunteer_limits_official")
+        plain = AUTH.doc("volunteer_limits")
+        if isinstance(official, dict) and official:
+            _CACHE["data"] = official
+            _CACHE["official"] = True
+        elif isinstance(plain, dict) and plain:
+            _CACHE["data"] = plain
+            _CACHE["official"] = False
+        else:
+            # DB 尚未播种：不固化空缓存，保留 None 以便下次重试。
+            return {}
     return _CACHE["data"]
 
 

@@ -981,6 +981,106 @@ def admin_warehouse(admin: dict = Depends(auth.require_admin)):
     return WH.status()
 
 
+class MajorCodePatch(BaseModel):
+    codes: list[str] = []
+    mapping_type: str = ""
+    needs_verification: bool = False
+    reason: str = ""
+
+
+@router.get("/majors")
+def admin_majors(admin: dict = Depends(auth.require_admin)):
+    """专业库管理（D3）：212 专业逐条口径 + 覆盖统计，读权威表。"""
+    from services import major_catalog as MC
+
+    return MC.list_majors()
+
+
+@router.post("/majors/{name}/code")
+def admin_major_set_code(name: str, req: MajorCodePatch,
+                         admin: dict = Depends(auth.require_admin)):
+    """管理端补码/修正专业口径：写权威表 + data_changes（无码不能清待核）。"""
+    from services import major_catalog as MC
+
+    result = MC.set_codes(
+        name, codes=req.codes, mapping_type=req.mapping_type,
+        needs_verification=req.needs_verification, reason=req.reason,
+        operator=admin["username"],
+    )
+    if not result.get("ok"):
+        raise HTTPException(status_code=400, detail=result.get("error", "补码失败"))
+    return result
+
+
+# ---------------------------------------------------------------- D4：地基口径管理
+GROUND_RULE_LABELS = {
+    "exam_authorities": "考试院权威源", "special_admission": "特殊招生类型",
+    "batch_taxonomy": "批次分类口径", "volunteer_limits": "志愿数上限",
+    "volunteer_limits_official": "志愿数官方版", "control_lines": "省控线",
+    "university_websites": "院校官网核验", "province_admission_sources": "省级投档源",
+    "civil_service_official": "考公官方数据", "employment_reports": "就业报告",
+}
+
+
+@router.get("/ground-rules")
+def admin_ground_rules(admin: dict = Depends(auth.require_admin)):
+    """D4：地基口径只读清单（读权威表）：每个 namespace 的规模/来源/更新时间。"""
+    from services import authoritative as AUTH
+
+    rows = []
+    for ns, label in GROUND_RULE_LABELS.items():
+        doc = AUTH.doc(ns)
+        size = len(doc) if isinstance(doc, dict) else 0
+        meta = (doc or {}).get("meta", {}) if isinstance(doc, dict) else {}
+        rows.append({
+            "namespace": ns, "label": label, "present": isinstance(doc, dict) and bool(doc),
+            "size": size, "source": meta.get("source") or meta.get("source_url") or "",
+        })
+    return {"ok": True, "total": len(rows), "rows": rows}
+
+
+class GroundRulePatch(BaseModel):
+    payload: dict
+    reason: str = ""
+
+
+@router.get("/ground-rules/{namespace}")
+def admin_ground_rule_detail(namespace: str, admin: dict = Depends(auth.require_admin)):
+    """D4：单个地基口径完整文档（供查看/编辑），读权威表。"""
+    from services import authoritative as AUTH
+
+    if namespace not in GROUND_RULE_LABELS:
+        raise HTTPException(status_code=404, detail=f"未知地基口径：{namespace}")
+    doc = AUTH.doc(namespace)
+    if doc is None:
+        raise HTTPException(status_code=404, detail=f"{namespace} 尚未落库")
+    return {"ok": True, "namespace": namespace, "label": GROUND_RULE_LABELS[namespace],
+            "payload": doc}
+
+
+@router.post("/ground-rules/{namespace}")
+def admin_ground_rule_save(namespace: str, req: GroundRulePatch,
+                           admin: dict = Depends(auth.require_admin)):
+    """D4：保存地基口径文档：写权威表 + data_changes 审计。"""
+    from services import authoritative as AUTH
+
+    if namespace not in GROUND_RULE_LABELS:
+        raise HTTPException(status_code=404, detail=f"未知地基口径：{namespace}")
+    # 保存后同步失效相关服务缓存，确保服务层读到最新权威数据
+    from services import (special_admission as SA, exam_authorities as EA, batch_taxonomy as BT,
+                          volunteer_limits as VL, control_lines as CL)
+    saved = AUTH.put(namespace, req.payload, operator=admin["username"],
+                     reason=req.reason or f"地基口径 {namespace} 维护", action="patch")
+    for invalidate in (SA.invalidate_cache, EA.invalidate_cache, BT.invalidate_cache, CL.invalidate_cache):
+        try:
+            invalidate()
+        except Exception:  # noqa: BLE001
+            pass
+    if hasattr(VL, "_CACHE"):
+        VL._CACHE.clear()
+    return saved
+
+
 @router.get("/military")
 def admin_military(admin: dict = Depends(auth.require_admin)):
     """G3a 军校证据矩阵（v3）：三源实例 + 逐校 claims/resolution/links + 汇总。

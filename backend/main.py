@@ -103,6 +103,8 @@ DB_BOOT = {}
 try:
     DBC.bootstrap()
     DB_BOOT = init_db()
+    # D0：init_db 后把 content 模块级导出切换到 DB 权威源（import 期仅用种子引导）。
+    C.reload_from_db()
 except Exception as exc:  # 落库失败时仍可依赖 JSON 兜底对外服务
     DB_BOOT = {"error": f"{type(exc).__name__}: {exc}"}
 

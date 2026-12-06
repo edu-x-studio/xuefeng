@@ -20,11 +20,13 @@ _DATA = os.path.join(os.path.dirname(__file__), "..", "data", "military_registry
 
 
 def _registry() -> dict:
-    try:
-        with open(_DATA, encoding="utf-8") as f:
-            return json.load(f)
-    except Exception:
-        return {"meta": {}, "groups": [], "military": [], "cross_checks": []}
+    # D2：DB 权威源唯一读取；military_registry.json 仅为构建期种子。
+    from services import authoritative as AUTH
+
+    doc = AUTH.doc("military_registry")
+    if isinstance(doc, dict) and doc.get("military"):
+        return doc
+    return {"meta": {}, "groups": [], "military": [], "cross_checks": [], "sources": []}
 
 
 def graph() -> dict:
@@ -148,9 +150,12 @@ def matrix() -> dict:
     }
 
 
-def _save_registry(reg: dict) -> None:
-    with open(_DATA, "w", encoding="utf-8") as f:
-        json.dump(reg, f, ensure_ascii=False, indent=1)
+def _save_registry(reg: dict, *, operator: str = "admin", reason: str = "") -> dict:
+    """D2：写权威表 + data_changes 审计（不再写回 JSON 种子文件）。"""
+    from services import authoritative as AUTH
+
+    return AUTH.put("military_registry", reg, operator=operator,
+                    reason=reason or "军校三源证据变更", action="patch")
 
 
 def patch_evidence(code: str, *, url: str = "", role: str = "", add_link: str = "",
@@ -195,5 +200,7 @@ def patch_evidence(code: str, *, url: str = "", role: str = "", add_link: str = 
         changed.append("resolution")
     if not changed:
         return {"ok": False, "error": "无可写入项（链接/URL 需为可点 http(s)，或提供裁决）"}
-    _save_registry(reg)
-    return {"ok": True, "code": code, "changed": changed}
+    saved = _save_registry(reg, operator=operator,
+                           reason=f"军校 {code} 证据变更：{','.join(changed)}")
+    return {"ok": True, "code": code, "changed": changed,
+            "sha256": saved.get("sha256", ""), "source": "db"}

@@ -22,16 +22,21 @@ _CONTROL = os.path.join(os.path.dirname(__file__), "..", "data", "admission_cont
 
 
 def _load() -> dict:
-    try:
-        with open(_DATA, encoding="utf-8") as f:
-            return json.load(f)
-    except Exception:
-        return {"meta": {}, "scores": []}
+    # D2：DB 权威源唯一读取；military_scores.json 仅为构建期种子。
+    from services import authoritative as AUTH
+
+    doc = AUTH.doc("military_scores")
+    if isinstance(doc, dict) and "scores" in doc:
+        return doc
+    return {"meta": {}, "scores": []}
 
 
-def _save(d: dict) -> None:
-    with open(_DATA, "w", encoding="utf-8") as f:
-        json.dump(d, f, ensure_ascii=False, indent=1)
+def _save(d: dict, *, operator: str = "admin", reason: str = "") -> dict:
+    """D2：写权威表 + data_changes 审计（不再写回 JSON 种子文件）。"""
+    from services import authoritative as AUTH
+
+    return AUTH.put("military_scores", d, operator=operator,
+                    reason=reason or "军校录取分变更", action="patch")
 
 
 def all_scores() -> list[dict]:
@@ -106,8 +111,8 @@ def add_score(*, code: str, year: int, province: str, candidate_type: str,
         "recorded_by": operator, "recorded_at": datetime.now().isoformat(timespec="seconds"),
     }
     d.setdefault("scores", []).append(row)
-    _save(d)
-    return {"ok": True, "row": row,
+    saved = _save(d, operator=operator, reason=f"军校 {code} {year} {province} 录取分补录")
+    return {"ok": True, "row": row, "source": "db", "sha256": saved.get("sha256", ""),
             "official_display": DC.can_be_official(source_tier, source_url=source_url, sha256=artifact_sha256)}
 
 

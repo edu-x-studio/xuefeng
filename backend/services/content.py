@@ -1,13 +1,29 @@
-"""读取单一数据源 shared/content.json（前端与后端共用）。"""
+"""内容服务（前端与后端共用）。
+
+D0 架构翻转：运行时权威源是 DB（authoritative_docs 的 content namespace），
+shared/content.json 降级为**构建期种子**。因本模块在 main 的 init_db 之前被 import，
+模块级首次读取允许用种子引导（表尚未建立）；init_db 后由 main 调用 reload_from_db()
+切换到权威表，之后运行时全部读 DB。
+"""
 import json
 import os
 
 _SHARED = os.path.join(os.path.dirname(__file__), "..", "..", "shared", "content.json")
 
 
-def load_content() -> dict:
+def _seed_fallback() -> dict:
     with open(os.path.abspath(_SHARED), "r", encoding="utf-8") as f:
         return json.load(f)
+
+
+def load_content() -> dict:
+    """读权威表；表未建/未播种时用种子引导（仅 import 期一次）。"""
+    from services import authoritative as AUTH
+
+    doc = AUTH.doc("content")
+    if isinstance(doc, dict) and doc.get("MAJORS"):
+        return doc
+    return _seed_fallback()
 
 
 CONTENT = load_content()
@@ -22,6 +38,24 @@ CONTENT_SOURCE = CONTENT.get("CONTENT_SOURCE", {})
 
 # 视图标签映射
 VIEW_LABEL = {"recommend": "推荐", "caution": "慎选", "avoid": "避坑"}
+
+
+def reload_from_db() -> dict:
+    """init_db 后调用：把模块级导出切换到权威表（DB 是唯一运行时源）。"""
+    global CONTENT, MAJORS, RESOURCES, QUESTIONS, APP_VERSION, DATA_DATE, CONTENT_SOURCE
+    from services import authoritative as AUTH
+
+    doc = AUTH.doc("content")
+    if not isinstance(doc, dict) or not doc.get("MAJORS"):
+        return {"ok": False, "reason": "authoritative content 尚未播种"}
+    CONTENT = doc
+    MAJORS = CONTENT["MAJORS"]
+    RESOURCES = CONTENT["RESOURCES"]
+    QUESTIONS = CONTENT["QUESTIONS"]
+    APP_VERSION = CONTENT.get("APP_VERSION", "2.0.0")
+    DATA_DATE = CONTENT.get("DATA_DATE", "")
+    CONTENT_SOURCE = CONTENT.get("CONTENT_SOURCE", {})
+    return {"ok": True, "majors": len(MAJORS), "resources": len(RESOURCES)}
 
 # ---------------------------------------------------------------- 内容治理（S1）
 

@@ -531,3 +531,24 @@ class FoundationKv(Base):
     source: Mapped[str] = mapped_column(String(128), default="")
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now, onupdate=_now)
     __table_args__ = (UniqueConstraint("category", "key", name="uq_foundation_kv"),)
+
+
+class AuthoritativeDoc(Base):
+    """功能数据权威源文档（运行时唯一数据源）。
+
+    design：地基口径 JSON 的完整文档（含 meta）在 seed 时一次性灌入本表；
+    服务层 _load() 只读本表，不再读取 backend/data/*.json。JSON 文件降级为
+    **构建期种子**（仅 seed 灌库时读取一次），从而保证 DB 是功能数据唯一权威源。
+
+    namespace 与服务一一对应：major_catalog / unified_universities / military_registry /
+    military_scores / exam_authorities / special_admission / batch_taxonomy /
+    volunteer_limits / control_lines / university_websites / province_admission_sources /
+    civil_service_official / employment_reports。
+    """
+    __tablename__ = "authoritative_docs"
+
+    namespace: Mapped[str] = mapped_column(String(64), primary_key=True)
+    payload: Mapped[str] = mapped_column(Text, default="{}")            # 完整 JSON 文档
+    source_file: Mapped[str] = mapped_column(String(128), default="")   # 构建期种子文件名（溯源）
+    sha256: Mapped[str] = mapped_column(String(64), default="")
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now, onupdate=_now)

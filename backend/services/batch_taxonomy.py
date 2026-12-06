@@ -21,11 +21,13 @@ _CACHE: dict | None = None
 def _load() -> dict:
     global _CACHE
     if _CACHE is None:
-        try:
-            with open(_DATA, "r", encoding="utf-8") as f:
-                _CACHE = json.load(f)
-        except Exception:
-            _CACHE = {"meta": {}, "official_batch_types": {}, "tier_mapping": {}}
+        from services import authoritative as AUTH
+
+        _doc = AUTH.doc("batch_taxonomy")
+        if isinstance(_doc, dict) and _doc:
+            _CACHE = _doc
+        else:
+            return {"meta": {}, "official_batch_types": {}, "tier_mapping": {}}
     return _CACHE
 
 

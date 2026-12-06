@@ -150,6 +150,8 @@ def recommend_schools(province: str, subject: str, user_rank: int,
             "level": u.get("level"), "nature": u.get("nature"), "category": u.get("category"),
             "is_985": u.get("is_985", False), "is_211": u.get("is_211", False),
             "is_dfc": u.get("is_dfc", False), "website": u.get("website"),
+            "supervisor_category": u.get("supervisor_category", ""),
+            "is_police": u.get("is_police", False), "police_type": u.get("police_type", ""),
         } for u in pool[:limit]]
         tiers.append({
             "tier": m["tier"],

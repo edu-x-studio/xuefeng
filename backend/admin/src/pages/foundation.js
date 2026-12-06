@@ -7,6 +7,8 @@ export function useFoundation() {
   const foundationLoading = ref(false);
   const military = ref(null);
   const militaryLoading = ref(false);
+  const coreFields = ref(null);
+  const coreFieldsLoading = ref(false);
 
   const foundationItems = computed(() => (foundation.value || {}).items || []);
   const foundationOk = computed(() => {
@@ -52,8 +54,17 @@ export function useFoundation() {
     finally { militaryLoading.value = false; }
   }
 
+  async function loadCoreFields() {
+    coreFieldsLoading.value = true;
+    try {
+      coreFields.value = await api("/api/admin/core-fields");
+    } catch (e) { /* 未登录时静默 */ }
+    finally { coreFieldsLoading.value = false; }
+  }
+
   return {
     foundation, foundationLoading, foundationItems, foundationOk, foundationPairs, loadFoundation,
     military, militaryLoading, militaryRows, loadMilitary,
+    coreFields, coreFieldsLoading, loadCoreFields,
   };
 }

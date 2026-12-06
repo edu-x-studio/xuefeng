@@ -58,5 +58,7 @@ def test_freshness_reports_today_and_alerts():
 
 
 def test_days_since_handles_bad_input():
+    from datetime import date
     assert AD._days_since("not-a-date") is None
-    assert AD._days_since("2026-12-05") == 0
+    # 用当天日期，避免硬编码日期随时间推移导致脆弱失败
+    assert AD._days_since(date.today().isoformat()) == 0

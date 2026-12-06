@@ -388,6 +388,9 @@ export function resolveDemo(method: string, path: string, data?: unknown): unkno
   if (method === "GET" && path === "/api/military/graph") {
     return demoMilitaryGraph();
   }
+  if (method === "GET" && path === "/api/police/graph") {
+    return demoPoliceGraph();
+  }
   // 其余接口（核验 / 等位分等）演示模式暂不覆盖。
   return undefined;
 }
@@ -430,5 +433,36 @@ function demoMilitaryGraph(): unknown {
     qualification_note: "军校在提前批录取，需通过政治审查、体检、面试并满足年龄等条件；位次仅供参考，不能据此断言可录取。",
     requirements: ["政审", "体检", "面试", "年龄限制"], batch: "提前批",
     with_source: 22, groups, note: "演示数据",
+  };
+}
+
+// F1 公安院校图谱演示样例（离线可用）。真源见后端 police_registry.json。
+function demoPoliceGraph(): unknown {
+  const mk = (code: string, name: string, province: string, opt: any = {}) => ({
+    code, name, province, city: opt.city || "", belong: opt.belong || "",
+    supervisor_category: "公安部", police_type: opt.type || "公安", level: opt.level || "本科",
+    aliases: opt.aliases || [], website: opt.website || "", website_grade: opt.website ? "official" : "estimated",
+    links: opt.website ? [{ kind: "home", url: opt.website, official: true }] : [], note: opt.note || "",
+  });
+  return {
+    ok: true, total: 53, police_count: 36, justice_count: 17, data_date: "2026",
+    source_org: "教育部全国高等学校名单 + 公安部公安院校目录", source_tier: "official_transcribed",
+    qualification_note: "公安类院校在提前批录取，需政审、体检、体能测试；位次仅供参考。",
+    requirements: ["政审", "体检", "体能测试", "面试"], batch: "提前批",
+    groups: [
+      { key: "police", label: "公安类（公安联考）", count: 36, military: [
+        mk("4111010041", "中国人民公安大学", "北京", { city: "北京", belong: "公安部", website: "https://www.ppsuc.edu.cn", note: "双一流" }),
+        mk("4113011105", "中国人民警察大学", "河北", { city: "廊坊", belong: "公安部", website: "https://www.cppu.edu.cn" }),
+        mk("4121010175", "中国刑事警察学院", "辽宁", { city: "沈阳", belong: "公安部", website: "https://www.cipuc.edu.cn" }),
+        mk("4132012213", "南京警察学院", "江苏", { city: "南京", belong: "公安部", website: "https://www.njpu.edu.cn", aliases: ["南京森林警察学院"] }),
+        mk("4141012735", "郑州警察学院", "河南", { city: "郑州", belong: "公安部", aliases: ["铁道警察学院"] }),
+        mk("4146014944", "海南警察学院", "海南", { city: "海口", belong: "海南省公安厅", website: "https://www.hipolice.edu.cn", note: "2025 新设" }),
+      ] },
+      { key: "justice", label: "司法类（司法联考）", count: 17, military: [
+        mk("4113011903", "中央司法警官学院", "河北", { city: "保定", belong: "司法部", type: "司法" }),
+      ] },
+    ],
+    caveat: "只有公安学类/公安技术类公安专业可参加公安联考；司法类对口司法行政系统。位次仅供参考。",
+    note: "演示数据（仅列部分院校）",
   };
 }

@@ -955,6 +955,42 @@ def admin_military(admin: dict = Depends(auth.require_admin)):
     }
 
 
+@router.get("/core-fields")
+def admin_core_fields(admin: dict = Depends(auth.require_admin)):
+    """F0-F2 核心字段落库概览：官网分层覆盖 / 公安司法身份 / 主管类别分布 / 待核队列。
+
+    只读聚合，复用 unified_universities.coverage / data_contract 契约 / source_archive 待办。
+    """
+    from services import data_contract as DC, unified_universities as UU, source_archive as SA
+
+    cov = UU.coverage()
+    try:
+        pending = SA.list_artifacts(category="website", status="pending_manual")
+        pending_total = pending.get("total", 0)
+    except Exception:
+        pending_total = 0
+    return {
+        "ok": True,
+        "contract": DC.core_fields_contract(),
+        "total": cov.get("total", 0),
+        "website_filled": cov.get("website_filled", 0),
+        "website_pending": max(0, cov.get("website_pending", 0)),
+        "website_queue": pending_total,
+        "police": cov.get("police", 0),
+        "justice": cov.get("justice", 0),
+        "supervisor_category_dist": cov.get("supervisor_category_dist", {}),
+        "note": "官网只登记已核实来源；待核院校进 source_archive 人工队列，可点官方链接逐所补全。",
+    }
+
+
+@router.get("/police")
+def admin_police(admin: dict = Depends(auth.require_admin)):
+    """F1 公安院校核验：公安类/司法类逐所展示官网/主管类别/别名/资格提示。"""
+    from services import police_graph as PG
+
+    return PG.graph()
+
+
 # ---------------------------------------------------------------- 官方资产核验（A1）
 
 @router.get("/official-assets")

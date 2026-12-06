@@ -54,6 +54,7 @@ from services import client_sync as CLS
 from services import data_lineage as DL
 from services import exam_authorities as EA
 from services import military_graph as MGRAPH
+from services import police_graph as PGRAPH
 from db import init_db
 from db import repository as repo
 from routers import admin as admin_api
@@ -670,6 +671,16 @@ def military_graph():
     位次仅供参考，不做"你能上军校"的断言。
     """
     return MGRAPH.graph()
+
+
+@app.get("/api/police/graph")
+def police_graph():
+    """公安院校图谱：公安类（公安联考）+ 司法类（司法联考）分组。
+
+    公安属教育部名单用真实标识码，官网/详情链接可点可审计；更名旧名作别名；
+    资格提示来自特殊招生配置，不做"能当警察"的断言。
+    """
+    return PGRAPH.graph()
 
 
 if __name__ == "__main__":

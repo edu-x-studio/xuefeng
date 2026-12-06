@@ -1310,6 +1310,30 @@
             <el-empty v-if="!foundationItems.length && !foundationLoading" description="暂无地基数据" :image-size="60"></el-empty>
           </div>
 
+          <!-- F0-F2 核心字段落库核验 -->
+          <div class="panel" style="margin-top:16px">
+            <div class="panel-head">
+              <h3>核心字段落库（官网 / 院校身份）</h3>
+              <el-tag :type="coreFields && coreFields.website_queue === 0 ? 'success' : 'warning'" effect="plain">
+                {{ coreFields ? `官网已核实 ${coreFields.website_filled} · 待人工 ${coreFields.website_queue}` : '—' }}
+              </el-tag>
+            </div>
+            <div class="hint">官网只登记已核实来源，取不到留空进人工队列（source_archive），不臆造、不填第三方站点。公安属教育部名单用真实标识码，军校用 MIL_* 虚拟码。</div>
+            <el-row :gutter="16" v-loading="coreFieldsLoading">
+              <el-col :span="6"><el-statistic title="院校总数" :value="coreFields ? coreFields.total : 0"></el-statistic></el-col>
+              <el-col :span="6"><el-statistic title="官网已核实" :value="coreFields ? coreFields.website_filled : 0"></el-statistic></el-col>
+              <el-col :span="6"><el-statistic title="公安院校" :value="coreFields ? coreFields.police : 0"></el-statistic></el-col>
+              <el-col :span="6"><el-statistic title="司法院校" :value="coreFields ? coreFields.justice : 0"></el-statistic></el-col>
+            </el-row>
+            <div style="margin-top:14px">
+              <span class="hint">主管部门类别分布：</span>
+              <el-tag v-for="(v, k) in (coreFields ? coreFields.supervisor_category_dist : {})" :key="k" size="small" effect="plain" style="margin-right:8px">{{ k }} {{ v }}</el-tag>
+            </div>
+            <div v-if="coreFields && coreFields.website_queue > 0" class="hint" style="margin-top:10px;color:#c45656">
+              另有 {{ coreFields.website_queue }} 所院校官网待人工核实，已在「源文件存证」页登记为待办，附可点官方链接。
+            </div>
+          </div>
+
           <div class="panel" style="margin-top:16px">
             <div class="panel-head">
               <h3>G3a 军校名册核验</h3>

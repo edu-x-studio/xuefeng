@@ -1,0 +1,1014 @@
+{
+ "meta": {
+  "version": 1,
+  "verified_at": "2026-12-06",
+  "tier": "L1",
+  "scope": "军校22 + 公安36（含海南）",
+  "discipline": "只登记已核实官网；其余 pending_manual；不臆造、不填第三方站点",
+  "source_note": "教育部函/校官网/省级考试院/权威招生汇总；sha256 为来源 URL 指纹，非官网正文哈希"
+ },
+ "websites": [
+  {
+   "code": "4111010041",
+   "name": "中国人民公安大学",
+   "province": "北京",
+   "website": "https://www.ppsuc.edu.cn",
+   "links": [
+    {
+     "kind": "home",
+     "url": "https://www.ppsuc.edu.cn",
+     "official": true,
+     "source": "中国人民公安大学官网"
+    }
+   ],
+   "source_tier": "official_transcribed",
+   "source": "中国人民公安大学官网",
+   "source_url": "https://www.ppsuc.edu.cn/",
+   "sha256": "52b6fd13d33b4bbd",
+   "verified_at": "2026-12-06",
+   "tier": "L1"
+  },
+  {
+   "code": "4111014019",
+   "name": "北京警察学院",
+   "province": "北京",
+   "website": "",
+   "links": [],
+   "source_tier": "",
+   "source": "",
+   "source_url": "",
+   "sha256": "",
+   "verified_at": "",
+   "tier": "L1",
+   "status": "pending_manual",
+   "note": "官网与详情链接均待人工补全"
+  },
+  {
+   "code": "4112012723",
+   "name": "天津警察学院",
+   "province": "天津",
+   "website": "",
+   "links": [],
+   "source_tier": "",
+   "source": "",
+   "source_url": "",
+   "sha256": "",
+   "verified_at": "",
+   "tier": "L1",
+   "status": "pending_manual",
+   "note": "官网与详情链接均待人工补全"
+  },
+  {
+   "code": "4113011105",
+   "name": "中国人民警察大学",
+   "province": "河北",
+   "website": "https://www.cppu.edu.cn",
+   "links": [
+    {
+     "kind": "home",
+     "url": "https://www.cppu.edu.cn",
+     "official": true,
+     "source": "中国人民警察大学官网（官网地址明示）"
+    }
+   ],
+   "source_tier": "official_transcribed",
+   "source": "中国人民警察大学官网（官网地址明示）",
+   "source_url": "https://www.cppu.edu.cn/info/1203/4957.htm",
+   "sha256": "122bdfdbf68bf2b9",
+   "verified_at": "2026-12-06",
+   "tier": "L1"
+  },
+  {
+   "code": "4113013398",
+   "name": "河北公安警察职业学院",
+   "province": "河北",
+   "website": "",
+   "links": [],
+   "source_tier": "",
+   "source": "",
+   "source_url": "",
+   "sha256": "",
+   "verified_at": "",
+   "tier": "L1",
+   "status": "pending_manual",
+   "note": "官网与详情链接均待人工补全"
+  },
+  {
+   "code": "4114012111",
+   "name": "山西警察学院",
+   "province": "山西",
+   "website": "",
+   "links": [],
+   "source_tier": "",
+   "source": "",
+   "source_url": "",
+   "sha256": "",
+   "verified_at": "",
+   "tier": "L1",
+   "status": "pending_manual",
+   "note": "官网与详情链接均待人工补全"
+  },
+  {
+   "code": "4115012797",
+   "name": "内蒙古警察学院",
+   "province": "内蒙古",
+   "website": "",
+   "links": [],
+   "source_tier": "",
+   "source": "",
+   "source_url": "",
+   "sha256": "",
+   "verified_at": "",
+   "tier": "L1",
+   "status": "pending_manual",
+   "note": "官网与详情链接均待人工补全"
+  },
+  {
+   "code": "4121010175",
+   "name": "中国刑事警察学院",
+   "province": "辽宁",
+   "website": "https://www.cipuc.edu.cn",
+   "links": [
+    {
+     "kind": "home",
+     "url": "https://www.cipuc.edu.cn",
+     "official": true,
+     "source": "中国刑事警察学院官网（招办汇总）"
+    }
+   ],
+   "source_tier": "official_transcribed",
+   "source": "中国刑事警察学院官网（招办汇总）",
+   "source_url": "https://www.yzwb.net/news/jiangsu/wuxi/202506/t20250617_223297.html",
+   "sha256": "1ca8185bc2d30a9b",
+   "verified_at": "2026-12-06",
+   "tier": "L1"
+  },
+  {
+   "code": "4121011432",
+   "name": "辽宁警察学院",
+   "province": "辽宁",
+   "website": "",
+   "links": [],
+   "source_tier": "",
+   "source": "",
+   "source_url": "",
+   "sha256": "",
+   "verified_at": "",
+   "tier": "L1",
+   "status": "pending_manual",
+   "note": "官网与详情链接均待人工补全"
+  },
+  {
+   "code": "4122011441",
+   "name": "吉林警察学院",
+   "province": "吉林",
+   "website": "",
+   "links": [],
+   "source_tier": "",
+   "source": "",
+   "source_url": "",
+   "sha256": "",
+   "verified_at": "",
+   "tier": "L1",
+   "status": "pending_manual",
+   "note": "官网与详情链接均待人工补全"
+  },
+  {
+   "code": "4123013449",
+   "name": "黑龙江公安警官职业学院",
+   "province": "黑龙江",
+   "website": "",
+   "links": [],
+   "source_tier": "",
+   "source": "",
+   "source_url": "",
+   "sha256": "",
+   "verified_at": "",
+   "tier": "L1",
+   "status": "pending_manual",
+   "note": "官网与详情链接均待人工补全"
+  },
+  {
+   "code": "4131010283",
+   "name": "上海公安学院",
+   "province": "上海",
+   "website": "",
+   "links": [],
+   "source_tier": "",
+   "source": "",
+   "source_url": "",
+   "sha256": "",
+   "verified_at": "",
+   "tier": "L1",
+   "status": "pending_manual",
+   "note": "官网与详情链接均待人工补全"
+  },
+  {
+   "code": "4132010329",
+   "name": "江苏警官学院",
+   "province": "江苏",
+   "website": "https://www.jspi.cn",
+   "links": [
+    {
+     "kind": "home",
+     "url": "https://www.jspi.cn",
+     "official": true,
+     "source": "江苏警官学院官网（招办汇总）"
+    }
+   ],
+   "source_tier": "official_transcribed",
+   "source": "江苏警官学院官网（招办汇总）",
+   "source_url": "https://www.yzwb.net/news/jiangsu/wuxi/202506/t20250617_223297.html",
+   "sha256": "1ca8185bc2d30a9b",
+   "verified_at": "2026-12-06",
+   "tier": "L1"
+  },
+  {
+   "code": "4132012213",
+   "name": "南京警察学院",
+   "province": "江苏",
+   "website": "https://www.njpu.edu.cn",
+   "links": [
+    {
+     "kind": "home",
+     "url": "https://www.njpu.edu.cn",
+     "official": true,
+     "source": "南京警察学院官网（招生严正声明）"
+    }
+   ],
+   "source_tier": "official_transcribed",
+   "source": "南京警察学院官网（招生严正声明）",
+   "source_url": "https://zsjyc.njpu.edu.cn/2025/0617/c28a100203/pagem.htm",
+   "sha256": "3463d84b4b86cc42",
+   "verified_at": "2026-12-06",
+   "tier": "L1"
+  },
+  {
+   "code": "4133011483",
+   "name": "浙江警察学院",
+   "province": "浙江",
+   "website": "",
+   "links": [],
+   "source_tier": "",
+   "source": "",
+   "source_url": "",
+   "sha256": "",
+   "verified_at": "",
+   "tier": "L1",
+   "status": "pending_manual",
+   "note": "官网与详情链接均待人工补全"
+  },
+  {
+   "code": "4134014840",
+   "name": "安徽公安学院",
+   "province": "安徽",
+   "website": "",
+   "links": [],
+   "source_tier": "",
+   "source": "",
+   "source_url": "",
+   "sha256": "",
+   "verified_at": "",
+   "tier": "L1",
+   "status": "pending_manual",
+   "note": "官网与详情链接均待人工补全"
+  },
+  {
+   "code": "4135011495",
+   "name": "福建警察学院",
+   "province": "福建",
+   "website": "",
+   "links": [],
+   "source_tier": "",
+   "source": "",
+   "source_url": "",
+   "sha256": "",
+   "verified_at": "",
+   "tier": "L1",
+   "status": "pending_manual",
+   "note": "官网与详情链接均待人工补全"
+  },
+  {
+   "code": "4136011504",
+   "name": "江西警察学院",
+   "province": "江西",
+   "website": "",
+   "links": [],
+   "source_tier": "",
+   "source": "",
+   "source_url": "",
+   "sha256": "",
+   "verified_at": "",
+   "tier": "L1",
+   "status": "pending_manual",
+   "note": "官网与详情链接均待人工补全"
+  },
+  {
+   "code": "4137011324",
+   "name": "山东警察学院",
+   "province": "山东",
+   "website": "",
+   "links": [],
+   "source_tier": "",
+   "source": "",
+   "source_url": "",
+   "sha256": "",
+   "verified_at": "",
+   "tier": "L1",
+   "status": "pending_manual",
+   "note": "官网与详情链接均待人工补全"
+  },
+  {
+   "code": "4141011788",
+   "name": "河南警察学院",
+   "province": "河南",
+   "website": "",
+   "links": [],
+   "source_tier": "",
+   "source": "",
+   "source_url": "",
+   "sha256": "",
+   "verified_at": "",
+   "tier": "L1",
+   "status": "pending_manual",
+   "note": "官网与详情链接均待人工补全"
+  },
+  {
+   "code": "4141012735",
+   "name": "郑州警察学院",
+   "province": "河南",
+   "website": "",
+   "links": [],
+   "source_tier": "",
+   "source": "",
+   "source_url": "",
+   "sha256": "",
+   "verified_at": "",
+   "tier": "L1",
+   "status": "pending_manual",
+   "note": "官网与详情链接均待人工补全"
+  },
+  {
+   "code": "4142011332",
+   "name": "湖北警官学院",
+   "province": "湖北",
+   "website": "",
+   "links": [],
+   "source_tier": "",
+   "source": "",
+   "source_url": "",
+   "sha256": "",
+   "verified_at": "",
+   "tier": "L1",
+   "status": "pending_manual",
+   "note": "官网与详情链接均待人工补全"
+  },
+  {
+   "code": "4143011534",
+   "name": "湖南警察学院",
+   "province": "湖南",
+   "website": "",
+   "links": [],
+   "source_tier": "",
+   "source": "",
+   "source_url": "",
+   "sha256": "",
+   "verified_at": "",
+   "tier": "L1",
+   "status": "pending_manual",
+   "note": "官网与详情链接均待人工补全"
+  },
+  {
+   "code": "4144011110",
+   "name": "广东警官学院",
+   "province": "广东",
+   "website": "",
+   "links": [],
+   "source_tier": "",
+   "source": "",
+   "source_url": "",
+   "sha256": "",
+   "verified_at": "",
+   "tier": "L1",
+   "status": "pending_manual",
+   "note": "官网与详情链接均待人工补全"
+  },
+  {
+   "code": "4145013520",
+   "name": "广西警察学院",
+   "province": "广西",
+   "website": "",
+   "links": [],
+   "source_tier": "",
+   "source": "",
+   "source_url": "",
+   "sha256": "",
+   "verified_at": "",
+   "tier": "L1",
+   "status": "pending_manual",
+   "note": "官网与详情链接均待人工补全"
+  },
+  {
+   "code": "4150012757",
+   "name": "重庆警察学院",
+   "province": "重庆",
+   "website": "",
+   "links": [],
+   "source_tier": "",
+   "source": "",
+   "source_url": "",
+   "sha256": "",
+   "verified_at": "",
+   "tier": "L1",
+   "status": "pending_manual",
+   "note": "官网与详情链接均待人工补全"
+  },
+  {
+   "code": "4151012212",
+   "name": "四川警察学院",
+   "province": "四川",
+   "website": "",
+   "links": [],
+   "source_tier": "",
+   "source": "",
+   "source_url": "",
+   "sha256": "",
+   "verified_at": "",
+   "tier": "L1",
+   "status": "pending_manual",
+   "note": "官网与详情链接均待人工补全"
+  },
+  {
+   "code": "4152012107",
+   "name": "贵州警察学院",
+   "province": "贵州",
+   "website": "",
+   "links": [],
+   "source_tier": "",
+   "source": "",
+   "source_url": "",
+   "sha256": "",
+   "verified_at": "",
+   "tier": "L1",
+   "status": "pending_manual",
+   "note": "官网与详情链接均待人工补全"
+  },
+  {
+   "code": "4153011392",
+   "name": "云南警官学院",
+   "province": "云南",
+   "website": "",
+   "links": [],
+   "source_tier": "",
+   "source": "",
+   "source_url": "",
+   "sha256": "",
+   "verified_at": "",
+   "tier": "L1",
+   "status": "pending_manual",
+   "note": "官网与详情链接均待人工补全"
+  },
+  {
+   "code": "4154010692",
+   "name": "西藏警官高等专科学校",
+   "province": "西藏",
+   "website": "",
+   "links": [],
+   "source_tier": "",
+   "source": "",
+   "source_url": "",
+   "sha256": "",
+   "verified_at": "",
+   "tier": "L1",
+   "status": "pending_manual",
+   "note": "官网与详情链接均待人工补全"
+  },
+  {
+   "code": "4161013819",
+   "name": "陕西警察学院",
+   "province": "陕西",
+   "website": "",
+   "links": [],
+   "source_tier": "",
+   "source": "",
+   "source_url": "",
+   "sha256": "",
+   "verified_at": "",
+   "tier": "L1",
+   "status": "pending_manual",
+   "note": "官网与详情链接均待人工补全"
+  },
+  {
+   "code": "4162012834",
+   "name": "甘肃警察学院",
+   "province": "甘肃",
+   "website": "",
+   "links": [],
+   "source_tier": "",
+   "source": "",
+   "source_url": "",
+   "sha256": "",
+   "verified_at": "",
+   "tier": "L1",
+   "status": "pending_manual",
+   "note": "官网与详情链接均待人工补全"
+  },
+  {
+   "code": "4163012852",
+   "name": "青海警官职业学院",
+   "province": "青海",
+   "website": "",
+   "links": [],
+   "source_tier": "",
+   "source": "",
+   "source_url": "",
+   "sha256": "",
+   "verified_at": "",
+   "tier": "L1",
+   "status": "pending_manual",
+   "note": "官网与详情链接均待人工补全"
+  },
+  {
+   "code": "4164013089",
+   "name": "宁夏警官职业学院",
+   "province": "宁夏",
+   "website": "",
+   "links": [],
+   "source_tier": "",
+   "source": "",
+   "source_url": "",
+   "sha256": "",
+   "verified_at": "",
+   "tier": "L1",
+   "status": "pending_manual",
+   "note": "官网与详情链接均待人工补全"
+  },
+  {
+   "code": "4165012734",
+   "name": "新疆警察学院",
+   "province": "新疆",
+   "website": "",
+   "links": [],
+   "source_tier": "",
+   "source": "",
+   "source_url": "",
+   "sha256": "",
+   "verified_at": "",
+   "tier": "L1",
+   "status": "pending_manual",
+   "note": "官网与详情链接均待人工补全"
+  },
+  {
+   "code": "MIL_NUDT",
+   "name": "国防科技大学",
+   "province": "湖南",
+   "website": "https://www.nudt.edu.cn",
+   "links": [
+    {
+     "kind": "home",
+     "url": "https://www.nudt.edu.cn",
+     "official": true,
+     "source": "国防科技大学本科招生网"
+    },
+    {
+     "kind": "detail",
+     "url": "https://www.nudt.edu.cn/bkzs/xxgk/zsjh/",
+     "official": true,
+     "source": "阳光高考/校官网"
+    }
+   ],
+   "source_tier": "official_transcribed",
+   "source": "国防科技大学本科招生网",
+   "source_url": "https://www.nudt.edu.cn/bkzs/xxgk/zsjh/",
+   "sha256": "d43c17c84e1a2c19",
+   "verified_at": "2026-12-06",
+   "tier": "L1"
+  },
+  {
+   "code": "MIL_ACE",
+   "name": "陆军工程大学",
+   "province": "",
+   "website": "",
+   "links": [
+    {
+     "kind": "detail",
+     "url": "https://gaokao.chsi.com.cn/sch/schoolInfoMain--schId-1980466829.dhtml",
+     "official": true,
+     "source": "阳光高考/校官网"
+    }
+   ],
+   "source_tier": "",
+   "source": "",
+   "source_url": "",
+   "sha256": "",
+   "verified_at": "",
+   "tier": "L1",
+   "status": "pending_manual",
+   "note": "官网待人工核实；已有官方详情链接可点"
+  },
+  {
+   "code": "MIL_ACB",
+   "name": "陆军兵种大学",
+   "province": "",
+   "website": "",
+   "links": [],
+   "source_tier": "",
+   "source": "",
+   "source_url": "",
+   "sha256": "",
+   "verified_at": "",
+   "tier": "L1",
+   "status": "pending_manual",
+   "note": "官网与详情链接均待人工补全"
+  },
+  {
+   "code": "MIL_AMU",
+   "name": "陆军军医大学",
+   "province": "",
+   "website": "",
+   "links": [],
+   "source_tier": "",
+   "source": "",
+   "source_url": "",
+   "sha256": "",
+   "verified_at": "",
+   "tier": "L1",
+   "status": "pending_manual",
+   "note": "官网与详情链接均待人工补全"
+  },
+  {
+   "code": "MIL_AI",
+   "name": "陆军步兵学院",
+   "province": "",
+   "website": "",
+   "links": [
+    {
+     "kind": "detail",
+     "url": "https://gaokao.chsi.com.cn/sch/schoolInfoMain--schId-1980486503.dhtml",
+     "official": true,
+     "source": "阳光高考/校官网"
+    }
+   ],
+   "source_tier": "",
+   "source": "",
+   "source_url": "",
+   "sha256": "",
+   "verified_at": "",
+   "tier": "L1",
+   "status": "pending_manual",
+   "note": "官网待人工核实；已有官方详情链接可点"
+  },
+  {
+   "code": "MIL_ADC",
+   "name": "陆军防化学院",
+   "province": "",
+   "website": "",
+   "links": [
+    {
+     "kind": "detail",
+     "url": "https://gaokao.chsi.com.cn/sch/schoolInfoMain--schId-1980488216.dhtml",
+     "official": true,
+     "source": "阳光高考/校官网"
+    }
+   ],
+   "source_tier": "",
+   "source": "",
+   "source_url": "",
+   "sha256": "",
+   "verified_at": "",
+   "tier": "L1",
+   "status": "pending_manual",
+   "note": "官网待人工核实；已有官方详情链接可点"
+  },
+  {
+   "code": "MIL_NUE",
+   "name": "海军工程大学",
+   "province": "",
+   "website": "",
+   "links": [
+    {
+     "kind": "detail",
+     "url": "https://gaokao.chsi.com.cn/sch/schoolInfoMain--schId-1980491746.dhtml",
+     "official": true,
+     "source": "阳光高考/校官网"
+    }
+   ],
+   "source_tier": "",
+   "source": "",
+   "source_url": "",
+   "sha256": "",
+   "verified_at": "",
+   "tier": "L1",
+   "status": "pending_manual",
+   "note": "官网待人工核实；已有官方详情链接可点"
+  },
+  {
+   "code": "MIL_NMU",
+   "name": "海军军医大学",
+   "province": "上海",
+   "website": "",
+   "links": [],
+   "source_tier": "",
+   "source": "",
+   "source_url": "",
+   "sha256": "",
+   "verified_at": "",
+   "tier": "L1",
+   "status": "pending_manual",
+   "note": "官网与详情链接均待人工补全"
+  },
+  {
+   "code": "MIL_DLNA",
+   "name": "海军大连舰艇学院",
+   "province": "",
+   "website": "",
+   "links": [
+    {
+     "kind": "detail",
+     "url": "https://gaokao.chsi.com.cn/sch/schoolInfoMain--schId-1980491998.dhtml",
+     "official": true,
+     "source": "阳光高考/校官网"
+    }
+   ],
+   "source_tier": "",
+   "source": "",
+   "source_url": "",
+   "sha256": "",
+   "verified_at": "",
+   "tier": "L1",
+   "status": "pending_manual",
+   "note": "官网待人工核实；已有官方详情链接可点"
+  },
+  {
+   "code": "MIL_NS",
+   "name": "海军潜艇学院",
+   "province": "",
+   "website": "",
+   "links": [
+    {
+     "kind": "detail",
+     "url": "https://gaokao.chsi.com.cn/sch/schoolInfoMain--schId-1980492168.dhtml",
+     "official": true,
+     "source": "阳光高考/校官网"
+    }
+   ],
+   "source_tier": "",
+   "source": "",
+   "source_url": "",
+   "sha256": "",
+   "verified_at": "",
+   "tier": "L1",
+   "status": "pending_manual",
+   "note": "官网待人工核实；已有官方详情链接可点"
+  },
+  {
+   "code": "MIL_NAU",
+   "name": "海军航空大学",
+   "province": "",
+   "website": "",
+   "links": [
+    {
+     "kind": "detail",
+     "url": "https://gaokao.chsi.com.cn/sch/schoolInfoMain--schId-1980496792.dhtml",
+     "official": true,
+     "source": "阳光高考/校官网"
+    }
+   ],
+   "source_tier": "",
+   "source": "",
+   "source_url": "",
+   "sha256": "",
+   "verified_at": "",
+   "tier": "L1",
+   "status": "pending_manual",
+   "note": "官网待人工核实；已有官方详情链接可点"
+  },
+  {
+   "code": "MIL_AFE",
+   "name": "空军工程大学",
+   "province": "",
+   "website": "",
+   "links": [
+    {
+     "kind": "detail",
+     "url": "https://gaokao.chsi.com.cn/sch/schoolInfoMain--schId-1551.dhtml",
+     "official": true,
+     "source": "阳光高考/校官网"
+    }
+   ],
+   "source_tier": "",
+   "source": "",
+   "source_url": "",
+   "sha256": "",
+   "verified_at": "",
+   "tier": "L1",
+   "status": "pending_manual",
+   "note": "官网待人工核实；已有官方详情链接可点"
+  },
+  {
+   "code": "MIL_AFMU",
+   "name": "空军军医大学",
+   "province": "陕西",
+   "website": "",
+   "links": [],
+   "source_tier": "",
+   "source": "",
+   "source_url": "",
+   "sha256": "",
+   "verified_at": "",
+   "tier": "L1",
+   "status": "pending_manual",
+   "note": "官网与详情链接均待人工补全"
+  },
+  {
+   "code": "MIL_AVU",
+   "name": "空军航空大学",
+   "province": "",
+   "website": "",
+   "links": [
+    {
+     "kind": "detail",
+     "url": "https://gaokao.chsi.com.cn/sch/schoolInfoMain--schId-1980497672.dhtml",
+     "official": true,
+     "source": "阳光高考/校官网"
+    }
+   ],
+   "source_tier": "",
+   "source": "",
+   "source_url": "",
+   "sha256": "",
+   "verified_at": "",
+   "tier": "L1",
+   "status": "pending_manual",
+   "note": "官网待人工核实；已有官方详情链接可点"
+  },
+  {
+   "code": "MIL_AWA",
+   "name": "空军预警学院",
+   "province": "",
+   "website": "",
+   "links": [
+    {
+     "kind": "detail",
+     "url": "https://gaokao.chsi.com.cn/sch/schoolInfoMain--schId-1980497876.dhtml",
+     "official": true,
+     "source": "阳光高考/校官网"
+    }
+   ],
+   "source_tier": "",
+   "source": "",
+   "source_url": "",
+   "sha256": "",
+   "verified_at": "",
+   "tier": "L1",
+   "status": "pending_manual",
+   "note": "官网待人工核实；已有官方详情链接可点"
+  },
+  {
+   "code": "MIL_RPE",
+   "name": "火箭军工程大学",
+   "province": "",
+   "website": "",
+   "links": [
+    {
+     "kind": "detail",
+     "url": "https://gaokao.chsi.com.cn/sch/schoolInfoMain--schId-1980498243.dhtml",
+     "official": true,
+     "source": "阳光高考/校官网"
+    }
+   ],
+   "source_tier": "",
+   "source": "",
+   "source_url": "",
+   "sha256": "",
+   "verified_at": "",
+   "tier": "L1",
+   "status": "pending_manual",
+   "note": "官网待人工核实；已有官方详情链接可点"
+  },
+  {
+   "code": "MIL_ASAE",
+   "name": "军事航天部队航天工程大学",
+   "province": "",
+   "website": "",
+   "links": [],
+   "source_tier": "",
+   "source": "",
+   "source_url": "",
+   "sha256": "",
+   "verified_at": "",
+   "tier": "L1",
+   "status": "pending_manual",
+   "note": "官网与详情链接均待人工补全"
+  },
+  {
+   "code": "MIL_CFIEU",
+   "name": "网络空间部队信息工程大学",
+   "province": "",
+   "website": "",
+   "links": [],
+   "source_tier": "",
+   "source": "",
+   "source_url": "",
+   "sha256": "",
+   "verified_at": "",
+   "tier": "L1",
+   "status": "pending_manual",
+   "note": "官网与详情链接均待人工补全"
+  },
+  {
+   "code": "MIL_ISIEU",
+   "name": "信息支援部队工程大学",
+   "province": "",
+   "website": "",
+   "links": [],
+   "source_tier": "",
+   "source": "",
+   "source_url": "",
+   "sha256": "",
+   "verified_at": "",
+   "tier": "L1",
+   "status": "pending_manual",
+   "note": "官网与详情链接均待人工补全"
+  },
+  {
+   "code": "MIL_JLSEU",
+   "name": "联勤保障部队工程大学",
+   "province": "",
+   "website": "",
+   "links": [],
+   "source_tier": "",
+   "source": "",
+   "source_url": "",
+   "sha256": "",
+   "verified_at": "",
+   "tier": "L1",
+   "status": "pending_manual",
+   "note": "官网与详情链接均待人工补全"
+  },
+  {
+   "code": "MIL_PAPEU",
+   "name": "武警工程大学",
+   "province": "",
+   "website": "",
+   "links": [
+    {
+     "kind": "detail",
+     "url": "https://gaokao.chsi.com.cn/sch/schoolInfoMain--schId-1550.dhtml",
+     "official": true,
+     "source": "阳光高考/校官网"
+    }
+   ],
+   "source_tier": "",
+   "source": "",
+   "source_url": "",
+   "sha256": "",
+   "verified_at": "",
+   "tier": "L1",
+   "status": "pending_manual",
+   "note": "官网待人工核实；已有官方详情链接可点"
+  },
+  {
+   "code": "MIL_PAPO",
+   "name": "武警警官学院",
+   "province": "",
+   "website": "",
+   "links": [
+    {
+     "kind": "detail",
+     "url": "https://gaokao.chsi.com.cn/sch/schoolInfoMain--schId-1980498970.dhtml",
+     "official": true,
+     "source": "阳光高考/校官网"
+    }
+   ],
+   "source_tier": "",
+   "source": "",
+   "source_url": "",
+   "sha256": "",
+   "verified_at": "",
+   "tier": "L1",
+   "status": "pending_manual",
+   "note": "官网待人工核实；已有官方详情链接可点"
+  },
+  {
+   "code": "4146014944",
+   "name": "海南警察学院",
+   "province": "海南",
+   "website": "https://www.hipolice.edu.cn",
+   "links": [
+    {
+     "kind": "home",
+     "url": "https://www.hipolice.edu.cn",
+     "official": true,
+     "source": "海南警察学院官网（教育部专业设置申请表 + 招生简章）"
+    }
+   ],
+   "source_tier": "official_transcribed",
+   "source": "海南警察学院官网（教育部专业设置申请表 + 招生简章）",
+   "source_url": "https://www.moe.gov.cn/srcsite/A03/s181/202507/t20250701_1196159.html",
+   "sha256": "933c241f0da300bb",
+   "verified_at": "2026-12-06",
+   "tier": "L1"
+  }
+ ]
+}

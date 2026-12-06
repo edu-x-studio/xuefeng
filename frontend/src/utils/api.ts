@@ -118,6 +118,8 @@ export const api = {
   dataCoverage: () => request("GET", "/api/data-coverage"),
   // G3a 军校图谱：2026 22 所招生军校，按军种分组（三源核实）
   militaryGraph: () => request("GET", "/api/military/graph"),
+  // F1 公安院校图谱：公安类（公安联考）+ 司法类（司法联考）
+  policeGraph: () => request("GET", "/api/police/graph"),
 };
 
 export default api;

@@ -166,3 +166,68 @@ def contract() -> dict:
         "estimated_real_is_fact": is_fact("estimated_real"),
         "official_transcribed_needs_proof": True,  # source_url + sha256
     }
+
+
+# ---------------------------------------------------------------------------
+# 核心字段落库契约（F0）：官网 / 院校身份字段的统一口径。
+# 与五档 tier 同源——官网等元数据同样不臆造、可点、走契约。
+# ---------------------------------------------------------------------------
+
+# 主管部门类别（对齐权威站点「教育部/其他部委/地方/军校」口径，补公安）
+SUPERVISOR_CATEGORIES = ("教育部", "其他部委", "地方", "军校", "公安部", "司法部", "其他")
+POLICE_TYPES = ("公安", "司法")
+
+# 官网落库分层：L1 重点院校逐所核实，L2 精英半自动，L3 普通留空待核
+WEBSITE_TIERS = ("L1", "L2", "L3", "pending")
+
+# 官网字段合法性：官网必须可点 http(s)，且带一条 official 来源才可标"官方"
+def website_is_clickable(url: Any) -> bool:
+    return str(url or "").startswith(("http://", "https://"))
+
+
+def supervisor_category(belong: Any) -> str:
+    """把 belong 自由文本规范到主管部门类别；无法判定归「其他」（不臆造）。"""
+    b = str(belong or "").strip()
+    if not b:
+        return "其他"
+    # 军校判定从严：仅「军队/军委/解放军/武警部队」等军事机关；
+    # 「空军装备部/兵器工业」等军工部委属其他部委，不误判为军校
+    if any(k in b for k in ("军委", "解放军", "武警部队", "中央军委")) or b in ("军队", "部队"):
+        return "军校"
+    if "公安" in b:
+        return "公安部"
+    if "司法" in b:
+        return "司法部"
+    if b == "教育部" or "教育部直属" in b:
+        return "教育部"
+    if "地方" in b or any(b.endswith(s) for s in ("省", "市", "自治区", "教育厅")) or "省属" in b or "市属" in b:
+        return "地方"
+    if "部" in b:
+        return "其他部委"
+    return "其他"
+
+
+def core_fields_contract() -> dict:
+    """供 /api/admin/core-fields 与前端对齐的核心字段口径。"""
+    return {
+        "ok": True,
+        "fields": {
+            "website": "院校官网首页：可点 http(s)，须来自官方源，取不到留空标待核，不臆造",
+            "links": "多入口链接数组：{kind,url,source_id,official,sha256}，官网/招生网/官方名单",
+            "supervisor_category": "主管部门类别（规范取值，见 categories）",
+            "is_police": "是否公安/司法类院校（教育部名单内，真实标识码）",
+            "police_type": "公安类（公安联考）/ 司法类（司法联考）",
+            "is_military": "是否军校（非教育部名单，MIL_* 虚拟码）",
+            "aliases": "旧名/别名数组：更名旧名仅作匹配，不作为独立院校",
+        },
+        "supervisor_categories": list(SUPERVISOR_CATEGORIES),
+        "police_types": list(POLICE_TYPES),
+        "website_tiers": list(WEBSITE_TIERS),
+        "discipline": {
+            "no_fabrication": "官网取不到留空标待核，禁止填第三方站点冒充",
+            "clickable_required": "可点 http(s) 且带 official 来源才可标官方",
+            "contract_bound": "source_tier 走五档契约，无 sha256 只标参考",
+            "not_in_recommend": "官网是元数据，不进推荐算法、不改可信度等级",
+            "identity_key_unchanged": "公安用教育部标识码、军校用 MIL_*，主键不动",
+        },
+    }

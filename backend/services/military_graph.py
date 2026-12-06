@@ -13,6 +13,7 @@ import json
 import os
 
 from services import special_admission as SP, unified_universities as UU
+from services import data_contract as DC
 
 _DATA = os.path.join(os.path.dirname(__file__), "..", "data", "military_registry.json")
 
@@ -46,6 +47,9 @@ def graph() -> dict:
                 "aliases": m.get("alias", []),
                 "note": m.get("note", ""),
                 "detail_url": m.get("detail_url", ""),
+                "website": u.get("website", ""),
+                "website_grade": DC.grade("official") if u.get("website") and u.get("website_source") else "",
+                "supervisor_category": u.get("supervisor_category", ""),
                 "source_url": u.get("source_url", "") or meta.get("source_url", ""),
             })
         if members:

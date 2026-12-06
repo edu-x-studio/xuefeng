@@ -7,8 +7,11 @@
 - ``by_code(code)`` / ``by_name(name)``：按主键或校名取规范院校；
 - ``code_of(name)``：校名 → code（先精确、再归一化），供校线导入时补 university_code；
 - ``normalize_name(name)``：NFKC + 去空白，供匹配；
-- ``all()`` / ``military()`` / ``elite(tier)``：列表查询；
+- ``all()`` / ``military()`` / ``police()`` / ``elite(tier)``：列表查询；
 - ``meta()`` / ``coverage()``：治理信息。
+
+F1 公安身份：公安属教育部名单用真实标识码，司法类 police_type=司法；
+更名旧名（天津/内蒙古警察学院等）在 aliases 里，by_name 自动归一。
 """
 from __future__ import annotations
 
@@ -91,6 +94,14 @@ def military() -> list[dict]:
     return [u for u in all() if u.get("is_military")]
 
 
+def police(police_type: str = "") -> list[dict]:
+    """公安/司法类院校（F1）。police_type='公安'/'司法'，空则返回全部。"""
+    rows = [u for u in all() if u.get("is_police") or u.get("police_type")]
+    if police_type:
+        return [u for u in rows if u.get("police_type") == police_type]
+    return rows
+
+
 def elite(tier: str = "") -> list[dict]:
     out = [u for u in all() if u.get("in_elite_list")]
     if tier == "985":
@@ -126,7 +137,21 @@ def coverage() -> dict:
         "military_duplicate_names": _duplicate_names(rows),
         "military_source_url": m.get("military_source_url", ""),
         "military_data_date": m.get("military_data_date", ""),
+        # F0/F1/F2 核心字段覆盖
+        "website_filled": sum(1 for u in rows if u.get("website")),
+        "website_pending": sum(1 for u in rows if u.get("is_military") or u.get("is_police")) - sum(1 for u in rows if u.get("website") and (u.get("is_military") or u.get("is_police"))),
+        "police": sum(1 for u in rows if u.get("is_police")),
+        "justice": sum(1 for u in rows if u.get("police_type") == "司法"),
+        "supervisor_category_dist": _dist(rows, "supervisor_category"),
     }
+
+
+def _dist(rows: list[dict], field: str) -> dict[str, int]:
+    out: dict[str, int] = {}
+    for u in rows:
+        k = str(u.get(field, "") or "未分类")
+        out[k] = out.get(k, 0) + 1
+    return out
 
 
 def _duplicate_names(rows: list[dict]) -> list[str]:

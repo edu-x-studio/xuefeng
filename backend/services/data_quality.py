@@ -260,9 +260,26 @@ def health_report() -> dict:
         "note": "unknown_sources 为不在五档契约内的历史野值，仅告警不篡改；前端按 display_label 降级展示",
     }
 
+    # F0-F2 核心字段体检：官网核实率（分层）/ 公安司法身份 / 主管类别规范 / 待核队列
+    from services import unified_universities as UU
+    try:
+        _cov = UU.coverage()
+        _core_fields_check = {
+            "total": _cov.get("total", 0),
+            "website_filled": _cov.get("website_filled", 0),
+            "website_pending": _cov.get("website_pending", 0),
+            "police": _cov.get("police", 0),
+            "justice": _cov.get("justice", 0),
+            "supervisor_category_dist": _cov.get("supervisor_category_dist", {}),
+            "note": "官网只登记已核实来源；L1 军校/公安官网取不到进 source_archive 人工队列，不臆造。",
+        }
+    except Exception:
+        _core_fields_check = {"available": False}
+
     return {
         "school_lines": counts,
         "contract_check": contract_check,
+        "core_fields_check": _core_fields_check,
         "official_sources": SL.official_registry(),
         "official_landing": {
             "dir": landing["dir"], "dir_exists": landing["dir_exists"],

@@ -274,3 +274,11 @@ S7-C 的「≥10 条校线 / ≥5 所院校」是经验值。S8-B 用
 - **最终 data_source 口径**：五档 `official / official_transcribed / derived / estimated / demo`，
   全端归一无野值；`estimated_real / third_party_* / real / school_line` 一律归 `estimated`，
   前端 `credGrade` 对估算档恒不标官方。事实层（考试院/教育部/高校官网原件 + 官方转录）才显示官方徽章。
+
+### 核心字段落库 F0–F6（官网 / 院校身份 / 公安对齐）
+- **官网字段从占位兑现**：`unified_universities.json` 的 `website` 此前源头（`universities_national.json`）全为 null。F2 新建 `data/university_websites.json`，由 `scripts/collect_website_fields.py --commit` 采集：只登记**已从权威来源核实**的官网（教育部函/学校官网/省级考试院/权威招生汇总），取不到标 `pending_manual` 进 `source_archive` 人工队列，附可点官方链接；**不臆造、不填第三方站点**。L1 范围 = 军校22 + 公安36，已核实官网者带 `source_tier=official_transcribed` + sha256（来源 URL 指纹，非正文哈希）+ `verified_at`。
+  - 已核实举例：中国人民公安大学 https://www.ppsuc.edu.cn（校官网）、中国人民警察大学 https://www.cppu.edu.cn（官网《智慧校园支撑体系》明示）、中国刑事警察学院 https://www.cipuc.edu.cn、南京警察学院 https://www.njpu.edu.cn（招生严正声明）、江苏警官学院 https://www.jspi.cn、海南警察学院 https://www.hipolice.edu.cn（教育部教发函〔2025〕303号 + 招生简章）、国防科技大学 https://www.nudt.edu.cn（本科招生网）。来源：扬子晚报 2025-06 各公安院校招办汇总 https://www.yzwb.net/news/jiangsu/wuxi/202506/t20250617_223297.html 。
+- **公安/司法身份**：`data/police_registry.json`（F1，version 1），公安36 + 司法17，以教育部真实标识码为锚。公安属教育部普通高校名单（与军校 MIL_* 虚拟码根本不同）。更名旧名作 alias 不改教育部底表快照：天津警察学院（4112012723，教发函〔2025〕267号）、内蒙古警察学院（4115012797，教发函〔2025〕25号）、南京警察学院（原南京森林警察学院）、郑州警察学院（原铁道警察学院）。海南警察学院（4146014944）2025 新设、教育部名单底表未收录，以设置函新增。安徽公安职业学院（4134013847）已升格为安徽公安学院（4134014840），旧 code 标 `merged_alias` 不进普通池。公安消防部队高等专科学校 2018 消防改制后不标公安。来源：公安部等六部委《公安类普通高等院校和公安专业目录》https://www.mps.gov.cn/n2253534/n2253535/c5139061/content.html 。
+- **主管类别**：`data_contract.SUPERVISOR_CATEGORIES` 规范取值（教育部/其他部委/地方/军校/公安部/司法部/其他），`supervisor_category()` 由 belong 文本映射；身份优先——公安院校一律「公安部」、司法类「司法部」、军校「军校」，避免「空军装备部高职」等文本误判。
+- **契约与审计**：`data_contract.core_fields_contract()` 对外暴露字段口径与纪律；`data_quality.health_report().core_fields_check` 体检官网覆盖/公安司法身份/主管类别分布；`foundation` G1 暴露同款字段；管理端 `/api/admin/core-fields` 只读核验；公开端 `/api/police/graph` 公安图谱（公安类公安联考 / 司法类司法联考分开）。
+- **纪律**：官网走五档契约、可点 http(s) 且带 official 来源才可标官方；官网是元数据不进推荐算法、不改可信度等级；军校/公安主键不变。

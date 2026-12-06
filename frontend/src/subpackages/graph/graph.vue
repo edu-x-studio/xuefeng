@@ -158,6 +158,14 @@
           </view>
         </scroll-view>
 
+        <view class="filter-row">
+          <text class="filter-k">主管部门</text>
+          <view class="chips">
+            <wd-tag v-for="c in supervisorOptions" :key="c" :type="curSupervisor === c ? 'primary' : 'default'"
+                    :plain="curSupervisor !== c" round @click="curSupervisor = c">{{ c }}</wd-tag>
+          </view>
+        </view>
+
         <view class="count">共 {{ schools.length }} 所院校</view>
 
         <view class="grid">
@@ -215,6 +223,7 @@
               </view>
               <text v-if="m.note" class="mil-note">{{ m.note }}</text>
               <view class="mil-acts">
+                <text v-if="m.website_grade" class="mil-link" @click="open(m.website)">院校官网 ↗</text>
                 <text v-if="m.detail_url" class="mil-link" @click="open(m.detail_url)">院校详情 ↗</text>
                 <text class="mil-link" @click="open(m.source_url)">官方名单 ↗</text>
               </view>
@@ -231,6 +240,44 @@
           </view>
         </view>
         <text class="mil-disclaimer">军校在提前批录取，须通过政审/体检/面试；位次仅供参考，不构成录取结论。以当年官方公布为准。</text>
+      </block>
+
+      <!-- ---------------- F1 公安院校图谱 ---------------- -->
+      <block v-if="view === 'police'">
+        <view class="mil-hero">
+          <text class="mil-count">2026 · {{ polGraph.police_count || 36 }} 所公安 + {{ polGraph.justice_count || 17 }} 所司法</text>
+          <text class="mil-src">名单：教育部全国高等学校名单 · 公安部公安院校目录</text>
+          <text v-if="polGraph.qualification_note" class="mil-qual">⚠ {{ polGraph.qualification_note }}</text>
+        </view>
+
+        <view v-if="polLoading" class="empty">正在加载公安院校图谱…</view>
+        <view v-else-if="!polGraph.groups || !polGraph.groups.length" class="empty">公安院校图谱暂不可用，稍后再试。</view>
+
+        <view v-for="g in polGraph.groups" :key="g.key" class="mil-group">
+          <view class="mil-group-head">
+            <text class="mil-group-name">{{ g.label }}</text>
+            <text class="mil-group-count">{{ g.count }} 所</text>
+          </view>
+          <view class="mil-grid">
+            <view v-for="m in g.military" :key="m.code" class="mil-card">
+              <view class="mil-card-head">
+                <text class="mil-name">{{ m.name }}</text>
+                <wd-tag v-if="m.police_type === '司法'" type="warning" plain size="small">司法</wd-tag>
+              </view>
+              <view class="mil-meta">
+                <text class="mil-city">{{ m.province }}{{ m.city ? ' · ' + m.city : '' }}</text>
+                <text class="mil-city">{{ m.belong }}</text>
+                <text v-if="m.aliases && m.aliases.length" class="mil-alias">旧名：{{ m.aliases.join(' / ') }}</text>
+              </view>
+              <text v-if="m.note" class="mil-note">{{ m.note }}</text>
+              <view class="mil-acts">
+                <text v-if="m.website" class="mil-link" @click="open(m.website)">院校官网 ↗</text>
+                <text v-if="m.links && m.links.length" class="mil-link" @click="open(m.links[0].url)">官方链接 ↗</text>
+              </view>
+            </view>
+          </view>
+        </view>
+        <text class="mil-disclaimer">{{ polGraph.caveat }}</text>
       </block>
 
       <!-- ---------------- 术语图谱 ---------------- -->
@@ -312,12 +359,16 @@ const termCatData = ref<any[]>([]);
 // G3a 军校图谱
 const milGraph = ref<Record<string, any>>({});
 const milLoading = ref(false);
+// F1 公安院校图谱
+const polGraph = ref<Record<string, any>>({});
+const polLoading = ref(false);
 
 const segs = [
   { key: "major", name: "专业图谱" },
   { key: "employment", name: "按就业查" },
   { key: "school", name: "学校图谱" },
   { key: "military", name: "军校图谱" },
+  { key: "police", name: "公安院校" },
   { key: "term", name: "术语图谱" },
 ];
 const view = ref("major");
@@ -439,10 +490,37 @@ async function loadMilitary() {
   }
 }
 
+/* ---------- F1 公安院校图谱 ---------- */
+async function loadPolice() {
+  polLoading.value = true;
+  try {
+    const r: any = await api.policeGraph();
+    if (r && r.ok) polGraph.value = r;
+  } catch (e) {
+    polGraph.value = {};
+  } finally {
+    polLoading.value = false;
+  }
+}
+
 /* ---------- 学校图谱 ---------- */
 const curGroup = ref("all");
 const curProv = ref("全部省份");
+const curSupervisor = ref("全部");
 const skw = ref("");
+// 主管部门类别（对齐后端 data_contract.SUPERVISOR_CATEGORIES；图1口径）
+function supCategory(s: any): string {
+  const b = String(s.supervisor || "");
+  if (/军委|解放军|武警部队|军队|部队/.test(b)) return "军校";
+  if (b.includes("公安")) return "公安部";
+  if (b.includes("司法")) return "司法部";
+  if (b === "教育部" || b.includes("教育部直属")) return "教育部";
+  if (b.includes("部")) return "其他部委";
+  return "地方";
+}
+const supervisorOptions = computed(() =>
+  ["全部", "教育部", "其他部委", "地方", "军校"]
+);
 
 const groupIndex = computed(() => {
   const map: Record<string, any> = {};
@@ -463,6 +541,7 @@ const schools = computed(() =>
     (s) =>
       (curGroup.value === "all" || s.groups.indexOf(curGroup.value) >= 0) &&
       (curProv.value === "全部省份" || s.province === curProv.value) &&
+      (curSupervisor.value === "全部" || supCategory(s) === curSupervisor.value) &&
       (!skw.value ||
         (s.name + s.province + s.city + s.supervisor + s.category).indexOf(skw.value) >= 0)
   )
@@ -476,6 +555,7 @@ const provinces = computed(() => {
 function pick(key: any) {
   curGroup.value = key;
   curProv.value = "全部省份";
+  curSupervisor.value = "全部";
 }
 function natClass(nature: any) {
   if (nature === "官方工程" || nature === "官方口径") return "official";
@@ -586,6 +666,8 @@ onLoad(async () => {
   loadEmployment();
   // G3a：军校图谱按需加载
   loadMilitary();
+  // F1：公安院校图谱按需加载
+  loadPolice();
 });
 </script>
 
@@ -606,6 +688,8 @@ onLoad(async () => {
 
 .filters { white-space: nowrap; margin: 18rpx 0 14rpx; }
 .chips { display: inline-flex; gap: 12rpx; padding: 2rpx 2rpx 6rpx; }
+.filter-row { display: flex; align-items: flex-start; gap: 14rpx; margin: 6rpx 0 14rpx; }
+.filter-k { flex: 0 0 auto; font-size: 21rpx; color: var(--xf-text-4); padding-top: 10rpx; }
 .count { font-size: 22rpx; color: var(--xf-text-4); margin: 6rpx 0 14rpx; }
 .grid { display: flex; flex-direction: column; gap: 20rpx; }
 .empty { margin-top: 40rpx; text-align: center; font-size: 24rpx; color: var(--xf-text-4); }

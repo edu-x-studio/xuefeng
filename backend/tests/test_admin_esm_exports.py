@@ -71,3 +71,16 @@ def test_entity_editor_imports_define_component():
     assert "defineComponent" in _exported_names(SRC / "vue.js"), (
         "vue.js 未导出 defineComponent，EntityEditor 导入会失败导致整页空白"
     )
+
+
+def test_vendor_sourcemap_refs_resolve():
+    """vendor 脚本若声明 sourceMappingURL，对应 .map 必须存在，否则 DevTools 报 404。"""
+    vendor = SRC.parent / "vendor"
+    dangling: list[str] = []
+    for js in sorted(vendor.glob("*.js")):
+        text = js.read_text(encoding="utf-8", errors="ignore")
+        for m in re.finditer(r"sourceMappingURL=([^\s]+)", text):
+            map_path = (js.parent / m.group(1)).resolve()
+            if not map_path.exists():
+                dangling.append(f"{js.name} -> {m.group(1)} (不存在)")
+    assert not dangling, "悬空的 sourcemap 引用:\n" + "\n".join(dangling)

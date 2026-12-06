@@ -973,6 +973,14 @@ def admin_todos(admin: dict = Depends(auth.require_admin)):
     return TODOS.overview()
 
 
+@router.get("/warehouse")
+def admin_warehouse(admin: dict = Depends(auth.require_admin)):
+    """落库状态审计（L0–L4）：DB 副本 vs JSON 真源行数对比（只读）。"""
+    from services import warehouse as WH
+
+    return WH.status()
+
+
 @router.get("/military")
 def admin_military(admin: dict = Depends(auth.require_admin)):
     """G3a 军校证据矩阵（v3）：三源实例 + 逐校 claims/resolution/links + 汇总。

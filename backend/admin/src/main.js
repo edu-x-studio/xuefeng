@@ -16,6 +16,7 @@ import { useOfficialIntake } from "./pages/official-intake.js";
 import { useAcquisition } from "./pages/acquisition.js";
 import { useSourceArchive } from "./pages/source-archive.js";
 import { useFoundationHealth } from "./pages/foundation-health.js";
+import { useWarehouse } from "./pages/warehouse.js";
 import { useIdentity } from "./pages/identity.js";
 import { useMilitaryVerify } from "./pages/military-verify.js";
 import { useLineage } from "./pages/lineage.js";
@@ -94,6 +95,7 @@ const app = createApp({
     const acq = useAcquisition();
     const sa = useSourceArchive();
     const foundationHealth = useFoundationHealth();
+    const warehouse = useWarehouse();
     const identity = useIdentity();
     const militaryVerify = useMilitaryVerify();
     const lineage = useLineage();
@@ -113,6 +115,7 @@ const app = createApp({
         if (page.value === "baselines") await base.loadBaselines();
         if (page.value === "release") await Promise.all([
           ver.loadVersions(), sync.loadSources(), sync.loadJobs(), sync.loadSyncTargets(),
+          warehouse.loadWarehouse(),
         ]);
         if (page.value === "school-lines") {
           await Promise.all([schoolLines.loadLineCoverage(), schoolLines.loadSeedStatus(), rankSync.loadRankProvinces()]);
@@ -249,6 +252,7 @@ const app = createApp({
         if (p === "baselines" && !base.baseRows.value.length) await base.loadBaselines();
         if (p === "release") await Promise.all([
           ver.loadVersions(), sync.loadSources(), sync.loadJobs(), sync.loadSyncTargets(),
+          warehouse.loadWarehouse(),
         ]);
         if (p === "school-lines") await Promise.all([schoolLines.loadLineCoverage(), schoolLines.loadSeedStatus(), rankSync.loadRankProvinces()]);
         if (p === "rank-sync") await Promise.all([rankSync.loadRankProvinces(), rankSync.loadRankSyncStatus()]);
@@ -296,7 +300,7 @@ const app = createApp({
       // 各页面
       ...dash, ...todos, ...uni, ...base, ...ver, ...sync,
       ...schoolLines, ...rankSync, ...officialIntake, ...acq, ...sa,
-      ...foundationHealth, ...identity, ...militaryVerify, ...lineage,
+      ...foundationHealth, ...warehouse, ...identity, ...militaryVerify, ...lineage,
       ...oa, ...events, ...accounts, ...settings,
     };
   },

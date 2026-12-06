@@ -176,6 +176,11 @@ class Major(Base):
     bias: Mapped[str] = mapped_column(Text, default="")
     tags: Mapped[str] = mapped_column(Text, default="[]")               # JSON 数组
     verify: Mapped[str] = mapped_column(Text, default="")
+    # G3b 专业口径：教育部官方代码映射（来自 major_catalog.json，读库优先）
+    code: Mapped[str] = mapped_column(String(16), default="", index=True)          # 主代码
+    codes: Mapped[str] = mapped_column(Text, default="[]")                         # 全部官方代码 JSON
+    mapping_type: Mapped[str] = mapped_column(String(16), default="unmapped")      # standard/category/...
+    needs_verification: Mapped[bool] = mapped_column(Boolean, default=False, index=True)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now, onupdate=_now)
 
 
@@ -414,3 +419,115 @@ class RankSegment(Base):
         UniqueConstraint("year", "province", "subject", "score", name="uq_rank_segment"),
         Index("ix_rank_seg_query", "year", "province", "subject", "score"),
     )
+
+
+class UniversityIdentity(Base):
+    """G1 院校统一身份主数据（unified_universities.json 的完整落库镜像）。
+
+    与 University（教育部名单基础 16 字段）互补：本表承接原"仅存 JSON"的 26 字段，
+    含军校/公安/官网核心字段。JSON 仍是权威真源，DB 为可审计副本；服务层读库优先、
+    缺库回退 JSON，保证离线可用。code 为主键（教育部标识码 / MIL_* 虚拟码）。
+    """
+    __tablename__ = "university_identities"
+
+    code: Mapped[str] = mapped_column(String(32), primary_key=True)
+    name: Mapped[str] = mapped_column(String(128), index=True)
+    short: Mapped[str] = mapped_column(String(64), default="")
+    province: Mapped[str] = mapped_column(String(32), index=True, default="")
+    city: Mapped[str] = mapped_column(String(64), default="")
+    level: Mapped[str] = mapped_column(String(16), default="")
+    nature: Mapped[str] = mapped_column(String(32), default="")
+    category: Mapped[str] = mapped_column(String(32), default="")
+    belong: Mapped[str] = mapped_column(String(128), default="")
+    in_national_list: Mapped[bool] = mapped_column(Boolean, default=True)
+    in_elite_list: Mapped[bool] = mapped_column(Boolean, default=False)
+    is_985: Mapped[bool] = mapped_column(Boolean, default=False, index=True)
+    is_211: Mapped[bool] = mapped_column(Boolean, default=False, index=True)
+    is_dfc: Mapped[bool] = mapped_column(Boolean, default=False)
+    is_military: Mapped[bool] = mapped_column(Boolean, default=False, index=True)
+    identity_type: Mapped[str] = mapped_column(String(32), default="", index=True)
+    in_general_pool: Mapped[bool] = mapped_column(Boolean, default=True)
+    supervisor_category: Mapped[str] = mapped_column(String(32), default="", index=True)
+    is_police: Mapped[bool] = mapped_column(Boolean, default=False, index=True)
+    police_type: Mapped[str] = mapped_column(String(16), default="", index=True)
+    aliases: Mapped[str] = mapped_column(Text, default="[]")             # JSON 数组
+    links: Mapped[str] = mapped_column(Text, default="[]")               # JSON 数组
+    website: Mapped[str] = mapped_column(String(255), default="")
+    website_source: Mapped[str] = mapped_column(String(255), default="")
+    website_sha256: Mapped[str] = mapped_column(String(64), default="")
+    website_verified_at: Mapped[str] = mapped_column(String(32), default="")
+    source_url: Mapped[str] = mapped_column(String(512), default="")
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now, onupdate=_now)
+
+
+class MilitarySource(Base):
+    """军校三源（roster/policy/bulletin）真源实例落库镜像。"""
+    __tablename__ = "military_sources"
+
+    id: Mapped[str] = mapped_column(String(32), primary_key=True)
+    role: Mapped[str] = mapped_column(String(16), default="", index=True)
+    org: Mapped[str] = mapped_column(String(128), default="")
+    url: Mapped[str] = mapped_column(String(512), default="")
+    source_tier: Mapped[str] = mapped_column(String(16), default="")
+    artifact_sha256: Mapped[str] = mapped_column(String(64), default="")
+    observed_date: Mapped[str] = mapped_column(String(32), default="")
+    status: Mapped[str] = mapped_column(String(16), default="active")
+    note: Mapped[str] = mapped_column(Text, default="")
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now, onupdate=_now)
+
+
+class MilitaryClaim(Base):
+    """军校逐校字段级证据（claims + resolution + links）落库镜像。"""
+    __tablename__ = "military_claims"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    code: Mapped[str] = mapped_column(String(32), index=True)
+    field: Mapped[str] = mapped_column(String(32), index=True)
+    value: Mapped[str] = mapped_column(String(255), default="")
+    source_id: Mapped[str] = mapped_column(String(32), default="", index=True)
+    tier: Mapped[str] = mapped_column(String(16), default="")
+    resolution: Mapped[str] = mapped_column(Text, default="")           # 裁决说明
+    links: Mapped[str] = mapped_column(Text, default="[]")              # JSON 数组
+    evidence_complete: Mapped[bool] = mapped_column(Boolean, default=False)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now, onupdate=_now)
+    __table_args__ = (UniqueConstraint("code", "field", name="uq_military_claim"),)
+
+
+class MilitaryScore(Base):
+    """军校录取分（生长军官学员）逐条落库，来源 URL 必填（无源不入库）。"""
+    __tablename__ = "military_scores"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    code: Mapped[str] = mapped_column(String(32), index=True)
+    name: Mapped[str] = mapped_column(String(128), default="")
+    province: Mapped[str] = mapped_column(String(32), index=True)
+    year: Mapped[int] = mapped_column(Integer, index=True)
+    candidate_type: Mapped[str] = mapped_column(String(32), default="生长军官学员")
+    subject_combo: Mapped[str] = mapped_column(String(64), default="")
+    max_score: Mapped[int] = mapped_column(Integer, default=0)
+    avg_score: Mapped[int] = mapped_column(Integer, default=0)
+    min_score: Mapped[int] = mapped_column(Integer, default=0)
+    control_line: Mapped[int] = mapped_column(Integer, default=0)
+    source_url: Mapped[str] = mapped_column(String(512), default="")
+    artifact_sha256: Mapped[str] = mapped_column(String(64), default="")
+    note: Mapped[str] = mapped_column(Text, default="")
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now, onupdate=_now)
+    __table_args__ = (UniqueConstraint("code", "province", "year", "subject_combo",
+                                       name="uq_military_score"),)
+
+
+class FoundationKv(Base):
+    """地基口径真源的通用 KV 落库（考试院/特殊招生/批次/志愿数/省控线/官网采集）。
+
+    这些口径结构各异但体量小，按 (category, key) 存 JSON payload，
+    避免为每类建一张表；JSON 真源仍可回退，DB 提供可审计副本。
+    """
+    __tablename__ = "foundation_kv"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    category: Mapped[str] = mapped_column(String(32), index=True)
+    key: Mapped[str] = mapped_column(String(64), index=True)
+    payload: Mapped[str] = mapped_column(Text, default="{}")            # JSON
+    source: Mapped[str] = mapped_column(String(128), default="")
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now, onupdate=_now)
+    __table_args__ = (UniqueConstraint("category", "key", name="uq_foundation_kv"),)

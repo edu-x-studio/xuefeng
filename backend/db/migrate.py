@@ -169,4 +169,22 @@ def migrate() -> dict:
                     conn.execute(text(ddl))
                 actions.append(f"employment_reports 增加 {col} 列")
 
+    # L0：专业图谱补 G3b 官方口径列（来自 major_catalog.json）。老库缺列时补齐。
+    if _table_exists(insp, "majors"):
+        cols = _column_names(insp, "majors")
+        for col, ddl in (
+            ("code", "ALTER TABLE majors ADD COLUMN code VARCHAR(16) DEFAULT ''"),
+            ("codes", "ALTER TABLE majors ADD COLUMN codes TEXT DEFAULT '[]'"),
+            ("mapping_type", "ALTER TABLE majors ADD COLUMN mapping_type VARCHAR(16) DEFAULT 'unmapped'"),
+            ("needs_verification", "ALTER TABLE majors ADD COLUMN needs_verification BOOLEAN DEFAULT 0"),
+        ):
+            if col not in cols:
+                with engine.begin() as conn:
+                    conn.execute(text(ddl))
+                actions.append(f"majors 增加 {col} 列（G3b 专业口径）")
+        # 补列后要求重播种 content + major_catalog，把口径写回库
+        if any(c not in cols for c in ("code", "codes", "mapping_type", "needs_verification")):
+            with engine.begin() as conn:
+                conn.execute(text("DELETE FROM settings WHERE key IN ('seed_sig:content', 'seed_sig:major_catalog')"))
+
     return {"ok": True, "actions": actions, "migrated": bool(actions)}

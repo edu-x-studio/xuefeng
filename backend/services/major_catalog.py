@@ -91,3 +91,27 @@ def coverage() -> dict:
         "type_distribution": m.get("type_distribution", {}),
         "source": m.get("source", ""),
     }
+
+
+# ---------------------------------------------------------------- L0 读库审计路径
+# 不改动上面的 JSON 口径（测试与下游依赖），另提供 DB 副本查询，供后台审计"落库是否完整"。
+def warehouse_stats() -> dict:
+    """DB 副本覆盖统计（读库）。库不可用/未播种时回退 JSON 口径并标注来源。"""
+    try:
+        from db.database import session_scope
+        from db.models import Major
+        from sqlalchemy import select, func
+        with session_scope() as s:
+            total = s.scalar(select(func.count()).select_from(Major)) or 0
+            with_code = s.scalar(select(func.count()).select_from(Major)
+                                .where(Major.code != "")) or 0
+            needs = s.scalar(select(func.count()).select_from(Major)
+                             .where(Major.needs_verification.is_(True))) or 0
+        return {"ok": True, "source": "db", "total": total,
+                "with_code": with_code, "needs_verification": needs}
+    except Exception as exc:  # noqa: BLE001 - 离线/未播种兜底
+        c = coverage()
+        return {"ok": True, "source": "json_fallback", "total": c["total"],
+                "with_code": c["with_code"],
+                "needs_verification": c["needs_verification"],
+                "fallback_reason": f"{type(exc).__name__}: {exc}"}

@@ -30,6 +30,19 @@ SEED_TARGETS: dict[str, dict] = {
                   "desc": "31 省估算基线 + 官方省控线覆盖层 → admission_baselines"},
     "content": {"label": "专业与资源", "kind": "seed",
                 "desc": "专业图谱与学习资源 → majors / resources"},
+    # L0–L4 新增地基真源落库目标（离线可用：只写本地库，不联网）
+    "identity": {"label": "院校统一身份", "kind": "seed",
+                 "desc": "unified_universities.json → university_identities（军校/公安/官网核心字段）"},
+    "major_catalog": {"label": "专业口径目录", "kind": "seed",
+                      "desc": "major_catalog.json → majors.code/codes（教育部官方专业代码）"},
+    "military": {"label": "军校三源证据", "kind": "seed",
+                 "desc": "military_registry.json v3 → military_sources / military_claims"},
+    "military_scores": {"label": "军校录取分", "kind": "seed",
+                        "desc": "military_scores.json → military_scores（无来源 URL 拒收）"},
+    "foundation_kv": {"label": "地基口径真源", "kind": "seed",
+                      "desc": "考试院/特招/批次/志愿数/省控线/官网采集 → foundation_kv"},
+    "rank_segments": {"label": "一分一段落库", "kind": "seed",
+                      "desc": "data/rank_tables/*.json（94 文件）→ rank_segments"},
 }
 
 # pipeline 类目标：跑脚本重新生成 L1，再播种

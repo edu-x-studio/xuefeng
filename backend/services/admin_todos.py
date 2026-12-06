@@ -159,6 +159,22 @@ def _collect(errors: list[dict]) -> list[dict]:
     except Exception as exc:  # noqa: BLE001
         errors.append({"source": "official-assets", "error": str(exc)})
 
+    # 8. 落库缺口：真源有数据但 DB 副本为空（L0–L4 落库审计）
+    try:
+        from services import warehouse as WH
+        st = WH.status()
+        empty = [u for u in st.get("units", [])
+                 if u.get("status") == "empty" and (u.get("json_count") or 0) > 0]
+        if empty:
+            items.append(_item(
+                id="warehouse_empty", group="foundation", level="warning",
+                title=f"{len(empty)} 类真源未落库",
+                detail="；".join(u["label"] for u in empty) + "。到系统同步页执行落库。",
+                count=len(empty), page="release", tab="warehouse",
+            ))
+    except Exception as exc:  # noqa: BLE001
+        errors.append({"source": "warehouse", "error": str(exc)})
+
     items.sort(key=lambda x: (_LEVEL_ORDER.get(x["level"], 9), x["id"]))
     return items
 

@@ -424,6 +424,7 @@
           <el-radio-group v-model="releaseTab" size="small">
             <el-radio-button label="versions">版本发布</el-radio-button>
             <el-radio-button label="sync">数据源同步</el-radio-button>
+            <el-radio-button label="warehouse">落库状态</el-radio-button>
           </el-radio-group>
         </div>
         <section v-if="page === 'release' && releaseTab === 'versions'" class="page">
@@ -721,6 +722,42 @@
               <el-table-column label="时间" width="170">
                 <template #default="s">{{ fmtTime(s.row.created_at) }}</template>
               </el-table-column>
+            </el-table>
+          </div>
+        </section>
+
+        <!-- ---------------- 落库状态（L0-L4） ---------------- -->
+        <section v-if="page === 'release' && releaseTab === 'warehouse'" class="page">
+          <div class="mini-stats">
+            <div class="mini-stat"><span>落库单元</span><b>{{ warehouseSummary().total || '—' }}</b></div>
+            <div class="mini-stat"><span>已落库</span><b>{{ warehouseSummary().ok || '—' }}</b></div>
+            <div class="mini-stat"><span>待处理</span><b>{{ warehouseSummary().attention || '—' }}</b></div>
+          </div>
+          <div class="panel">
+            <div class="panel-head">
+              <div>
+                <h3>真源落库状态</h3>
+                <p>数据库副本与 JSON 真源逐项对比。数据只写本地库，断网也能同步；未落库的单元可在「数据源同步」执行。</p>
+              </div>
+              <el-button size="small" :loading="warehouseLoading" @click="loadWarehouse">刷新</el-button>
+            </div>
+            <el-table :data="warehouseUnits()" size="small" v-loading="warehouseLoading">
+              <el-table-column prop="label" label="数据单元" min-width="150"></el-table-column>
+              <el-table-column prop="table" label="数据表" min-width="170"></el-table-column>
+              <el-table-column label="库内行数" width="110" align="right">
+                <template #default="s">{{ s.row.db_count == null ? '—' : s.row.db_count.toLocaleString() }}</template>
+              </el-table-column>
+              <el-table-column label="真源条数" width="110" align="right">
+                <template #default="s">{{ s.row.json_count == null ? '按键' : s.row.json_count.toLocaleString() }}</template>
+              </el-table-column>
+              <el-table-column label="状态" width="110">
+                <template #default="s">
+                  <el-tag :type="s.row.status === 'ok' ? 'success' : (s.row.status === 'empty' ? 'warning' : 'danger')" size="small">
+                    {{ statusLabel(s.row.status) }}
+                  </el-tag>
+                </template>
+              </el-table-column>
+              <el-table-column prop="note" label="说明" min-width="220" show-overflow-tooltip></el-table-column>
             </el-table>
           </div>
         </section>

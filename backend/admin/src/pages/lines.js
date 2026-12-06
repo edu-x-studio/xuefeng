@@ -199,6 +199,26 @@ export function useLines() {
     } catch (_) { /* 未登录/无权限时静默 */ }
   }
 
+  /* ---------- S11 台账：上次同步结果（逐省逐年，含失败原因）---------- */
+  const rankSyncStatus = ref(null);
+  const rankSyncStatusLoading = ref(false);
+  async function loadRankSyncStatus() {
+    rankSyncStatusLoading.value = true;
+    try {
+      rankSyncStatus.value = await api("/api/admin/rank-tables/sync-status");
+    } catch (_) { /* 未登录/无权限时静默 */ }
+    finally { rankSyncStatusLoading.value = false; }
+  }
+  const rankSyncRows = computed(() => {
+    const s = rankSyncStatus.value || {};
+    // 兼容后端 status() 的两种返回：rows[] 或 provinces{}；拍平成表格行。
+    if (Array.isArray(s.rows)) return s.rows;
+    if (s.provinces && typeof s.provinces === "object") {
+      return Object.entries(s.provinces).map(([province, v]) => ({ province, ...(v || {}) }));
+    }
+    return [];
+  });
+
   async function syncProvince(row) {
     rankSyncing.value = row.province;
     rankReport.value = null;
@@ -210,7 +230,7 @@ export function useLines() {
       rankReport.value = data;
       if (data.ok) ElMessage.success(`${row.province} 同步完成：${data.saved} 个年份`);
       else ElMessage.warning(`${row.province} 同步部分失败，见下方明细`);
-      await Promise.all([loadRankProvinces(), loadLineCoverage(), loadSeedStatus()]);
+      await Promise.all([loadRankProvinces(), loadLineCoverage(), loadSeedStatus(), loadRankSyncStatus()]);
     } catch (e) {
       ElMessage.error(e.message || "同步失败");
     } finally {
@@ -227,5 +247,6 @@ export function useLines() {
     officialSources, loadOfficialSources,
     rankProvs, rankCounts, rankSyncing, rankReport, rankReportText,
     loadRankProvinces, syncProvince, rankTagType, rankStatusLabel,
+    rankSyncStatus, rankSyncStatusLoading, rankSyncRows, loadRankSyncStatus,
   };
 }

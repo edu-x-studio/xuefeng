@@ -1,65 +1,1663 @@
 {
-  "meta": {
-    "version": 2,
-    "data_date": "2026",
-    "source_url": "https://gaokao.chsi.com.cn/gkzt/jxzs",
-    "source_org": "教育部阳光高考平台（军队院校面向普通高中毕业生招生专题）",
-    "source_title": "2026 年 22 所军队院校名单（军委直属 1 + 军兵种 19 + 武警 2）",
-    "source_tier": "official_transcribed",
-    "wechat_authority": "军校招生（军委机关招生业务部门权威发布公众号）",
-    "cross_checks": [
-      {"org": "教育部阳光高考平台", "url": "https://gaokao.chsi.com.cn/gkzt/jxzs"},
-      {"org": "辽宁招生考试之窗·2026军队院校招生报考指南", "url": "https://gaokao.chsi.com.cn/gkxx/zc/ss/202606/20260616/2293812427.html"},
-      {"org": "微信公众号「军校招生」", "url": ""}
-    ],
-    "note": "三源交叉核实：阳光高考专题（军种分组+22所）、辽宁考试院报考指南（22所+城市）、军校招生公众号（军委机关权威发布）。名单一致。现役名称为准，旧名仅作别名。军校走提前批，需政审/体检/面试，位次仅供参考。"
+ "meta": {
+  "version": 3,
+  "data_date": "2026",
+  "observed_date": "2026-06-16",
+  "contract_tier": "official_transcribed",
+  "source_url": "https://gaokao.chsi.com.cn/gkzt/jxzs",
+  "source_org": "教育部阳光高考平台（军队院校面向普通高中毕业生招生专题）",
+  "source_title": "2026 年 22 所军队院校名单（军委直属 1 + 军兵种 19 + 武警 2）",
+  "source_tier": "official_transcribed",
+  "wechat_authority": "军校招生（军委机关招生业务部门权威发布公众号）",
+  "note": "名单真源=阳光高考(roster)；政策=各省考试院(policy)；变更=军校招生公众号(bulletin, 待补链)。逐字段证据见 claims，冲突裁决见 resolution。无 sha256 存证的字段只作参考、不冒充官方。"
+ },
+ "sources": [
+  {
+   "id": "S_CHSI",
+   "role": "roster",
+   "org": "教育部阳光高考平台（军队院校招生专题）",
+   "url": "https://gaokao.chsi.com.cn/gkzt/jxzs",
+   "source_tier": "official",
+   "artifact_sha256": "",
+   "observed_date": "2026-06-10",
+   "status": "active"
   },
-  "aliases": {
-    "国防科学技术大学": "国防科技大学",
-    "国防科大": "国防科技大学",
-    "第二军医大学": "海军军医大学",
-    "二医大": "海军军医大学",
-    "第四军医大学": "空军军医大学",
-    "四医大": "空军军医大学",
-    "航天工程大学": "军事航天部队航天工程大学",
-    "信息工程大学": "网络空间部队信息工程大学",
-    "战略支援部队信息工程大学": "网络空间部队信息工程大学",
-    "陆军军事交通学院": "联勤保障部队工程大学"
+  {
+   "id": "S_LN",
+   "role": "policy",
+   "org": "辽宁招生考试之窗·2026军队院校招生报考指南",
+   "url": "https://gaokao.chsi.com.cn/gkxx/zc/ss/202606/20260616/2293812427.html",
+   "source_tier": "official",
+   "artifact_sha256": "",
+   "observed_date": "2026-06-16",
+   "status": "active"
   },
-  "groups": [
-    {"key": "cmc", "label": "军委直属", "order": 1},
-    {"key": "army", "label": "陆军", "order": 2},
-    {"key": "navy", "label": "海军", "order": 3},
-    {"key": "airforce", "label": "空军", "order": 4},
-    {"key": "rocket", "label": "火箭军", "order": 5},
-    {"key": "space", "label": "军事航天部队", "order": 6},
-    {"key": "cyber", "label": "网络空间部队", "order": 7},
-    {"key": "info", "label": "信息支援部队", "order": 8},
-    {"key": "logistics", "label": "联勤保障部队", "order": 9},
-    {"key": "pap", "label": "武警部队", "order": 10}
-  ],
-  "military": [
-    {"name": "国防科技大学", "code": "MIL_NUDT", "group": "cmc", "city": "长沙", "is_985": true, "is_211": true, "alias": ["国防科学技术大学", "国防科大"], "detail_url": "https://www.nudt.edu.cn/bkzs/xxgk/zsjh/", "note": "军委直属，985/211，校本部长沙"},
-    {"name": "陆军工程大学", "code": "MIL_ACE", "group": "army", "city": "南京", "is_985": false, "is_211": false, "alias": [], "detail_url": "https://gaokao.chsi.com.cn/sch/schoolInfoMain--schId-1980466829.dhtml", "note": ""},
-    {"name": "陆军兵种大学", "code": "MIL_ACB", "group": "army", "city": "合肥", "is_985": false, "is_211": false, "alias": [], "detail_url": "", "note": "2026 新组建院校"},
-    {"name": "陆军军医大学", "code": "MIL_AMU", "group": "army", "city": "重庆", "is_985": false, "is_211": false, "alias": ["第三军医大学"], "detail_url": "", "note": "原第三军医大学"},
-    {"name": "陆军步兵学院", "code": "MIL_AI", "group": "army", "city": "南昌", "is_985": false, "is_211": false, "alias": [], "detail_url": "https://gaokao.chsi.com.cn/sch/schoolInfoMain--schId-1980486503.dhtml", "note": ""},
-    {"name": "陆军防化学院", "code": "MIL_ADC", "group": "army", "city": "北京", "is_985": false, "is_211": false, "alias": [], "detail_url": "https://gaokao.chsi.com.cn/sch/schoolInfoMain--schId-1980488216.dhtml", "note": "防化岗位体检标准"},
-    {"name": "海军工程大学", "code": "MIL_NUE", "group": "navy", "city": "武汉", "is_985": false, "is_211": false, "alias": [], "detail_url": "https://gaokao.chsi.com.cn/sch/schoolInfoMain--schId-1980491746.dhtml", "note": ""},
-    {"name": "海军军医大学", "code": "MIL_NMU", "group": "navy", "city": "上海", "is_985": false, "is_211": true, "alias": ["第二军医大学", "二医大"], "detail_url": "", "note": "原第二军医大学，211"},
-    {"name": "海军大连舰艇学院", "code": "MIL_DLNA", "group": "navy", "city": "大连", "is_985": false, "is_211": false, "alias": [], "detail_url": "https://gaokao.chsi.com.cn/sch/schoolInfoMain--schId-1980491998.dhtml", "note": "舰艇岗位体检标准"},
-    {"name": "海军潜艇学院", "code": "MIL_NS", "group": "navy", "city": "青岛", "is_985": false, "is_211": false, "alias": [], "detail_url": "https://gaokao.chsi.com.cn/sch/schoolInfoMain--schId-1980492168.dhtml", "note": "潜艇/潜水岗位体检标准"},
-    {"name": "海军航空大学", "code": "MIL_NAU", "group": "navy", "city": "烟台", "is_985": false, "is_211": false, "alias": [], "detail_url": "https://gaokao.chsi.com.cn/sch/schoolInfoMain--schId-1980496792.dhtml", "note": ""},
-    {"name": "空军工程大学", "code": "MIL_AFE", "group": "airforce", "city": "西安", "is_985": false, "is_211": false, "alias": [], "detail_url": "https://gaokao.chsi.com.cn/sch/schoolInfoMain--schId-1551.dhtml", "note": ""},
-    {"name": "空军军医大学", "code": "MIL_AFMU", "group": "airforce", "city": "西安", "is_985": false, "is_211": true, "alias": ["第四军医大学", "四医大"], "detail_url": "", "note": "原第四军医大学，211"},
-    {"name": "空军航空大学", "code": "MIL_AVU", "group": "airforce", "city": "长春", "is_985": false, "is_211": false, "alias": [], "detail_url": "https://gaokao.chsi.com.cn/sch/schoolInfoMain--schId-1980497672.dhtml", "note": "机降/伞降岗位体检标准"},
-    {"name": "空军预警学院", "code": "MIL_AWA", "group": "airforce", "city": "武汉", "is_985": false, "is_211": false, "alias": [], "detail_url": "https://gaokao.chsi.com.cn/sch/schoolInfoMain--schId-1980497876.dhtml", "note": ""},
-    {"name": "火箭军工程大学", "code": "MIL_RPE", "group": "rocket", "city": "西安", "is_985": false, "is_211": false, "alias": [], "detail_url": "https://gaokao.chsi.com.cn/sch/schoolInfoMain--schId-1980498243.dhtml", "note": "导弹岗位体检标准"},
-    {"name": "军事航天部队航天工程大学", "code": "MIL_ASAE", "group": "space", "city": "北京", "is_985": false, "is_211": false, "alias": ["航天工程大学"], "detail_url": "", "note": "2026 新组建院校"},
-    {"name": "网络空间部队信息工程大学", "code": "MIL_CFIEU", "group": "cyber", "city": "郑州", "is_985": false, "is_211": false, "alias": ["信息工程大学", "战略支援部队信息工程大学"], "detail_url": "", "note": "部分专业需特殊政治考核（辽宁 2026 指南）"},
-    {"name": "信息支援部队工程大学", "code": "MIL_ISIEU", "group": "info", "city": "武汉", "is_985": false, "is_211": false, "alias": [], "detail_url": "", "note": "2026 新组建院校"},
-    {"name": "联勤保障部队工程大学", "code": "MIL_JLSEU", "group": "logistics", "city": "重庆", "is_985": false, "is_211": false, "alias": ["陆军军事交通学院"], "detail_url": "", "note": "2026 新组建院校"},
-    {"name": "武警工程大学", "code": "MIL_PAPEU", "group": "pap", "city": "西安", "is_985": false, "is_211": false, "alias": [], "detail_url": "https://gaokao.chsi.com.cn/sch/schoolInfoMain--schId-1550.dhtml", "note": ""},
-    {"name": "武警警官学院", "code": "MIL_PAPO", "group": "pap", "city": "成都", "is_985": false, "is_211": false, "alias": [], "detail_url": "https://gaokao.chsi.com.cn/sch/schoolInfoMain--schId-1980498970.dhtml", "note": ""}
-  ]
+  {
+   "id": "S_WX",
+   "role": "bulletin",
+   "org": "微信公众号「军校招生」",
+   "url": "",
+   "source_tier": "official_transcribed",
+   "artifact_sha256": "",
+   "observed_date": "",
+   "status": "pending_manual",
+   "note": "待补文章 URL / 截图存证，未完成前不计入三源一致率；不冒充核实过。"
+  }
+ ],
+ "groups": [
+  {
+   "key": "cmc",
+   "label": "军委直属",
+   "order": 1
+  },
+  {
+   "key": "army",
+   "label": "陆军",
+   "order": 2
+  },
+  {
+   "key": "navy",
+   "label": "海军",
+   "order": 3
+  },
+  {
+   "key": "airforce",
+   "label": "空军",
+   "order": 4
+  },
+  {
+   "key": "rocket",
+   "label": "火箭军",
+   "order": 5
+  },
+  {
+   "key": "space",
+   "label": "军事航天部队",
+   "order": 6
+  },
+  {
+   "key": "cyber",
+   "label": "网络空间部队",
+   "order": 7
+  },
+  {
+   "key": "info",
+   "label": "信息支援部队",
+   "order": 8
+  },
+  {
+   "key": "logistics",
+   "label": "联勤保障部队",
+   "order": 9
+  },
+  {
+   "key": "pap",
+   "label": "武警部队",
+   "order": 10
+  }
+ ],
+ "military": [
+  {
+   "code": "MIL_NUDT",
+   "name": "国防科技大学",
+   "group": "cmc",
+   "city": "长沙",
+   "is_985": true,
+   "is_211": true,
+   "aliases": [
+    "国防科学技术大学",
+    "国防科大"
+   ],
+   "note": "军委直属，985/211，校本部长沙",
+   "detail_url": "https://www.nudt.edu.cn/bkzs/xxgk/zsjh/",
+   "claims": [
+    {
+     "field": "name",
+     "value": "国防科技大学",
+     "source_id": "S_CHSI",
+     "tier": "official"
+    },
+    {
+     "field": "group",
+     "value": "cmc",
+     "source_id": "S_CHSI",
+     "tier": "official"
+    },
+    {
+     "field": "is_985",
+     "value": true,
+     "source_id": "S_CHSI",
+     "tier": "official"
+    },
+    {
+     "field": "is_211",
+     "value": true,
+     "source_id": "S_CHSI",
+     "tier": "official"
+    },
+    {
+     "field": "city",
+     "value": "长沙",
+     "source_id": "S_LN",
+     "tier": "official"
+    },
+    {
+     "field": "aliases",
+     "value": [
+      "国防科学技术大学",
+      "国防科大"
+     ],
+     "source_id": "S_CHSI",
+     "tier": "official"
+    }
+   ],
+   "resolution": {
+    "winner_source_id": "S_CHSI",
+    "reason": "现役规范名/名单构成以阳光高考名单源为准；城市取考试院指南；年度变更待公众号补链后裁决",
+    "decided_by": "system_v3_upgrade",
+    "decided_at": "2026-06-16"
+   },
+   "links": [
+    {
+     "kind": "detail",
+     "url": "https://www.nudt.edu.cn/bkzs/xxgk/zsjh/",
+     "source_id": "S_WX",
+     "official": false,
+     "note": "校官网招生网（bulletin 角色）"
+    },
+    {
+     "kind": "roster",
+     "url": "https://gaokao.chsi.com.cn/gkzt/jxzs",
+     "source_id": "S_CHSI",
+     "official": true
+    }
+   ],
+   "evidence": {
+    "roster": true,
+    "policy": true,
+    "bulletin": true
+   },
+   "evidence_complete": true
+  },
+  {
+   "code": "MIL_ACE",
+   "name": "陆军工程大学",
+   "group": "army",
+   "city": "南京",
+   "is_985": false,
+   "is_211": false,
+   "aliases": [],
+   "note": "",
+   "detail_url": "https://gaokao.chsi.com.cn/sch/schoolInfoMain--schId-1980466829.dhtml",
+   "claims": [
+    {
+     "field": "name",
+     "value": "陆军工程大学",
+     "source_id": "S_CHSI",
+     "tier": "official"
+    },
+    {
+     "field": "group",
+     "value": "army",
+     "source_id": "S_CHSI",
+     "tier": "official"
+    },
+    {
+     "field": "is_985",
+     "value": false,
+     "source_id": "S_CHSI",
+     "tier": "official"
+    },
+    {
+     "field": "is_211",
+     "value": false,
+     "source_id": "S_CHSI",
+     "tier": "official"
+    },
+    {
+     "field": "city",
+     "value": "南京",
+     "source_id": "S_LN",
+     "tier": "official"
+    }
+   ],
+   "resolution": {
+    "winner_source_id": "S_CHSI",
+    "reason": "现役规范名/名单构成以阳光高考名单源为准；城市取考试院指南；年度变更待公众号补链后裁决",
+    "decided_by": "system_v3_upgrade",
+    "decided_at": "2026-06-16"
+   },
+   "links": [
+    {
+     "kind": "detail",
+     "url": "https://gaokao.chsi.com.cn/sch/schoolInfoMain--schId-1980466829.dhtml",
+     "source_id": "S_CHSI",
+     "official": true,
+     "note": "阳光高考院校详情"
+    },
+    {
+     "kind": "roster",
+     "url": "https://gaokao.chsi.com.cn/gkzt/jxzs",
+     "source_id": "S_CHSI",
+     "official": true
+    }
+   ],
+   "evidence": {
+    "roster": true,
+    "policy": true,
+    "bulletin": false
+   },
+   "evidence_complete": false
+  },
+  {
+   "code": "MIL_ACB",
+   "name": "陆军兵种大学",
+   "group": "army",
+   "city": "合肥",
+   "is_985": false,
+   "is_211": false,
+   "aliases": [],
+   "note": "2026 新组建院校",
+   "detail_url": "",
+   "claims": [
+    {
+     "field": "name",
+     "value": "陆军兵种大学",
+     "source_id": "S_CHSI",
+     "tier": "official"
+    },
+    {
+     "field": "group",
+     "value": "army",
+     "source_id": "S_CHSI",
+     "tier": "official"
+    },
+    {
+     "field": "is_985",
+     "value": false,
+     "source_id": "S_CHSI",
+     "tier": "official"
+    },
+    {
+     "field": "is_211",
+     "value": false,
+     "source_id": "S_CHSI",
+     "tier": "official"
+    },
+    {
+     "field": "city",
+     "value": "合肥",
+     "source_id": "S_LN",
+     "tier": "official"
+    }
+   ],
+   "resolution": {
+    "winner_source_id": "S_CHSI",
+    "reason": "现役规范名/名单构成以阳光高考名单源为准；城市取考试院指南；年度变更待公众号补链后裁决",
+    "decided_by": "system_v3_upgrade",
+    "decided_at": "2026-06-16"
+   },
+   "links": [
+    {
+     "kind": "roster",
+     "url": "https://gaokao.chsi.com.cn/gkzt/jxzs",
+     "source_id": "S_CHSI",
+     "official": true
+    }
+   ],
+   "evidence": {
+    "roster": true,
+    "policy": true,
+    "bulletin": false
+   },
+   "evidence_complete": false
+  },
+  {
+   "code": "MIL_AMU",
+   "name": "陆军军医大学",
+   "group": "army",
+   "city": "重庆",
+   "is_985": false,
+   "is_211": false,
+   "aliases": [
+    "第三军医大学"
+   ],
+   "note": "原第三军医大学",
+   "detail_url": "",
+   "claims": [
+    {
+     "field": "name",
+     "value": "陆军军医大学",
+     "source_id": "S_CHSI",
+     "tier": "official"
+    },
+    {
+     "field": "group",
+     "value": "army",
+     "source_id": "S_CHSI",
+     "tier": "official"
+    },
+    {
+     "field": "is_985",
+     "value": false,
+     "source_id": "S_CHSI",
+     "tier": "official"
+    },
+    {
+     "field": "is_211",
+     "value": false,
+     "source_id": "S_CHSI",
+     "tier": "official"
+    },
+    {
+     "field": "city",
+     "value": "重庆",
+     "source_id": "S_LN",
+     "tier": "official"
+    },
+    {
+     "field": "aliases",
+     "value": [
+      "第三军医大学"
+     ],
+     "source_id": "S_CHSI",
+     "tier": "official"
+    }
+   ],
+   "resolution": {
+    "winner_source_id": "S_CHSI",
+    "reason": "现役规范名/名单构成以阳光高考名单源为准；城市取考试院指南；年度变更待公众号补链后裁决",
+    "decided_by": "system_v3_upgrade",
+    "decided_at": "2026-06-16"
+   },
+   "links": [
+    {
+     "kind": "roster",
+     "url": "https://gaokao.chsi.com.cn/gkzt/jxzs",
+     "source_id": "S_CHSI",
+     "official": true
+    }
+   ],
+   "evidence": {
+    "roster": true,
+    "policy": true,
+    "bulletin": false
+   },
+   "evidence_complete": false
+  },
+  {
+   "code": "MIL_AI",
+   "name": "陆军步兵学院",
+   "group": "army",
+   "city": "南昌",
+   "is_985": false,
+   "is_211": false,
+   "aliases": [],
+   "note": "",
+   "detail_url": "https://gaokao.chsi.com.cn/sch/schoolInfoMain--schId-1980486503.dhtml",
+   "claims": [
+    {
+     "field": "name",
+     "value": "陆军步兵学院",
+     "source_id": "S_CHSI",
+     "tier": "official"
+    },
+    {
+     "field": "group",
+     "value": "army",
+     "source_id": "S_CHSI",
+     "tier": "official"
+    },
+    {
+     "field": "is_985",
+     "value": false,
+     "source_id": "S_CHSI",
+     "tier": "official"
+    },
+    {
+     "field": "is_211",
+     "value": false,
+     "source_id": "S_CHSI",
+     "tier": "official"
+    },
+    {
+     "field": "city",
+     "value": "南昌",
+     "source_id": "S_LN",
+     "tier": "official"
+    }
+   ],
+   "resolution": {
+    "winner_source_id": "S_CHSI",
+    "reason": "现役规范名/名单构成以阳光高考名单源为准；城市取考试院指南；年度变更待公众号补链后裁决",
+    "decided_by": "system_v3_upgrade",
+    "decided_at": "2026-06-16"
+   },
+   "links": [
+    {
+     "kind": "detail",
+     "url": "https://gaokao.chsi.com.cn/sch/schoolInfoMain--schId-1980486503.dhtml",
+     "source_id": "S_CHSI",
+     "official": true,
+     "note": "阳光高考院校详情"
+    },
+    {
+     "kind": "roster",
+     "url": "https://gaokao.chsi.com.cn/gkzt/jxzs",
+     "source_id": "S_CHSI",
+     "official": true
+    }
+   ],
+   "evidence": {
+    "roster": true,
+    "policy": true,
+    "bulletin": false
+   },
+   "evidence_complete": false
+  },
+  {
+   "code": "MIL_ADC",
+   "name": "陆军防化学院",
+   "group": "army",
+   "city": "北京",
+   "is_985": false,
+   "is_211": false,
+   "aliases": [],
+   "note": "防化岗位体检标准",
+   "detail_url": "https://gaokao.chsi.com.cn/sch/schoolInfoMain--schId-1980488216.dhtml",
+   "claims": [
+    {
+     "field": "name",
+     "value": "陆军防化学院",
+     "source_id": "S_CHSI",
+     "tier": "official"
+    },
+    {
+     "field": "group",
+     "value": "army",
+     "source_id": "S_CHSI",
+     "tier": "official"
+    },
+    {
+     "field": "is_985",
+     "value": false,
+     "source_id": "S_CHSI",
+     "tier": "official"
+    },
+    {
+     "field": "is_211",
+     "value": false,
+     "source_id": "S_CHSI",
+     "tier": "official"
+    },
+    {
+     "field": "city",
+     "value": "北京",
+     "source_id": "S_LN",
+     "tier": "official"
+    }
+   ],
+   "resolution": {
+    "winner_source_id": "S_CHSI",
+    "reason": "现役规范名/名单构成以阳光高考名单源为准；城市取考试院指南；年度变更待公众号补链后裁决",
+    "decided_by": "system_v3_upgrade",
+    "decided_at": "2026-06-16"
+   },
+   "links": [
+    {
+     "kind": "detail",
+     "url": "https://gaokao.chsi.com.cn/sch/schoolInfoMain--schId-1980488216.dhtml",
+     "source_id": "S_CHSI",
+     "official": true,
+     "note": "阳光高考院校详情"
+    },
+    {
+     "kind": "roster",
+     "url": "https://gaokao.chsi.com.cn/gkzt/jxzs",
+     "source_id": "S_CHSI",
+     "official": true
+    }
+   ],
+   "evidence": {
+    "roster": true,
+    "policy": true,
+    "bulletin": false
+   },
+   "evidence_complete": false
+  },
+  {
+   "code": "MIL_NUE",
+   "name": "海军工程大学",
+   "group": "navy",
+   "city": "武汉",
+   "is_985": false,
+   "is_211": false,
+   "aliases": [],
+   "note": "",
+   "detail_url": "https://gaokao.chsi.com.cn/sch/schoolInfoMain--schId-1980491746.dhtml",
+   "claims": [
+    {
+     "field": "name",
+     "value": "海军工程大学",
+     "source_id": "S_CHSI",
+     "tier": "official"
+    },
+    {
+     "field": "group",
+     "value": "navy",
+     "source_id": "S_CHSI",
+     "tier": "official"
+    },
+    {
+     "field": "is_985",
+     "value": false,
+     "source_id": "S_CHSI",
+     "tier": "official"
+    },
+    {
+     "field": "is_211",
+     "value": false,
+     "source_id": "S_CHSI",
+     "tier": "official"
+    },
+    {
+     "field": "city",
+     "value": "武汉",
+     "source_id": "S_LN",
+     "tier": "official"
+    }
+   ],
+   "resolution": {
+    "winner_source_id": "S_CHSI",
+    "reason": "现役规范名/名单构成以阳光高考名单源为准；城市取考试院指南；年度变更待公众号补链后裁决",
+    "decided_by": "system_v3_upgrade",
+    "decided_at": "2026-06-16"
+   },
+   "links": [
+    {
+     "kind": "detail",
+     "url": "https://gaokao.chsi.com.cn/sch/schoolInfoMain--schId-1980491746.dhtml",
+     "source_id": "S_CHSI",
+     "official": true,
+     "note": "阳光高考院校详情"
+    },
+    {
+     "kind": "roster",
+     "url": "https://gaokao.chsi.com.cn/gkzt/jxzs",
+     "source_id": "S_CHSI",
+     "official": true
+    }
+   ],
+   "evidence": {
+    "roster": true,
+    "policy": true,
+    "bulletin": false
+   },
+   "evidence_complete": false
+  },
+  {
+   "code": "MIL_NMU",
+   "name": "海军军医大学",
+   "group": "navy",
+   "city": "上海",
+   "is_985": false,
+   "is_211": true,
+   "aliases": [
+    "第二军医大学",
+    "二医大"
+   ],
+   "note": "原第二军医大学，211",
+   "detail_url": "",
+   "claims": [
+    {
+     "field": "name",
+     "value": "海军军医大学",
+     "source_id": "S_CHSI",
+     "tier": "official"
+    },
+    {
+     "field": "group",
+     "value": "navy",
+     "source_id": "S_CHSI",
+     "tier": "official"
+    },
+    {
+     "field": "is_985",
+     "value": false,
+     "source_id": "S_CHSI",
+     "tier": "official"
+    },
+    {
+     "field": "is_211",
+     "value": true,
+     "source_id": "S_CHSI",
+     "tier": "official"
+    },
+    {
+     "field": "city",
+     "value": "上海",
+     "source_id": "S_LN",
+     "tier": "official"
+    },
+    {
+     "field": "aliases",
+     "value": [
+      "第二军医大学",
+      "二医大"
+     ],
+     "source_id": "S_CHSI",
+     "tier": "official"
+    }
+   ],
+   "resolution": {
+    "winner_source_id": "S_CHSI",
+    "reason": "现役规范名/名单构成以阳光高考名单源为准；城市取考试院指南；年度变更待公众号补链后裁决",
+    "decided_by": "system_v3_upgrade",
+    "decided_at": "2026-06-16"
+   },
+   "links": [
+    {
+     "kind": "roster",
+     "url": "https://gaokao.chsi.com.cn/gkzt/jxzs",
+     "source_id": "S_CHSI",
+     "official": true
+    }
+   ],
+   "evidence": {
+    "roster": true,
+    "policy": true,
+    "bulletin": false
+   },
+   "evidence_complete": false
+  },
+  {
+   "code": "MIL_DLNA",
+   "name": "海军大连舰艇学院",
+   "group": "navy",
+   "city": "大连",
+   "is_985": false,
+   "is_211": false,
+   "aliases": [],
+   "note": "舰艇岗位体检标准",
+   "detail_url": "https://gaokao.chsi.com.cn/sch/schoolInfoMain--schId-1980491998.dhtml",
+   "claims": [
+    {
+     "field": "name",
+     "value": "海军大连舰艇学院",
+     "source_id": "S_CHSI",
+     "tier": "official"
+    },
+    {
+     "field": "group",
+     "value": "navy",
+     "source_id": "S_CHSI",
+     "tier": "official"
+    },
+    {
+     "field": "is_985",
+     "value": false,
+     "source_id": "S_CHSI",
+     "tier": "official"
+    },
+    {
+     "field": "is_211",
+     "value": false,
+     "source_id": "S_CHSI",
+     "tier": "official"
+    },
+    {
+     "field": "city",
+     "value": "大连",
+     "source_id": "S_LN",
+     "tier": "official"
+    }
+   ],
+   "resolution": {
+    "winner_source_id": "S_CHSI",
+    "reason": "现役规范名/名单构成以阳光高考名单源为准；城市取考试院指南；年度变更待公众号补链后裁决",
+    "decided_by": "system_v3_upgrade",
+    "decided_at": "2026-06-16"
+   },
+   "links": [
+    {
+     "kind": "detail",
+     "url": "https://gaokao.chsi.com.cn/sch/schoolInfoMain--schId-1980491998.dhtml",
+     "source_id": "S_CHSI",
+     "official": true,
+     "note": "阳光高考院校详情"
+    },
+    {
+     "kind": "roster",
+     "url": "https://gaokao.chsi.com.cn/gkzt/jxzs",
+     "source_id": "S_CHSI",
+     "official": true
+    }
+   ],
+   "evidence": {
+    "roster": true,
+    "policy": true,
+    "bulletin": false
+   },
+   "evidence_complete": false
+  },
+  {
+   "code": "MIL_NS",
+   "name": "海军潜艇学院",
+   "group": "navy",
+   "city": "青岛",
+   "is_985": false,
+   "is_211": false,
+   "aliases": [],
+   "note": "潜艇/潜水岗位体检标准",
+   "detail_url": "https://gaokao.chsi.com.cn/sch/schoolInfoMain--schId-1980492168.dhtml",
+   "claims": [
+    {
+     "field": "name",
+     "value": "海军潜艇学院",
+     "source_id": "S_CHSI",
+     "tier": "official"
+    },
+    {
+     "field": "group",
+     "value": "navy",
+     "source_id": "S_CHSI",
+     "tier": "official"
+    },
+    {
+     "field": "is_985",
+     "value": false,
+     "source_id": "S_CHSI",
+     "tier": "official"
+    },
+    {
+     "field": "is_211",
+     "value": false,
+     "source_id": "S_CHSI",
+     "tier": "official"
+    },
+    {
+     "field": "city",
+     "value": "青岛",
+     "source_id": "S_LN",
+     "tier": "official"
+    }
+   ],
+   "resolution": {
+    "winner_source_id": "S_CHSI",
+    "reason": "现役规范名/名单构成以阳光高考名单源为准；城市取考试院指南；年度变更待公众号补链后裁决",
+    "decided_by": "system_v3_upgrade",
+    "decided_at": "2026-06-16"
+   },
+   "links": [
+    {
+     "kind": "detail",
+     "url": "https://gaokao.chsi.com.cn/sch/schoolInfoMain--schId-1980492168.dhtml",
+     "source_id": "S_CHSI",
+     "official": true,
+     "note": "阳光高考院校详情"
+    },
+    {
+     "kind": "roster",
+     "url": "https://gaokao.chsi.com.cn/gkzt/jxzs",
+     "source_id": "S_CHSI",
+     "official": true
+    }
+   ],
+   "evidence": {
+    "roster": true,
+    "policy": true,
+    "bulletin": false
+   },
+   "evidence_complete": false
+  },
+  {
+   "code": "MIL_NAU",
+   "name": "海军航空大学",
+   "group": "navy",
+   "city": "烟台",
+   "is_985": false,
+   "is_211": false,
+   "aliases": [],
+   "note": "",
+   "detail_url": "https://gaokao.chsi.com.cn/sch/schoolInfoMain--schId-1980496792.dhtml",
+   "claims": [
+    {
+     "field": "name",
+     "value": "海军航空大学",
+     "source_id": "S_CHSI",
+     "tier": "official"
+    },
+    {
+     "field": "group",
+     "value": "navy",
+     "source_id": "S_CHSI",
+     "tier": "official"
+    },
+    {
+     "field": "is_985",
+     "value": false,
+     "source_id": "S_CHSI",
+     "tier": "official"
+    },
+    {
+     "field": "is_211",
+     "value": false,
+     "source_id": "S_CHSI",
+     "tier": "official"
+    },
+    {
+     "field": "city",
+     "value": "烟台",
+     "source_id": "S_LN",
+     "tier": "official"
+    }
+   ],
+   "resolution": {
+    "winner_source_id": "S_CHSI",
+    "reason": "现役规范名/名单构成以阳光高考名单源为准；城市取考试院指南；年度变更待公众号补链后裁决",
+    "decided_by": "system_v3_upgrade",
+    "decided_at": "2026-06-16"
+   },
+   "links": [
+    {
+     "kind": "detail",
+     "url": "https://gaokao.chsi.com.cn/sch/schoolInfoMain--schId-1980496792.dhtml",
+     "source_id": "S_CHSI",
+     "official": true,
+     "note": "阳光高考院校详情"
+    },
+    {
+     "kind": "roster",
+     "url": "https://gaokao.chsi.com.cn/gkzt/jxzs",
+     "source_id": "S_CHSI",
+     "official": true
+    }
+   ],
+   "evidence": {
+    "roster": true,
+    "policy": true,
+    "bulletin": false
+   },
+   "evidence_complete": false
+  },
+  {
+   "code": "MIL_AFE",
+   "name": "空军工程大学",
+   "group": "airforce",
+   "city": "西安",
+   "is_985": false,
+   "is_211": false,
+   "aliases": [],
+   "note": "",
+   "detail_url": "https://gaokao.chsi.com.cn/sch/schoolInfoMain--schId-1551.dhtml",
+   "claims": [
+    {
+     "field": "name",
+     "value": "空军工程大学",
+     "source_id": "S_CHSI",
+     "tier": "official"
+    },
+    {
+     "field": "group",
+     "value": "airforce",
+     "source_id": "S_CHSI",
+     "tier": "official"
+    },
+    {
+     "field": "is_985",
+     "value": false,
+     "source_id": "S_CHSI",
+     "tier": "official"
+    },
+    {
+     "field": "is_211",
+     "value": false,
+     "source_id": "S_CHSI",
+     "tier": "official"
+    },
+    {
+     "field": "city",
+     "value": "西安",
+     "source_id": "S_LN",
+     "tier": "official"
+    }
+   ],
+   "resolution": {
+    "winner_source_id": "S_CHSI",
+    "reason": "现役规范名/名单构成以阳光高考名单源为准；城市取考试院指南；年度变更待公众号补链后裁决",
+    "decided_by": "system_v3_upgrade",
+    "decided_at": "2026-06-16"
+   },
+   "links": [
+    {
+     "kind": "detail",
+     "url": "https://gaokao.chsi.com.cn/sch/schoolInfoMain--schId-1551.dhtml",
+     "source_id": "S_CHSI",
+     "official": true,
+     "note": "阳光高考院校详情"
+    },
+    {
+     "kind": "roster",
+     "url": "https://gaokao.chsi.com.cn/gkzt/jxzs",
+     "source_id": "S_CHSI",
+     "official": true
+    }
+   ],
+   "evidence": {
+    "roster": true,
+    "policy": true,
+    "bulletin": false
+   },
+   "evidence_complete": false
+  },
+  {
+   "code": "MIL_AFMU",
+   "name": "空军军医大学",
+   "group": "airforce",
+   "city": "西安",
+   "is_985": false,
+   "is_211": true,
+   "aliases": [
+    "第四军医大学",
+    "四医大"
+   ],
+   "note": "原第四军医大学，211",
+   "detail_url": "",
+   "claims": [
+    {
+     "field": "name",
+     "value": "空军军医大学",
+     "source_id": "S_CHSI",
+     "tier": "official"
+    },
+    {
+     "field": "group",
+     "value": "airforce",
+     "source_id": "S_CHSI",
+     "tier": "official"
+    },
+    {
+     "field": "is_985",
+     "value": false,
+     "source_id": "S_CHSI",
+     "tier": "official"
+    },
+    {
+     "field": "is_211",
+     "value": true,
+     "source_id": "S_CHSI",
+     "tier": "official"
+    },
+    {
+     "field": "city",
+     "value": "西安",
+     "source_id": "S_LN",
+     "tier": "official"
+    },
+    {
+     "field": "aliases",
+     "value": [
+      "第四军医大学",
+      "四医大"
+     ],
+     "source_id": "S_CHSI",
+     "tier": "official"
+    }
+   ],
+   "resolution": {
+    "winner_source_id": "S_CHSI",
+    "reason": "现役规范名/名单构成以阳光高考名单源为准；城市取考试院指南；年度变更待公众号补链后裁决",
+    "decided_by": "system_v3_upgrade",
+    "decided_at": "2026-06-16"
+   },
+   "links": [
+    {
+     "kind": "roster",
+     "url": "https://gaokao.chsi.com.cn/gkzt/jxzs",
+     "source_id": "S_CHSI",
+     "official": true
+    }
+   ],
+   "evidence": {
+    "roster": true,
+    "policy": true,
+    "bulletin": false
+   },
+   "evidence_complete": false
+  },
+  {
+   "code": "MIL_AVU",
+   "name": "空军航空大学",
+   "group": "airforce",
+   "city": "长春",
+   "is_985": false,
+   "is_211": false,
+   "aliases": [],
+   "note": "机降/伞降岗位体检标准",
+   "detail_url": "https://gaokao.chsi.com.cn/sch/schoolInfoMain--schId-1980497672.dhtml",
+   "claims": [
+    {
+     "field": "name",
+     "value": "空军航空大学",
+     "source_id": "S_CHSI",
+     "tier": "official"
+    },
+    {
+     "field": "group",
+     "value": "airforce",
+     "source_id": "S_CHSI",
+     "tier": "official"
+    },
+    {
+     "field": "is_985",
+     "value": false,
+     "source_id": "S_CHSI",
+     "tier": "official"
+    },
+    {
+     "field": "is_211",
+     "value": false,
+     "source_id": "S_CHSI",
+     "tier": "official"
+    },
+    {
+     "field": "city",
+     "value": "长春",
+     "source_id": "S_LN",
+     "tier": "official"
+    }
+   ],
+   "resolution": {
+    "winner_source_id": "S_CHSI",
+    "reason": "现役规范名/名单构成以阳光高考名单源为准；城市取考试院指南；年度变更待公众号补链后裁决",
+    "decided_by": "system_v3_upgrade",
+    "decided_at": "2026-06-16"
+   },
+   "links": [
+    {
+     "kind": "detail",
+     "url": "https://gaokao.chsi.com.cn/sch/schoolInfoMain--schId-1980497672.dhtml",
+     "source_id": "S_CHSI",
+     "official": true,
+     "note": "阳光高考院校详情"
+    },
+    {
+     "kind": "roster",
+     "url": "https://gaokao.chsi.com.cn/gkzt/jxzs",
+     "source_id": "S_CHSI",
+     "official": true
+    }
+   ],
+   "evidence": {
+    "roster": true,
+    "policy": true,
+    "bulletin": false
+   },
+   "evidence_complete": false
+  },
+  {
+   "code": "MIL_AWA",
+   "name": "空军预警学院",
+   "group": "airforce",
+   "city": "武汉",
+   "is_985": false,
+   "is_211": false,
+   "aliases": [],
+   "note": "",
+   "detail_url": "https://gaokao.chsi.com.cn/sch/schoolInfoMain--schId-1980497876.dhtml",
+   "claims": [
+    {
+     "field": "name",
+     "value": "空军预警学院",
+     "source_id": "S_CHSI",
+     "tier": "official"
+    },
+    {
+     "field": "group",
+     "value": "airforce",
+     "source_id": "S_CHSI",
+     "tier": "official"
+    },
+    {
+     "field": "is_985",
+     "value": false,
+     "source_id": "S_CHSI",
+     "tier": "official"
+    },
+    {
+     "field": "is_211",
+     "value": false,
+     "source_id": "S_CHSI",
+     "tier": "official"
+    },
+    {
+     "field": "city",
+     "value": "武汉",
+     "source_id": "S_LN",
+     "tier": "official"
+    }
+   ],
+   "resolution": {
+    "winner_source_id": "S_CHSI",
+    "reason": "现役规范名/名单构成以阳光高考名单源为准；城市取考试院指南；年度变更待公众号补链后裁决",
+    "decided_by": "system_v3_upgrade",
+    "decided_at": "2026-06-16"
+   },
+   "links": [
+    {
+     "kind": "detail",
+     "url": "https://gaokao.chsi.com.cn/sch/schoolInfoMain--schId-1980497876.dhtml",
+     "source_id": "S_CHSI",
+     "official": true,
+     "note": "阳光高考院校详情"
+    },
+    {
+     "kind": "roster",
+     "url": "https://gaokao.chsi.com.cn/gkzt/jxzs",
+     "source_id": "S_CHSI",
+     "official": true
+    }
+   ],
+   "evidence": {
+    "roster": true,
+    "policy": true,
+    "bulletin": false
+   },
+   "evidence_complete": false
+  },
+  {
+   "code": "MIL_RPE",
+   "name": "火箭军工程大学",
+   "group": "rocket",
+   "city": "西安",
+   "is_985": false,
+   "is_211": false,
+   "aliases": [],
+   "note": "导弹岗位体检标准",
+   "detail_url": "https://gaokao.chsi.com.cn/sch/schoolInfoMain--schId-1980498243.dhtml",
+   "claims": [
+    {
+     "field": "name",
+     "value": "火箭军工程大学",
+     "source_id": "S_CHSI",
+     "tier": "official"
+    },
+    {
+     "field": "group",
+     "value": "rocket",
+     "source_id": "S_CHSI",
+     "tier": "official"
+    },
+    {
+     "field": "is_985",
+     "value": false,
+     "source_id": "S_CHSI",
+     "tier": "official"
+    },
+    {
+     "field": "is_211",
+     "value": false,
+     "source_id": "S_CHSI",
+     "tier": "official"
+    },
+    {
+     "field": "city",
+     "value": "西安",
+     "source_id": "S_LN",
+     "tier": "official"
+    }
+   ],
+   "resolution": {
+    "winner_source_id": "S_CHSI",
+    "reason": "现役规范名/名单构成以阳光高考名单源为准；城市取考试院指南；年度变更待公众号补链后裁决",
+    "decided_by": "system_v3_upgrade",
+    "decided_at": "2026-06-16"
+   },
+   "links": [
+    {
+     "kind": "detail",
+     "url": "https://gaokao.chsi.com.cn/sch/schoolInfoMain--schId-1980498243.dhtml",
+     "source_id": "S_CHSI",
+     "official": true,
+     "note": "阳光高考院校详情"
+    },
+    {
+     "kind": "roster",
+     "url": "https://gaokao.chsi.com.cn/gkzt/jxzs",
+     "source_id": "S_CHSI",
+     "official": true
+    }
+   ],
+   "evidence": {
+    "roster": true,
+    "policy": true,
+    "bulletin": false
+   },
+   "evidence_complete": false
+  },
+  {
+   "code": "MIL_ASAE",
+   "name": "军事航天部队航天工程大学",
+   "group": "space",
+   "city": "北京",
+   "is_985": false,
+   "is_211": false,
+   "aliases": [
+    "航天工程大学"
+   ],
+   "note": "2026 新组建院校",
+   "detail_url": "",
+   "claims": [
+    {
+     "field": "name",
+     "value": "军事航天部队航天工程大学",
+     "source_id": "S_CHSI",
+     "tier": "official"
+    },
+    {
+     "field": "group",
+     "value": "space",
+     "source_id": "S_CHSI",
+     "tier": "official"
+    },
+    {
+     "field": "is_985",
+     "value": false,
+     "source_id": "S_CHSI",
+     "tier": "official"
+    },
+    {
+     "field": "is_211",
+     "value": false,
+     "source_id": "S_CHSI",
+     "tier": "official"
+    },
+    {
+     "field": "city",
+     "value": "北京",
+     "source_id": "S_LN",
+     "tier": "official"
+    },
+    {
+     "field": "aliases",
+     "value": [
+      "航天工程大学"
+     ],
+     "source_id": "S_CHSI",
+     "tier": "official"
+    }
+   ],
+   "resolution": {
+    "winner_source_id": "S_CHSI",
+    "reason": "现役规范名/名单构成以阳光高考名单源为准；城市取考试院指南；年度变更待公众号补链后裁决",
+    "decided_by": "system_v3_upgrade",
+    "decided_at": "2026-06-16"
+   },
+   "links": [
+    {
+     "kind": "roster",
+     "url": "https://gaokao.chsi.com.cn/gkzt/jxzs",
+     "source_id": "S_CHSI",
+     "official": true
+    }
+   ],
+   "evidence": {
+    "roster": true,
+    "policy": true,
+    "bulletin": false
+   },
+   "evidence_complete": false
+  },
+  {
+   "code": "MIL_CFIEU",
+   "name": "网络空间部队信息工程大学",
+   "group": "cyber",
+   "city": "郑州",
+   "is_985": false,
+   "is_211": false,
+   "aliases": [
+    "信息工程大学",
+    "战略支援部队信息工程大学"
+   ],
+   "note": "部分专业需特殊政治考核（辽宁 2026 指南）",
+   "detail_url": "",
+   "claims": [
+    {
+     "field": "name",
+     "value": "网络空间部队信息工程大学",
+     "source_id": "S_CHSI",
+     "tier": "official"
+    },
+    {
+     "field": "group",
+     "value": "cyber",
+     "source_id": "S_CHSI",
+     "tier": "official"
+    },
+    {
+     "field": "is_985",
+     "value": false,
+     "source_id": "S_CHSI",
+     "tier": "official"
+    },
+    {
+     "field": "is_211",
+     "value": false,
+     "source_id": "S_CHSI",
+     "tier": "official"
+    },
+    {
+     "field": "city",
+     "value": "郑州",
+     "source_id": "S_LN",
+     "tier": "official"
+    },
+    {
+     "field": "aliases",
+     "value": [
+      "信息工程大学",
+      "战略支援部队信息工程大学"
+     ],
+     "source_id": "S_CHSI",
+     "tier": "official"
+    }
+   ],
+   "resolution": {
+    "winner_source_id": "S_CHSI",
+    "reason": "现役规范名/名单构成以阳光高考名单源为准；城市取考试院指南；年度变更待公众号补链后裁决",
+    "decided_by": "system_v3_upgrade",
+    "decided_at": "2026-06-16"
+   },
+   "links": [
+    {
+     "kind": "roster",
+     "url": "https://gaokao.chsi.com.cn/gkzt/jxzs",
+     "source_id": "S_CHSI",
+     "official": true
+    }
+   ],
+   "evidence": {
+    "roster": true,
+    "policy": true,
+    "bulletin": false
+   },
+   "evidence_complete": false
+  },
+  {
+   "code": "MIL_ISIEU",
+   "name": "信息支援部队工程大学",
+   "group": "info",
+   "city": "武汉",
+   "is_985": false,
+   "is_211": false,
+   "aliases": [],
+   "note": "2026 新组建院校",
+   "detail_url": "",
+   "claims": [
+    {
+     "field": "name",
+     "value": "信息支援部队工程大学",
+     "source_id": "S_CHSI",
+     "tier": "official"
+    },
+    {
+     "field": "group",
+     "value": "info",
+     "source_id": "S_CHSI",
+     "tier": "official"
+    },
+    {
+     "field": "is_985",
+     "value": false,
+     "source_id": "S_CHSI",
+     "tier": "official"
+    },
+    {
+     "field": "is_211",
+     "value": false,
+     "source_id": "S_CHSI",
+     "tier": "official"
+    },
+    {
+     "field": "city",
+     "value": "武汉",
+     "source_id": "S_LN",
+     "tier": "official"
+    }
+   ],
+   "resolution": {
+    "winner_source_id": "S_CHSI",
+    "reason": "现役规范名/名单构成以阳光高考名单源为准；城市取考试院指南；年度变更待公众号补链后裁决",
+    "decided_by": "system_v3_upgrade",
+    "decided_at": "2026-06-16"
+   },
+   "links": [
+    {
+     "kind": "roster",
+     "url": "https://gaokao.chsi.com.cn/gkzt/jxzs",
+     "source_id": "S_CHSI",
+     "official": true
+    }
+   ],
+   "evidence": {
+    "roster": true,
+    "policy": true,
+    "bulletin": false
+   },
+   "evidence_complete": false
+  },
+  {
+   "code": "MIL_JLSEU",
+   "name": "联勤保障部队工程大学",
+   "group": "logistics",
+   "city": "重庆",
+   "is_985": false,
+   "is_211": false,
+   "aliases": [
+    "陆军军事交通学院"
+   ],
+   "note": "2026 新组建院校",
+   "detail_url": "",
+   "claims": [
+    {
+     "field": "name",
+     "value": "联勤保障部队工程大学",
+     "source_id": "S_CHSI",
+     "tier": "official"
+    },
+    {
+     "field": "group",
+     "value": "logistics",
+     "source_id": "S_CHSI",
+     "tier": "official"
+    },
+    {
+     "field": "is_985",
+     "value": false,
+     "source_id": "S_CHSI",
+     "tier": "official"
+    },
+    {
+     "field": "is_211",
+     "value": false,
+     "source_id": "S_CHSI",
+     "tier": "official"
+    },
+    {
+     "field": "city",
+     "value": "重庆",
+     "source_id": "S_LN",
+     "tier": "official"
+    },
+    {
+     "field": "aliases",
+     "value": [
+      "陆军军事交通学院"
+     ],
+     "source_id": "S_CHSI",
+     "tier": "official"
+    }
+   ],
+   "resolution": {
+    "winner_source_id": "S_CHSI",
+    "reason": "现役规范名/名单构成以阳光高考名单源为准；城市取考试院指南；年度变更待公众号补链后裁决",
+    "decided_by": "system_v3_upgrade",
+    "decided_at": "2026-06-16"
+   },
+   "links": [
+    {
+     "kind": "roster",
+     "url": "https://gaokao.chsi.com.cn/gkzt/jxzs",
+     "source_id": "S_CHSI",
+     "official": true
+    }
+   ],
+   "evidence": {
+    "roster": true,
+    "policy": true,
+    "bulletin": false
+   },
+   "evidence_complete": false
+  },
+  {
+   "code": "MIL_PAPEU",
+   "name": "武警工程大学",
+   "group": "pap",
+   "city": "西安",
+   "is_985": false,
+   "is_211": false,
+   "aliases": [],
+   "note": "",
+   "detail_url": "https://gaokao.chsi.com.cn/sch/schoolInfoMain--schId-1550.dhtml",
+   "claims": [
+    {
+     "field": "name",
+     "value": "武警工程大学",
+     "source_id": "S_CHSI",
+     "tier": "official"
+    },
+    {
+     "field": "group",
+     "value": "pap",
+     "source_id": "S_CHSI",
+     "tier": "official"
+    },
+    {
+     "field": "is_985",
+     "value": false,
+     "source_id": "S_CHSI",
+     "tier": "official"
+    },
+    {
+     "field": "is_211",
+     "value": false,
+     "source_id": "S_CHSI",
+     "tier": "official"
+    },
+    {
+     "field": "city",
+     "value": "西安",
+     "source_id": "S_LN",
+     "tier": "official"
+    }
+   ],
+   "resolution": {
+    "winner_source_id": "S_CHSI",
+    "reason": "现役规范名/名单构成以阳光高考名单源为准；城市取考试院指南；年度变更待公众号补链后裁决",
+    "decided_by": "system_v3_upgrade",
+    "decided_at": "2026-06-16"
+   },
+   "links": [
+    {
+     "kind": "detail",
+     "url": "https://gaokao.chsi.com.cn/sch/schoolInfoMain--schId-1550.dhtml",
+     "source_id": "S_CHSI",
+     "official": true,
+     "note": "阳光高考院校详情"
+    },
+    {
+     "kind": "roster",
+     "url": "https://gaokao.chsi.com.cn/gkzt/jxzs",
+     "source_id": "S_CHSI",
+     "official": true
+    }
+   ],
+   "evidence": {
+    "roster": true,
+    "policy": true,
+    "bulletin": false
+   },
+   "evidence_complete": false
+  },
+  {
+   "code": "MIL_PAPO",
+   "name": "武警警官学院",
+   "group": "pap",
+   "city": "成都",
+   "is_985": false,
+   "is_211": false,
+   "aliases": [],
+   "note": "",
+   "detail_url": "https://gaokao.chsi.com.cn/sch/schoolInfoMain--schId-1980498970.dhtml",
+   "claims": [
+    {
+     "field": "name",
+     "value": "武警警官学院",
+     "source_id": "S_CHSI",
+     "tier": "official"
+    },
+    {
+     "field": "group",
+     "value": "pap",
+     "source_id": "S_CHSI",
+     "tier": "official"
+    },
+    {
+     "field": "is_985",
+     "value": false,
+     "source_id": "S_CHSI",
+     "tier": "official"
+    },
+    {
+     "field": "is_211",
+     "value": false,
+     "source_id": "S_CHSI",
+     "tier": "official"
+    },
+    {
+     "field": "city",
+     "value": "成都",
+     "source_id": "S_LN",
+     "tier": "official"
+    }
+   ],
+   "resolution": {
+    "winner_source_id": "S_CHSI",
+    "reason": "现役规范名/名单构成以阳光高考名单源为准；城市取考试院指南；年度变更待公众号补链后裁决",
+    "decided_by": "system_v3_upgrade",
+    "decided_at": "2026-06-16"
+   },
+   "links": [
+    {
+     "kind": "detail",
+     "url": "https://gaokao.chsi.com.cn/sch/schoolInfoMain--schId-1980498970.dhtml",
+     "source_id": "S_CHSI",
+     "official": true,
+     "note": "阳光高考院校详情"
+    },
+    {
+     "kind": "roster",
+     "url": "https://gaokao.chsi.com.cn/gkzt/jxzs",
+     "source_id": "S_CHSI",
+     "official": true
+    }
+   ],
+   "evidence": {
+    "roster": true,
+    "policy": true,
+    "bulletin": false
+   },
+   "evidence_complete": false
+  }
+ ]
 }

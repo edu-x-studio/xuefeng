@@ -282,3 +282,13 @@ S7-C 的「≥10 条校线 / ≥5 所院校」是经验值。S8-B 用
 - **主管类别**：`data_contract.SUPERVISOR_CATEGORIES` 规范取值（教育部/其他部委/地方/军校/公安部/司法部/其他），`supervisor_category()` 由 belong 文本映射；身份优先——公安院校一律「公安部」、司法类「司法部」、军校「军校」，避免「空军装备部高职」等文本误判。
 - **契约与审计**：`data_contract.core_fields_contract()` 对外暴露字段口径与纪律；`data_quality.health_report().core_fields_check` 体检官网覆盖/公安司法身份/主管类别分布；`foundation` G1 暴露同款字段；管理端 `/api/admin/core-fields` 只读核验；公开端 `/api/police/graph` 公安图谱（公安类公安联考 / 司法类司法联考分开）。
 - **纪律**：官网走五档契约、可点 http(s) 且带 official 来源才可标官方；官网是元数据不进推荐算法、不改可信度等级；军校/公安主键不变。
+
+### 后台管理全量对齐 B0–B5（2026-12）
+- **裸奔端点收口**：`/api/admin/police`（公安核验并入地基页）、`/accounts`+`/login-attempts`（账号与登录审计页）、`/rank-tables/sync-status`（校线页同步台账）接入后台 UI；两个 CSV 导出本已通过 `exportCsv()` 对齐（静态扫描曾误判，已更正）。
+- **字段断链修复**：`/api/admin/universities` 军校分支 `website` 不再写死空串，从统一院校池取已核实官网（国防科大 nudt.edu.cn 等 7 所）；普通分支按 code join 统一池补 `supervisor_category/is_police/police_type`；新增 `identity=police|justice` 与 `supervisor=<类别>` 筛选（对应权威站点"主管部门类别"维度），军校 22 / 公安 36 / 司法 17。
+- **军校证据矩阵 v3**（`military_registry.json` version 2→3，脚本 `scripts/upgrade_military_registry_v3.py` 幂等升级，只重组 v2 已核实数据、不臆造）：源表 `sources[]` 三类角色（名单源 roster=阳光高考、政策源 policy=辽宁考试院报考指南、发布源 bulletin=军校招生公众号，公众号 URL 空 → `pending_manual` 不计入一致率）；逐校 `claims[]`（字段级出处）+ `resolution`（winner/reason）+ `links[]` + `evidence` + `evidence_complete`。三源 URL 全部取自 v2 `meta.cross_checks`，无 sha256 存证的字段只作参考、不冒充官方（`data_contract.can_be_official`）。`aliases` 取代旧 `alias`，消费端（build 脚本/military_graph）兼容两者。
+  - 诚实口径：v2 本无逐校 bulletin（校官网/公众号）证据（仅国防科大有校官网链接，其余为阳光高考 schId 属 roster 或无链接），故 v3 升级后三源证据完整 1/22、待补 21，全部进人工队列，不伪造。
+  - 新增管理端点：`/api/admin/military`（证据矩阵，兼容旧字段）、`POST /api/admin/military/{code}/evidence`（补链/补源 URL/改裁决，写回可审计）、`POST /api/admin/military/{code}/archive`（逐校链接走 `source_archive` 存证，`category=military` 唯一键承载 code）。
+- **军校录取分**（`data/military_scores.json` + `services/military_scores.py`，对应用户权威站点截图"录取分数"页）：独立结构（考生类型=生长军官学员、选考科目组合、最高/平均/最低/特控线），不进 SchoolLine 普通批；初始为空——官方逐校分数表多为图片/PDF，需人工转录+sha256 存证后才标官方，未转录前显示"待核"并给逐校官网入口，不臆造分数。特控线用省考试院"特殊类型招生控制线"交叉校验（`admission_control_lines_2022_2026.json`），偏差>5 分告警。端点：公开 `/api/military/scores`、管理 `/api/admin/military/scores`（GET 核验 / POST 补录，无来源 URL 拒收）。
+- **审计闭环**：`health_report().military_check`（registry 版本/证据完整率/待补/录取分）、地基 G3a 暴露 `military_evidence`、后台地基页加"数据血统"卡（`/api/data-lineage`）。
+- **验收**：`tests/test_admin_alignment.py` 16 条（只读断言，不写真源）。

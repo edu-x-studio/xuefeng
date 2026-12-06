@@ -239,6 +239,33 @@
             <text v-else class="mil-note">（公众号）</text>
           </view>
         </view>
+        <!-- M4c 军校录取分（生长军官学员 × 选考科目） -->
+        <view class="score-block">
+          <text class="score-title">军校录取分查询（生长军官学员）</text>
+          <text class="mil-src">按省份 × 年份 × 选考科目；最高/平均/最低/特控线，逐校可点来源</text>
+          <view class="score-filters">
+            <wd-input v-model="scoreQuery.province" placeholder="省份（如 湖南）" clearable size="small"></wd-input>
+            <wd-input v-model="scoreQuery.year" placeholder="年份（如 2026）" clearable size="small"></wd-input>
+          </view>
+          <view v-if="milScoresLoading" class="empty">正在加载录取分…</view>
+          <view v-else-if="!scoreRows.length" class="score-empty">
+            <text>暂无经官方转录的录取分数据（当前 {{ milScores.coverage ? milScores.coverage.total : 0 }} 条）。</text>
+            <text class="mil-note">官方逐校分数表多为图片/PDF，需人工转录并经存证后才标「官方」；未转录前不臆造分数。可从上方各校「院校详情/官网」入口查当年官方公布值。</text>
+          </view>
+          <view v-else class="score-table">
+            <view v-for="(r, i) in scoreRows" :key="i" class="score-row">
+              <text class="score-school">{{ r.code }} · {{ r.province }} {{ r.year }}</text>
+              <text class="score-line">{{ r.candidate_type }} · {{ r.subject_combo || '未标注选科' }}</text>
+              <text class="score-nums">最高 {{ r.max_score }} / 平均 {{ r.avg_score }} / 最低 {{ r.min_score }} / 特控线 {{ r.control_line }}</text>
+              <view class="score-flags">
+                <wd-tag v-if="r.official_display" type="success" plain size="small">官方</wd-tag>
+                <wd-tag v-else type="warning" plain size="small">参考</wd-tag>
+                <wd-tag v-if="r.control_line_check && r.control_line_check.status === 'mismatch'" type="danger" plain size="small">特控线存疑</wd-tag>
+              </view>
+              <text v-if="r.source_url" class="mil-link" @click="open(r.source_url)">分数来源 ↗</text>
+            </view>
+          </view>
+        </view>
         <text class="mil-disclaimer">军校在提前批录取，须通过政审/体检/面试；位次仅供参考，不构成录取结论。以当年官方公布为准。</text>
       </block>
 
@@ -359,6 +386,16 @@ const termCatData = ref<any[]>([]);
 // G3a 军校图谱
 const milGraph = ref<Record<string, any>>({});
 const milLoading = ref(false);
+// M4c 军校录取分（生长军官学员）
+const milScores = ref<Record<string, any>>({});
+const milScoresLoading = ref(false);
+const scoreQuery = reactive({ year: "", province: "" });
+const scoreRows = computed(() => {
+  let rows = milScores.value.rows || [];
+  if (scoreQuery.year) rows = rows.filter((r: any) => String(r.year) === String(scoreQuery.year));
+  if (scoreQuery.province) rows = rows.filter((r: any) => r.province === scoreQuery.province);
+  return rows;
+});
 // F1 公安院校图谱
 const polGraph = ref<Record<string, any>>({});
 const polLoading = ref(false);
@@ -487,6 +524,19 @@ async function loadMilitary() {
     milGraph.value = {};
   } finally {
     milLoading.value = false;
+  }
+}
+
+/* ---------- M4c 军校录取分 ---------- */
+async function loadMilitaryScores() {
+  milScoresLoading.value = true;
+  try {
+    const r: any = await api.militaryScores();
+    if (r && r.ok) milScores.value = r;
+  } catch (e) {
+    milScores.value = {};
+  } finally {
+    milScoresLoading.value = false;
   }
 }
 
@@ -666,6 +716,7 @@ onLoad(async () => {
   loadEmployment();
   // G3a：军校图谱按需加载
   loadMilitary();
+  loadMilitaryScores();
   // F1：公安院校图谱按需加载
   loadPolice();
 });
@@ -816,5 +867,16 @@ onLoad(async () => {
 .mil-checks { margin-top: 24rpx; padding: 18rpx 20rpx; background: var(--xf-surface); border: 1px solid var(--xf-line); }
 .mil-checks-title { display: block; font-size: 24rpx; font-weight: 600; color: var(--xf-gold); margin-bottom: 10rpx; }
 .mil-check-item { display: flex; justify-content: space-between; align-items: center; gap: 12rpx; padding: 8rpx 0; font-size: 21rpx; color: var(--xf-text-3); }
+/* M4c 军校录取分 */
+.score-block { margin-top: 24rpx; padding: 18rpx 20rpx; background: var(--xf-surface); border: 1px solid var(--xf-line); }
+.score-title { display: block; font-size: 26rpx; font-weight: 600; color: var(--xf-gold); margin-bottom: 8rpx; }
+.score-filters { display: flex; gap: 14rpx; margin: 12rpx 0; }
+.score-empty { display: flex; flex-direction: column; gap: 8rpx; padding: 16rpx 0; font-size: 22rpx; color: var(--xf-text-3); line-height: 1.5; }
+.score-table { margin-top: 8rpx; }
+.score-row { display: flex; flex-direction: column; gap: 6rpx; padding: 14rpx 0; border-bottom: 1px solid var(--xf-line); }
+.score-school { font-size: 23rpx; font-weight: 600; color: var(--xf-text-1); }
+.score-line { font-size: 21rpx; color: var(--xf-text-3); }
+.score-nums { font-size: 22rpx; color: var(--xf-text-2); }
+.score-flags { display: flex; gap: 10rpx; }
 .mil-disclaimer { display: block; margin-top: 18rpx; font-size: 20rpx; color: var(--xf-text-4); line-height: 1.6; }
 </style>

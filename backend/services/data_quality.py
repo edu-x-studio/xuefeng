@@ -276,10 +276,30 @@ def health_report() -> dict:
     except Exception:
         _core_fields_check = {"available": False}
 
+    # M3/B4 军校三源证据体检：三源证据完整率 / 逐校链接 / 待补 / 录取分转录
+    try:
+        from services import military_graph as MG, military_scores as MS
+        _mx = MG.matrix()
+        _ms = MS.coverage()
+        _mil_check = {
+            "registry_version": _mx.get("version", 0),
+            "total": _mx["summary"]["total"],
+            "evidence_complete": _mx["summary"]["evidence_complete"],
+            "link_complete": _mx["summary"]["link_complete"],
+            "pending_manual": _mx["summary"]["pending_manual"],
+            "sources_pending": _mx["summary"]["sources_pending"],
+            "scores_total": _ms["total"],
+            "scores_official": _ms["official"],
+            "note": "三源证据完整=三类 role 各有≥1有效证据；发布源(公众号)无 URL 不冒充核实，进人工队列。录取分需 sha256 存证才标官方。",
+        }
+    except Exception:
+        _mil_check = {"available": False}
+
     return {
         "school_lines": counts,
         "contract_check": contract_check,
         "core_fields_check": _core_fields_check,
+        "military_check": _mil_check,
         "official_sources": SL.official_registry(),
         "official_landing": {
             "dir": landing["dir"], "dir_exists": landing["dir_exists"],

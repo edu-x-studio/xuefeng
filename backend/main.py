@@ -55,6 +55,7 @@ from services import data_lineage as DL
 from services import exam_authorities as EA
 from services import military_graph as MGRAPH
 from services import police_graph as PGRAPH
+from services import military_scores as MSCORES
 from db import init_db
 from db import repository as repo
 from routers import admin as admin_api
@@ -671,6 +672,16 @@ def military_graph():
     位次仅供参考，不做"你能上军校"的断言。
     """
     return MGRAPH.graph()
+
+
+@app.get("/api/military/scores")
+def military_scores(year: str = "", province: str = "", candidate_type: str = ""):
+    """军校录取分（生长军官学员×选考科目×最高/平均/最低/特控线）。
+
+    无官方原表时为空并显示待核；每条带契约档与特控线交叉校验结果。
+    """
+    return {"ok": True, "rows": MSCORES.query(year, province, candidate_type),
+            "coverage": MSCORES.coverage()}
 
 
 @app.get("/api/police/graph")

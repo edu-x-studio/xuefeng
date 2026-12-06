@@ -358,8 +358,9 @@ def meta(admin: dict = Depends(auth.require_admin)):
 @router.get("/universities")
 def list_universities(q: str | None = None, province: str | None = None,
                       level: str | None = None, tier: str | None = None,
-                      category: str | None = None, nature: str | None = None,
+                      category: str | None = None,                       nature: str | None = None,
                       identity: str | None = None,
+                      supervisor: str | None = None,
                       page: int = 1, page_size: int = 20,
                       admin: dict = Depends(auth.require_admin)):
     page = max(1, page)
@@ -380,7 +381,9 @@ def list_universities(q: str | None = None, province: str | None = None,
             "supervisor": u.get("belong", ""), "code": u.get("code", ""),
             "category": u.get("category", ""), "is_985": u.get("is_985", False),
             "is_211": u.get("is_211", False), "is_dfc": False,
-            "website": "", "identity_type": "military",
+            "website": u.get("website", ""), "identity_type": "military",
+            "supervisor_category": u.get("supervisor_category", "军校"),
+            "is_police": False, "police_type": "",
             "aliases": u.get("aliases", []), "source_url": u.get("source_url", ""),
         } for u in chunk]
         return {"ok": True, "count": len(items), "total_matched": total,
@@ -390,9 +393,54 @@ def list_universities(q: str | None = None, province: str | None = None,
                 "universities": items, "data_source": "unified_universities/military",
                 "page": page, "page_size": page_size,
                 "pages": max(1, (total + page_size - 1) // page_size)}
+    # F1/F3：公安/司法身份、主管类别筛选走统一院校池（DB University 表无这些字段）。
+    if identity in ("police", "justice") or supervisor:
+        from services import unified_universities as UU
+        rows = UU.all()
+        if identity == "police":
+            rows = [u for u in rows if u.get("is_police")]
+        elif identity == "justice":
+            rows = [u for u in rows if u.get("police_type") == "司法"]
+        if supervisor:
+            rows = [u for u in rows if u.get("supervisor_category") == supervisor]
+        if province:
+            rows = [u for u in rows if u.get("province") == province]
+        if q:
+            kw = q.strip()
+            rows = [u for u in rows if kw in u.get("name", "") or kw in " ".join(u.get("aliases", []))]
+        total = len(rows)
+        chunk = rows[(page - 1) * page_size: page * page_size]
+        items = [{
+            "id": u.get("code", ""), "name": u.get("name", ""),
+            "province": u.get("province", ""), "city": u.get("city", ""),
+            "level": u.get("level", ""), "nature": u.get("nature", ""),
+            "supervisor": u.get("belong", ""), "code": u.get("code", ""),
+            "category": u.get("category", ""), "is_985": u.get("is_985", False),
+            "is_211": u.get("is_211", False), "is_dfc": u.get("is_dfc", False),
+            "website": u.get("website", ""), "identity_type": u.get("identity_type", "national"),
+            "supervisor_category": u.get("supervisor_category", ""),
+            "is_police": bool(u.get("is_police")), "police_type": u.get("police_type", ""),
+            "aliases": u.get("aliases", []), "source_url": u.get("source_url", ""),
+        } for u in chunk]
+        return {"ok": True, "count": len(items), "total_matched": total, "total": total,
+                "count_benke": total, "count_zhuanke": 0,
+                "universities": items, "data_source": "unified_universities/core-fields",
+                "page": page, "page_size": page_size,
+                "pages": max(1, (total + page_size - 1) // page_size)}
+
     result = repo.universities(province=province, tier=tier, category=category,
                                level=level, q=q, nature=nature,
                                limit=page_size, offset=(page - 1) * page_size)
+    # B1：普通分支按 code join 统一池，补官网/主管类别/公安身份；DB 空值不覆盖统一池已核实值。
+    from services import unified_universities as UU
+    for item in result.get("universities", []):
+        u = UU.by_code(item.get("code", "")) or {}
+        if u.get("website"):
+            item["website"] = u["website"]
+        item["supervisor_category"] = u.get("supervisor_category", "")
+        item["is_police"] = bool(u.get("is_police"))
+        item["police_type"] = u.get("police_type", "")
+        item["identity_type"] = u.get("identity_type", "national")
     return {**result, "page": page, "page_size": page_size,
             "pages": max(1, (result["total_matched"] + page_size - 1) // page_size)}
 
@@ -919,40 +967,135 @@ def admin_foundation(admin: dict = Depends(auth.require_admin)):
 
 @router.get("/military")
 def admin_military(admin: dict = Depends(auth.require_admin)):
-    """G3a 军校核验：22 所现役名单逐所展示来源链接/别名/985-211 身份/资格提示。
+    """G3a 军校证据矩阵（v3）：三源实例 + 逐校 claims/resolution/links + 汇总。
 
-    数据真源是 military_registry.json（阳光高考 2026 官方名单），经 unified_universities
-    归一。管理端可逐所点击来源链接核对；旧名别名用于历史投档行匹配，不作为独立院校。
+    兼容旧字段（with_source/duplicate_names 等）供既有卡片展示；
+    逐校证据链全部来自 military_registry.json v3，不臆造。
     """
-    from services import special_admission as SP, unified_universities as UU
+    from services import military_graph as MG, special_admission as SP, unified_universities as UU
 
+    mx = MG.matrix()
     cov = UU.coverage()
-    rows = []
-    for u in UU.military():
-        rows.append({
-            "code": u.get("code", ""),
-            "name": u.get("name", ""),
-            "city": u.get("city", ""),
-            "aliases": u.get("aliases", []),
-            "is_985": bool(u.get("is_985")),
+    # 旧版字段兼容：把矩阵行拍平成旧卡片需要的形态
+    old_rows = []
+    u_by_code = {u["code"]: u for u in UU.military()}
+    for r in mx["military"]:
+        u = u_by_code.get(r["code"], {})
+        old_rows.append({
+            "code": r["code"], "name": r["name"], "city": u.get("city", ""),
+            "aliases": r["aliases"], "is_985": bool(u.get("is_985")),
             "is_211": bool(u.get("is_211")),
             "in_general_pool": bool(u.get("in_general_pool")),
-            "source_url": u.get("source_url", ""),
-            "source_org": u.get("source_org", ""),
-            "source_tier": u.get("source_tier", ""),
+            "source_url": r["source_url"], "source_org": u.get("source_org", ""),
+            "source_tier": r["source_tier"],
         })
     return {
-        "ok": True,
-        "total": len(rows),
-        "with_source": sum(1 for r in rows if str(r["source_url"]).startswith("http")),
+        **mx,
+        # 兼容旧卡片/旧测试
+        "total": mx["summary"]["total"],
+        "with_source": mx["summary"]["link_complete"],
+        "data_date": mx.get("data_date", ""),
         "duplicate_names": cov.get("military_duplicate_names", []),
         "non_general": cov.get("military_non_general", 0),
-        "data_date": cov.get("military_data_date", ""),
-        "registry_url": cov.get("military_source_url", ""),
-        "qualification_note": SP.qualification_for("军校"),
-        "requirements": (SP.get("军校") or {}).get("requirements", []),
-        "military": rows,
+        "registry_url": mx.get("data_date") and next(
+            (s["url"] for s in mx["sources"] if s["role"] == "roster"), ""),
+        "military_legacy": old_rows,
+        "qualification_note": mx.get("qualification_note") or SP.qualification_for("军校"),
     }
+
+
+class MilitaryEvidencePatch(BaseModel):
+    url: str = ""            # 补某源实例 URL（空不改）
+    role: str = ""           # 源 id，如 S_WX
+    add_link: str = ""       # 补某校逐校链接
+    winner_source_id: str = ""  # 改裁决 winner
+    reason: str = ""
+
+
+@router.post("/military/{code}/evidence")
+def admin_military_evidence(code: str, req: MilitaryEvidencePatch,
+                            admin: dict = Depends(auth.require_admin)):
+    """管理操作：补链接/补源 URL/改裁决 winner（写回 registry v3，可审计）。"""
+    from services import military_graph as MG
+
+    result = MG.patch_evidence(
+        code, url=req.url, role=req.role, add_link=req.add_link,
+        winner_source_id=req.winner_source_id, reason=req.reason,
+        operator=admin["username"],
+    )
+    if not result.get("ok"):
+        raise HTTPException(status_code=400, detail=result.get("error", "操作失败"))
+    return result
+
+
+@router.post("/military/{code}/archive")
+def admin_military_archive(code: str, admin: dict = Depends(auth.require_admin)):
+    """管理操作：触发该校逐校官方链接的源文件抓取存证（复用 source_archive）。"""
+    from services import military_graph as MG, source_archive as SA
+
+    row = next((m for m in MG._registry().get("military", []) if m["code"] == code), None)
+    if not row:
+        raise HTTPException(status_code=404, detail=f"未知军校 code：{code}")
+    urls = [l["url"] for l in row.get("links", []) if str(l.get("url", "")).startswith("http")]
+    if not urls:
+        raise HTTPException(status_code=400, detail="该校无可点官方链接，请先补链")
+    saved = []
+    for idx, url in enumerate(urls):
+        try:
+            # file_name 承载 code+序号做唯一键，避免不同院校共享链接被去重合并
+            reg = SA.upsert(year=2026, province="", category="military",
+                            source_url=url, attachment_url=url,
+                            file_name=f"{code}-{idx}", reason="image_only_no_ocr",
+                            reason_detail=f"军校证据存证：{code} {row['name']}",
+                            note=f"{code} {row['name']}", operator=admin["username"])
+            if not reg.get("ok"):
+                saved.append({"url": url, "ok": False, "error": reg.get("error", "登记失败")})
+                continue
+            r = SA.fetch_and_archive(reg["id"])
+            saved.append({"url": url, "ok": bool(r.get("ok")), "artifact_id": reg["id"],
+                          "sha256": r.get("sha256", ""), "error": r.get("error", "")})
+        except Exception as exc:  # noqa: BLE001 - 单条失败不影响其他
+            saved.append({"url": url, "ok": False, "error": f"{type(exc).__name__}: {exc}"})
+    return {"ok": True, "code": code, "archived": saved}
+
+
+class MilitaryScoreIn(BaseModel):
+    code: str
+    year: int
+    province: str
+    candidate_type: str = "生长军官学员"
+    subject_combo: str = ""
+    max_score: int
+    avg_score: int
+    min_score: int
+    control_line: int
+    source_url: str
+    source_tier: str = "official_transcribed"
+    artifact_sha256: str = ""
+
+
+@router.get("/military/scores")
+def admin_military_scores(admin: dict = Depends(auth.require_admin)):
+    """军校录取分核验：全部转录行 + 官方/参考分布 + 特控线校验。"""
+    from services import military_scores as MS
+    return {"ok": True, "rows": MS.all_scores(), "coverage": MS.coverage()}
+
+
+@router.post("/military/scores")
+def admin_add_military_score(req: MilitaryScoreIn, admin: dict = Depends(auth.require_admin)):
+    """管理端补录一条军校分数；无官方来源 URL 拒收，不臆造。"""
+    from services import military_scores as MS
+    result = MS.add_score(
+        code=req.code, year=req.year, province=req.province,
+        candidate_type=req.candidate_type, subject_combo=req.subject_combo,
+        max_score=req.max_score, avg_score=req.avg_score, min_score=req.min_score,
+        control_line=req.control_line, source_url=req.source_url,
+        source_tier=req.source_tier, artifact_sha256=req.artifact_sha256,
+        operator=admin["username"],
+    )
+    if not result.get("ok"):
+        raise HTTPException(status_code=400, detail=result.get("error", "补录失败"))
+    return result
 
 
 @router.get("/core-fields")

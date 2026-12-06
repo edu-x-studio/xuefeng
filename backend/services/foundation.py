@@ -38,6 +38,22 @@ def overview() -> dict:
         fn = getattr(svc, "coverage", None) or getattr(svc, "contract", None)
         try:
             data = fn() or {}
+            # B4：G3a 暴露军校三源证据完整率（复用 military_graph.matrix summary，不重造判定）
+            if key == "special_admission":
+                try:
+                    from services import military_graph as MG
+                    mx = MG.matrix()
+                    data = dict(data)
+                    data["military_evidence"] = {
+                        "registry_version": mx.get("version", 0),
+                        "total": mx["summary"]["total"],
+                        "evidence_complete": mx["summary"]["evidence_complete"],
+                        "link_complete": mx["summary"]["link_complete"],
+                        "pending_manual": mx["summary"]["pending_manual"],
+                        "sources_pending": mx["summary"]["sources_pending"],
+                    }
+                except Exception:
+                    pass
             items.append({"key": key, "label": label,
                           "ok": bool(data.get("ok", True)), "data": data})
         except Exception as exc:  # noqa: BLE001 - 单项失败不拖垮整页

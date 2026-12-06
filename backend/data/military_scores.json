@@ -1,0 +1,10 @@
+{
+ "meta": {
+  "version": 1,
+  "data_date": "2026",
+  "candidate_type": "生长军官学员",
+  "note": "军校录取分独立结构（不进 SchoolLine 普通批）。当前为空——官方逐校分数表多为图片/PDF，需人工转录并经 sha256 存证后才可标官方；未转录前前端显示「待核」并给出逐校官网入口，绝不臆造分数。",
+  "naked_rule": "source_tier=official 必须 source_url + artifact_sha256 齐全（data_contract.can_be_official）；否则显示「参考」。"
+ },
+ "scores": []
+}

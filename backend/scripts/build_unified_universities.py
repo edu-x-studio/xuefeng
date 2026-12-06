@@ -76,7 +76,8 @@ def build() -> dict:
     # 军校旧名 → 现役名（含精英清单里的 国防科学技术大学/第二军医大学/第四军医大学）
     alias_to_canon = dict(mil_reg.get("aliases", {}))
     for m in mil_reg["military"]:
-        for a in m.get("alias", []):
+        # v3 用 aliases，v2 用 alias，兼容两者（F-B2 证据化升级）
+        for a in (m.get("aliases") or m.get("alias") or []):
             alias_to_canon[a] = m["name"]
     canon_names = {m["name"] for m in mil_reg["military"]}
 
@@ -181,7 +182,7 @@ def build() -> dict:
     m_meta = mil_reg["meta"]
     for m in mil_reg["military"]:
         name = m["name"]
-        aliases = list(m.get("alias", []))
+        aliases = list(m.get("aliases") or m.get("alias") or [])
         # 从精英清单旧名继承 985/211/tier/belong
         inherited = {}
         for a in aliases:

@@ -50,7 +50,7 @@ REASONS = {
     "source_not_published": "源站当年未发布/未采集",
     "parse_failed": "版式变化/解析失败",
 }
-CATEGORIES = {"rank_table": "一分一段表", "school_lines": "逐校投档", "control_lines": "省控线", "website": "院校官网核验"}
+CATEGORIES = {"rank_table": "一分一段表", "school_lines": "逐校投档", "control_lines": "省控线", "website": "院校官网核验", "military": "军校三源存证"}
 
 _URL_PAT = re.compile(r'https?://[^\s"\'<>）)]+')
 _EXT_PAT = re.compile(r'\.([A-Za-z0-9]{1,5})(?:$|[?#])')

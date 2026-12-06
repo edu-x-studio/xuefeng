@@ -4,7 +4,15 @@ import { api } from "../api.js";
 import { ElMessage } from "../vue.js";
 
 export function useUniversities() {
-  const uniFilters = reactive({ q: "", province: "", level: "", tier: "", nature: "", identity: "" });
+  const uniFilters = reactive({ q: "", province: "", level: "", tier: "", nature: "", identity: "", supervisor: "" });
+  // B1：与 data_contract.SUPERVISOR_CATEGORIES 对齐的主管类别；公安身份走 identity 下拉。
+  const supervisorOptions = ["教育部", "其他部委", "地方", "军校", "公安部", "司法部", "其他"];
+  const identityOptions = [
+    { value: "", label: "全部院校" },
+    { value: "military", label: "军校" },
+    { value: "police", label: "公安院校" },
+    { value: "justice", label: "司法院校" },
+  ];
   const uniRows = ref([]);
   const uniTotal = ref(0);
   const uniPage = ref(1);
@@ -35,5 +43,5 @@ export function useUniversities() {
   }
 
   return { uniFilters, uniRows, uniTotal, uniPage, uniPages, uniPageSize, uniLoading,
-    loadUniversities, resetUniFilters };
+    supervisorOptions, identityOptions, loadUniversities, resetUniFilters };
 }

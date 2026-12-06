@@ -388,6 +388,11 @@ export function resolveDemo(method: string, path: string, data?: unknown): unkno
   if (method === "GET" && path === "/api/military/graph") {
     return demoMilitaryGraph();
   }
+  if (method === "GET" && path === "/api/military/scores") {
+    // 演示模式不臆造军校分数：返回空，前端显示「待核」引导到官方入口
+    return { ok: true, rows: [], coverage: { total: 0, official: 0, reference: 0,
+      note: "演示数据：不臆造分数，待官方转录" } };
+  }
   if (method === "GET" && path === "/api/police/graph") {
     return demoPoliceGraph();
   }

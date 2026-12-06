@@ -199,8 +199,11 @@
                 <el-option label="211" value="211"></el-option>
                 <el-option label="双一流" value="dfc"></el-option>
               </el-select>
-              <el-select v-model="uniFilters.identity" placeholder="院校身份" clearable style="width: 120px">
-                <el-option label="军校（提前批）" value="military"></el-option>
+              <el-select v-model="uniFilters.identity" placeholder="院校身份" clearable style="width: 130px">
+                <el-option v-for="o in identityOptions" :key="o.value" :label="o.label" :value="o.value"></el-option>
+              </el-select>
+              <el-select v-model="uniFilters.supervisor" placeholder="主管类别" clearable style="width: 120px">
+                <el-option v-for="s in supervisorOptions" :key="s" :label="s" :value="s"></el-option>
               </el-select>
               <el-select v-model="uniFilters.nature" placeholder="办学性质" clearable style="width: 130px">
                 <el-option v-for="n in (meta ? meta.natures : [])" :key="n" :label="n" :value="n"></el-option>
@@ -222,12 +225,29 @@
               <el-table-column prop="level" label="层次" width="80"></el-table-column>
               <el-table-column prop="nature" label="性质" width="100"></el-table-column>
               <el-table-column prop="supervisor" label="主管部门" min-width="150" show-overflow-tooltip></el-table-column>
-              <el-table-column label="标签" width="150">
+              <el-table-column label="主管类别" width="100">
+                <template #default="s">
+                  <el-tag v-if="s.row.supervisor_category" size="small" effect="plain">{{ s.row.supervisor_category }}</el-tag>
+                  <span v-else class="hint">—</span>
+                </template>
+              </el-table-column>
+              <el-table-column label="官网" min-width="180">
+                <template #default="s">
+                  <el-link v-if="s.row.website" :href="s.row.website" target="_blank" type="primary">
+                    {{ s.row.website }}
+                    <el-tag v-if="s.row.identity_type === 'military' || s.row.is_police" size="small" type="success" effect="plain" style="margin-left:4px">已核实</el-tag>
+                  </el-link>
+                  <span v-else class="hint">待核</span>
+                </template>
+              </el-table-column>
+              <el-table-column label="标签" width="180">
                 <template #default="s">
                   <el-tag v-if="s.row.is_985" size="small" type="danger" effect="dark">985</el-tag>
                   <el-tag v-else-if="s.row.is_211" size="small" type="warning">211</el-tag>
                   <el-tag v-if="s.row.is_dfc" size="small" type="info" effect="plain">双一流</el-tag>
                   <el-tag v-if="s.row.identity_type === 'military'" size="small" type="danger" effect="plain">军校</el-tag>
+                  <el-tag v-if="s.row.police_type === '公安'" size="small" type="warning" effect="plain">公安</el-tag>
+                  <el-tag v-if="s.row.police_type === '司法'" size="small" type="info" effect="plain">司法</el-tag>
                 </template>
               </el-table-column>
               <el-table-column label="旧名/来源" min-width="180">
@@ -773,6 +793,56 @@
                 同步只认省考试院官方附件；扫描件/图片版按纪律留空不 OCR（状态标「受阻」并写明原因）。
                 校验不过的年份整份拒收，不会写入半份数据。
               </p>
+            </div>
+
+            <div class="panel">
+              <div class="panel-head">
+                <div><h3>同步台账</h3><p>上次同步结果逐省逐年留痕（含失败原因）；点省份展开年份明细</p></div>
+                <el-button size="small" :loading="rankSyncStatusLoading" @click="loadRankSyncStatus">刷新台账</el-button>
+              </div>
+              <el-table :data="rankSyncRows" size="small" max-height="360" v-if="rankSyncRows.length">
+                <el-table-column prop="province" label="省份" width="100"></el-table-column>
+                <el-table-column label="结果" width="96">
+                  <template #default="s">
+                    <el-tag size="small" :type="s.row.ok ? 'success' : 'danger'" effect="plain">
+                      {{ s.row.ok ? '成功' : '有失败' }}
+                    </el-tag>
+                  </template>
+                </el-table-column>
+                <el-table-column label="同步时间" min-width="170">
+                  <template #default="s">{{ fmtTime(s.row.at) }}</template>
+                </el-table-column>
+                <el-table-column label="已存/失败" width="110">
+                  <template #default="s">{{ s.row.saved || 0 }} / {{ s.row.failed || 0 }}</template>
+                </el-table-column>
+                <el-table-column type="expand">
+                  <template #default="s">
+                    <el-table :data="s.row.years || []" size="small" border>
+                      <el-table-column prop="year" label="年份" width="90"></el-table-column>
+                      <el-table-column label="结果" width="90">
+                        <template #default="y">
+                          <el-tag size="small" :type="y.row.ok ? 'success' : 'danger'" effect="plain">
+                            {{ y.row.ok ? '成功' : '失败' }}
+                          </el-tag>
+                        </template>
+                      </el-table-column>
+                      <el-table-column prop="rows" label="行数" width="100"></el-table-column>
+                      <el-table-column label="科类分布" min-width="180">
+                        <template #default="y">
+                          {{ Object.entries(y.row.subjects || {}).map(function(kv){ return kv[0] + ' ' + kv[1]; }).join(' / ') || '—' }}
+                        </template>
+                      </el-table-column>
+                      <el-table-column label="失败原因" min-width="180">
+                        <template #default="y">
+                          <el-tag v-if="y.row.error" size="small" type="danger" effect="plain">{{ y.row.error }}</el-tag>
+                          <span v-else>—</span>
+                        </template>
+                      </el-table-column>
+                    </el-table>
+                  </template>
+                </el-table-column>
+              </el-table>
+              <el-empty v-else-if="!rankSyncStatusLoading" description="暂无同步台账" :image-size="60"></el-empty>
             </div>
 
             <div class="panel">
@@ -1382,6 +1452,240 @@
                 </template>
               </el-table-column>
             </el-table>
+
+            <!-- 三源证据矩阵（v3） -->
+            <div style="margin-top:18px;border-top:1px solid var(--el-border-color-lighter);padding-top:14px">
+              <div class="panel-head">
+                <div>
+                  <h3>三源证据矩阵（registry v3）</h3>
+                  <p>逐校 × 三源证据勾选 + 字段级 claims + 冲突裁决；无 sha256 存证的官方字段只作参考</p>
+                </div>
+                <el-tag :type="matrixSummary.pending_manual === 0 ? 'success' : 'warning'" effect="plain">
+                  {{ military ? `完整 ${matrixSummary.evidence_complete || 0} / ${matrixSummary.total || 0} · 待补 ${matrixSummary.pending_manual || 0}` : '—' }}
+                </el-tag>
+              </div>
+              <div class="hint" v-if="military">
+                版本 {{ military.version }} · 名单版本日 {{ military.data_date }} · 三源观测日 {{ military.observed_date }}
+              </div>
+              <el-row :gutter="12" style="margin-top:8px">
+                <el-col :span="8" v-for="s in matrixSources" :key="s.id">
+                  <el-card shadow="never" size="small">
+                    <template #header>
+                      <div style="display:flex;justify-content:space-between;align-items:center">
+                        <b>{{ s.role === 'roster' ? '名单源' : (s.role === 'policy' ? '政策源' : '发布源') }}</b>
+                        <el-tag size="small" :type="s.status === 'active' ? 'success' : 'warning'" effect="plain">
+                          {{ s.status === 'active' ? '有效' : '待补链' }}
+                        </el-tag>
+                      </div>
+                    </template>
+                    <div class="hint">{{ s.org }}</div>
+                    <div v-if="s.url" style="margin-top:6px">
+                      <el-link :href="s.url" target="_blank" type="primary" size="small">打开来源 ↗</el-link>
+                    </div>
+                    <div v-else class="hint" style="margin-top:6px;color:#c45656">URL 待人工补链（不计入三源一致率）</div>
+                    <div class="hint" style="margin-top:6px">存证 sha256：{{ s.artifact_sha256 ? '已回填' : '未回填' }}</div>
+                  </el-card>
+                </el-col>
+              </el-row>
+
+              <el-table :data="matrixRows" size="small" border stripe max-height="460" style="width:100%;margin-top:12px" v-loading="militaryLoading">
+                <el-table-column label="院校" min-width="170" show-overflow-tooltip>
+                  <template #default="s"><b>{{ s.row.name }}</b></template>
+                </el-table-column>
+                <el-table-column label="名单源" width="80" align="center">
+                  <template #default="s"><el-tag size="small" :type="s.row.evidence && s.row.evidence.roster ? 'success' : 'info'" effect="plain">{{ s.row.evidence && s.row.evidence.roster ? '✓' : '—' }}</el-tag></template>
+                </el-table-column>
+                <el-table-column label="政策源" width="80" align="center">
+                  <template #default="s"><el-tag size="small" :type="s.row.evidence && s.row.evidence.policy ? 'success' : 'info'" effect="plain">{{ s.row.evidence && s.row.evidence.policy ? '✓' : '—' }}</el-tag></template>
+                </el-table-column>
+                <el-table-column label="发布源" width="80" align="center">
+                  <template #default="s"><el-tag size="small" :type="s.row.evidence && s.row.evidence.bulletin ? 'success' : 'warning'" effect="plain">{{ s.row.evidence && s.row.evidence.bulletin ? '✓' : '待补' }}</el-tag></template>
+                </el-table-column>
+                <el-table-column label="证据链" type="expand">
+                  <template #default="s">
+                    <div style="padding:6px 12px">
+                      <b class="hint">字段级 claims（{{ s.row.claims.length }}）：</b>
+                      <el-tag v-for="(c, i) in s.row.claims" :key="i" size="small" effect="plain" style="margin:3px 6px 3px 0">
+                        {{ c.field }}={{ c.value }} · {{ c.source_id }}
+                      </el-tag>
+                      <div style="margin-top:8px" class="hint">
+                        裁决 winner：{{ s.row.resolution && s.row.resolution.winner_source_id }} · {{ s.row.resolution && s.row.resolution.reason }}
+                      </div>
+                      <div style="margin-top:6px">
+                        <el-link v-for="(l, i) in s.row.links" :key="i" :href="l.url" target="_blank" type="primary" size="small" style="margin-right:12px">
+                          {{ l.kind }} ↗
+                        </el-link>
+                      </div>
+                    </div>
+                  </template>
+                </el-table-column>
+                <el-table-column label="操作" width="230" align="right">
+                  <template #default="s">
+                    <el-button size="small" plain @click="openMilPatch(s.row.code)">补证据</el-button>
+                    <el-button size="small" plain :loading="milPatchBusy && milPatchForm.code === s.row.code" @click="archiveMilitary(s.row.code)">存证</el-button>
+                  </template>
+                </el-table-column>
+              </el-table>
+
+              <el-dialog v-model="milDialogVisible" title="补军校证据 / 改裁决" width="520px">
+                <el-form label-width="110px" size="small">
+                  <el-form-item label="院校 code"><el-input v-model="milPatchForm.code" disabled></el-input></el-form-item>
+                  <el-form-item label="补逐校链接"><el-input v-model="milPatchForm.add_link" placeholder="校官网招生网 URL（http(s)）"></el-input></el-form-item>
+                  <el-form-item label="补源 URL"><el-input v-model="milPatchForm.url" placeholder="三源实例 URL（配合下方 role）"></el-input></el-form-item>
+                  <el-form-item label="源 role"><el-select v-model="milPatchForm.role" style="width:100%"><el-option label="发布源 S_WX" value="S_WX"></el-option><el-option label="名单源 S_CHSI" value="S_CHSI"></el-option><el-option label="政策源 S_LN" value="S_LN"></el-option></el-select></el-form-item>
+                  <el-form-item label="裁决 winner"><el-select v-model="milPatchForm.winner_source_id" clearable placeholder="不改则留空" style="width:100%"><el-option v-for="s in matrixSources" :key="s.id" :label="s.id + ' · ' + s.role" :value="s.id"></el-option></el-select></el-form-item>
+                  <el-form-item label="裁决理由"><el-input v-model="milPatchForm.reason" placeholder="改 winner 时填写"></el-input></el-form-item>
+                </el-form>
+                <template #footer>
+                  <el-button size="small" @click="milDialogVisible = false">取消</el-button>
+                  <el-button size="small" type="primary" :loading="milPatchBusy" @click="patchMilitaryEvidence">保存</el-button>
+                </template>
+              </el-dialog>
+            </div>
+          </div>
+
+          <!-- F1 公安院校核验 -->
+          <div class="panel" style="margin-top:16px">
+            <div class="panel-head">
+              <h3>公安 / 司法院校核验</h3>
+              <el-tag :type="police && police.police_count + police.justice_count === police.total ? 'success' : 'warning'" effect="plain">
+                {{ police ? `公安 ${police.police_count} · 司法 ${police.justice_count}` : '—' }}
+              </el-tag>
+            </div>
+            <div class="hint">
+              公安院校属教育部普通高校名单（真实标识码），走公安联考；司法类走司法联考，两者分开不混。
+              <span v-if="police && police.source_org">来源：{{ police.source_org }}</span>
+              <span v-if="police && police.data_date"> · {{ police.data_date }}</span>
+            </div>
+            <div v-if="police && police.qualification_note" class="line-block" style="color:#b8860b">
+              {{ police.qualification_note }}
+              <span v-if="police.requirements && police.requirements.length">（{{ police.requirements.join(' / ') }}）</span>
+            </div>
+            <el-alert v-if="police && police.caveat" type="info" show-icon :closable="false" :title="police.caveat"></el-alert>
+            <el-tabs v-if="police" v-loading="policeLoading" style="margin-top:8px">
+              <el-tab-pane v-for="grp in policeGroups" :key="grp.key" :label="grp.label + '（' + grp.count + '）'">
+                <el-table :data="grp.military" size="small" border stripe max-height="480">
+                  <el-table-column label="院校" min-width="190" show-overflow-tooltip>
+                    <template #default="s">
+                      <b>{{ s.row.name }}</b>
+                      <el-tag v-if="s.row.aliases && s.row.aliases.length" size="small" type="info" effect="plain" style="margin-left:6px">旧名 {{ s.row.aliases.length }}</el-tag>
+                    </template>
+                  </el-table-column>
+                  <el-table-column prop="code" label="标识码" width="120"></el-table-column>
+                  <el-table-column prop="province" label="省份" width="80"></el-table-column>
+                  <el-table-column prop="supervisor_category" label="主管类别" width="100"></el-table-column>
+                  <el-table-column label="官网" min-width="190">
+                    <template #default="s">
+                      <el-link v-if="s.row.website" :href="s.row.website" target="_blank" type="primary">
+                        {{ s.row.website }}
+                        <el-tag v-if="s.row.website_grade === 'official'" size="small" type="success" effect="plain" style="margin-left:4px">官方</el-tag>
+                        <el-tag v-else size="small" type="warning" effect="plain" style="margin-left:4px">参考</el-tag>
+                      </el-link>
+                      <el-tag v-else size="small" type="danger">待核</el-tag>
+                    </template>
+                  </el-table-column>
+                  <el-table-column label="旧名" min-width="140">
+                    <template #default="s"><span class="hint">{{ (s.row.aliases || []).join(' / ') || '—' }}</span></template>
+                  </el-table-column>
+                </el-table>
+              </el-tab-pane>
+            </el-tabs>
+            <el-empty v-else-if="!policeLoading" description="暂无公安院校数据" :image-size="60"></el-empty>
+          </div>
+
+          <!-- M4c 军校录取分核验与补录 -->
+          <div class="panel" style="margin-top:16px">
+            <div class="panel-head">
+              <div><h3>军校录取分核验（生长军官学员）</h3><p>省份×年份×选考科目；最高/平均/最低/特控线，逐条来源可点；无 sha256 仅标「参考」</p></div>
+              <el-tag :type="milScores && milScores.coverage && milScores.coverage.official > 0 ? 'success' : 'warning'" effect="plain">
+                {{ milScores && milScores.coverage ? `官方 ${milScores.coverage.official} · 参考 ${milScores.coverage.reference}` : '—' }}
+              </el-tag>
+            </div>
+            <div class="hint" v-if="milScores && milScores.coverage">{{ milScores.coverage.note }}</div>
+            <el-alert v-if="milScores && milScores.rows && milScores.rows.some(function(r){ return r.control_line_check && r.control_line_check.status === 'mismatch'; })"
+                      type="warning" show-icon :closable="false" title="部分特控线与省考试院参考值偏差过大，见表格「校验」列"></el-alert>
+            <el-table :data="milScores ? milScores.rows : []" size="small" border stripe max-height="360" v-loading="milScoresLoading" style="margin-top:8px">
+              <el-table-column prop="code" label="院校" width="130"></el-table-column>
+              <el-table-column prop="province" label="省份" width="80"></el-table-column>
+              <el-table-column prop="year" label="年份" width="80"></el-table-column>
+              <el-table-column prop="candidate_type" label="考生类型" width="130"></el-table-column>
+              <el-table-column prop="subject_combo" label="选考科目" min-width="120"></el-table-column>
+              <el-table-column label="最高/平均/最低" min-width="160">
+                <template #default="s">{{ s.row.max_score }} / {{ s.row.avg_score }} / {{ s.row.min_score }}</template>
+              </el-table-column>
+              <el-table-column prop="control_line" label="特控线" width="90"></el-table-column>
+              <el-table-column label="档位" width="90">
+                <template #default="s">
+                  <el-tag size="small" :type="s.row.official_display ? 'success' : 'warning'" effect="plain">
+                    {{ s.row.official_display ? '官方' : '参考' }}
+                  </el-tag>
+                </template>
+              </el-table-column>
+              <el-table-column label="校验" width="100">
+                <template #default="s">
+                  <el-tag size="small" :type="s.row.control_line_check && s.row.control_line_check.status === 'mismatch' ? 'danger' : 'info'" effect="plain">
+                    {{ s.row.control_line_check ? s.row.control_line_check.status : '—' }}
+                  </el-tag>
+                </template>
+              </el-table-column>
+              <el-table-column label="来源" min-width="150">
+                <template #default="s"><el-link v-if="s.row.source_url" :href="s.row.source_url" target="_blank" type="primary">查看 ↗</el-link></template>
+              </el-table-column>
+            </el-table>
+            <el-empty v-if="milScores && !milScores.rows.length && !milScoresLoading" description="暂无转录分数（官方图片表需人工转录存证，不臆造）" :image-size="60"></el-empty>
+
+            <el-divider content-position="left">补录一条官方转录分数</el-divider>
+            <el-alert type="info" :closable="false" show-icon
+                      title="只登记已核实来源的分数；无官方 URL 拒收。official 徽章需 source_url + sha256 齐全，否则只显示参考。"></el-alert>
+            <el-form :model="scoreForm" size="small" label-width="96px" style="margin-top:12px">
+              <el-row :gutter="12">
+                <el-col :span="6"><el-form-item label="院校 code"><el-input v-model="scoreForm.code"></el-input></el-form-item></el-col>
+                <el-col :span="6"><el-form-item label="省份"><el-input v-model="scoreForm.province"></el-input></el-form-item></el-col>
+                <el-col :span="6"><el-form-item label="年份"><el-input v-model.number="scoreForm.year" type="number"></el-input></el-form-item></el-col>
+                <el-col :span="6"><el-form-item label="选考科目"><el-input v-model="scoreForm.subject_combo" placeholder="如 物理+化学"></el-input></el-form-item></el-col>
+              </el-row>
+              <el-row :gutter="12">
+                <el-col :span="6"><el-form-item label="最高分"><el-input v-model.number="scoreForm.max_score" type="number"></el-input></el-form-item></el-col>
+                <el-col :span="6"><el-form-item label="平均分"><el-input v-model.number="scoreForm.avg_score" type="number"></el-input></el-form-item></el-col>
+                <el-col :span="6"><el-form-item label="最低分"><el-input v-model.number="scoreForm.min_score" type="number"></el-input></el-form-item></el-col>
+                <el-col :span="6"><el-form-item label="特控线"><el-input v-model.number="scoreForm.control_line" type="number"></el-input></el-form-item></el-col>
+              </el-row>
+              <el-form-item label="来源 URL"><el-input v-model="scoreForm.source_url" placeholder="官方分数页 http(s)"></el-input></el-form-item>
+              <el-form-item label="存证 sha256"><el-input v-model="scoreForm.artifact_sha256" placeholder="留空则只标参考"></el-input></el-form-item>
+              <el-form-item>
+                <el-button type="primary" :loading="scoreBusy" :disabled="!scoreForm.source_url" @click="addMilScore">补录</el-button>
+              </el-form-item>
+            </el-form>
+          </div>
+
+          <!-- B4 数据血统 -->
+          <div class="panel" style="margin-top:16px">
+            <div class="panel-head">
+              <div><h3>数据血统（Lineage）</h3><p>字段级来源与口径：版本日/观测日语义、官方源、校线来源、体检告警</p></div>
+              <el-button size="small" :loading="lineageLoading" @click="loadLineage">刷新血统</el-button>
+            </div>
+            <el-descriptions :column="2" border size="small" v-if="lineage">
+              <el-descriptions-item label="数据版本日">{{ lineage.data_date || '—' }}</el-descriptions-item>
+              <el-descriptions-item label="版本日语义">{{ lineage.data_date_semantics || '—' }}</el-descriptions-item>
+              <el-descriptions-item label="录取数据源">{{ lineage.admission_data_source || '—' }}</el-descriptions-item>
+              <el-descriptions-item label="官方省份数">{{ lineage.official_provinces != null ? lineage.official_provinces : '—' }}</el-descriptions-item>
+            </el-descriptions>
+            <el-alert v-if="lineage && lineage.caveat" type="info" :closable="false" show-icon
+                      :title="lineage.caveat" style="margin-top:10px"></el-alert>
+            <el-collapse v-if="lineage" style="margin-top:10px">
+              <el-collapse-item title="来源清单（sources）" name="sources">
+                <el-descriptions :column="2" border size="small" v-if="lineage.sources">
+                  <el-descriptions-item v-for="(v, k) in lineage.sources" :key="k" :label="k">
+                    {{ typeof v === 'object' ? JSON.stringify(v) : v }}
+                  </el-descriptions-item>
+                </el-descriptions>
+                <el-empty v-else description="暂无来源清单" :image-size="40"></el-empty>
+              </el-collapse-item>
+              <el-collapse-item title="体检（health）" name="health">
+                <pre style="font-size:12px;white-space:pre-wrap;max-height:300px;overflow:auto">{{ lineage.health ? JSON.stringify(lineage.health, null, 2) : '—' }}</pre>
+              </el-collapse-item>
+            </el-collapse>
+            <el-empty v-else-if="!lineageLoading" description="暂无血统数据" :image-size="60"></el-empty>
           </div>
         </section>
 
@@ -1500,6 +1804,61 @@
                 <template #default="s">{{ fmtTime(s.row.created_at) }}</template>
               </el-table-column>
             </el-table>
+          </div>
+        </section>
+
+        <!-- ---------------- 账号与登录审计 ---------------- -->
+        <section v-if="page === 'accounts'" class="page">
+          <div class="panel">
+            <div class="panel-head">
+              <div><h3>后台账号</h3><p>账号清单、角色与最近登录时间（不含密码）</p></div>
+              <el-button size="small" :loading="accountsLoading" @click="loadAccounts">刷新</el-button>
+            </div>
+            <el-table :data="accountRows" size="small" border v-loading="accountsLoading">
+              <el-table-column prop="username" label="账号" min-width="140"></el-table-column>
+              <el-table-column label="角色" width="110">
+                <template #default="s">
+                  <el-tag size="small" :type="roleTag(s.row.role)" effect="plain">{{ roleLabel(s.row.role) }}</el-tag>
+                </template>
+              </el-table-column>
+              <el-table-column label="强制改密" width="100" align="center">
+                <template #default="s">
+                  <el-tag size="small" :type="s.row.must_change_password ? 'warning' : 'info'" effect="plain">
+                    {{ s.row.must_change_password ? '是' : '否' }}
+                  </el-tag>
+                </template>
+              </el-table-column>
+              <el-table-column label="最后登录" min-width="170">
+                <template #default="s">{{ fmtTime(s.row.last_login_at) }}</template>
+              </el-table-column>
+              <el-table-column label="创建时间" min-width="170">
+                <template #default="s">{{ fmtTime(s.row.created_at) }}</template>
+              </el-table-column>
+            </el-table>
+            <el-empty v-if="!accountRows.length && !accountsLoading" description="暂无账号数据" :image-size="60"></el-empty>
+          </div>
+
+          <div class="panel" style="margin-top:16px">
+            <div class="panel-head">
+              <div><h3>最近登录审计</h3><p>成功 / 失败 / 锁定留痕，用于排查异常登录（默认 5 次失败锁 15 分钟）</p></div>
+              <el-button size="small" :loading="attemptsLoading" @click="loadLoginAttempts">刷新</el-button>
+            </div>
+            <el-table :data="attemptRows" size="small" border stripe max-height="480" v-loading="attemptsLoading">
+              <el-table-column label="结果" width="100">
+                <template #default="s">
+                  <el-tag size="small" :type="attemptTag(s.row)" effect="plain">{{ attemptLabel(s.row) }}</el-tag>
+                </template>
+              </el-table-column>
+              <el-table-column prop="username" label="账号" min-width="130"></el-table-column>
+              <el-table-column prop="ip" label="来源 IP" min-width="140"></el-table-column>
+              <el-table-column label="原因" min-width="150">
+                <template #default="s"><span class="hint">{{ s.row.reason || '—' }}</span></template>
+              </el-table-column>
+              <el-table-column label="时间" min-width="170">
+                <template #default="s">{{ fmtTime(s.row.created_at) }}</template>
+              </el-table-column>
+            </el-table>
+            <el-empty v-if="!attemptRows.length && !attemptsLoading" description="暂无登录记录" :image-size="60"></el-empty>
           </div>
         </section>
 

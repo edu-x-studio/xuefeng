@@ -20,15 +20,24 @@ admin/
     ├── icons.js        # ICONS 常量 + AppIcon / LineChart / DonutChart / BarList 组件
     └── pages/          # 按页面划分的组合函数（composable）
         ├── dashboard.js    # 数据看板
-        ├── universities.js  # 院校库
+        ├── universities.js  # 院校库（含主管类别/公安身份筛选、官网列）
         ├── baselines.js     # 录取基线 + 单条修正
         ├── versions.js      # 数据版本（建年度/校验/发布/回滚/审计）
         ├── sync.js          # 数据同步
-        ├── lines.js         # 校线导入(D1) / 种子落库(S6) / 官方落库(S7-A,S8-A) / 一分段同步(S11)
+        ├── lines.js         # 校线导入(D1) / 种子落库(S6) / 官方落库 / 一分段同步 + 同步台账
         ├── acquisition.js   # 年度采集台账(P0) + 数据体检(P2)
+        ├── foundation.js    # 数据地基 + 军校三源证据矩阵(v3) + 公安核验 + 录取分 + 数据血统
+        ├── official-assets.js # 官方资产核验 + PDF 导入
+        ├── source-archive.js # 源文件存证 · 人工处理队列
+        ├── accounts.js      # 后台账号 + 登录审计（B0）
         ├── events.js        # 查询日志
         └── settings.js      # 系统设置（改密 + 数据库配置）
 ```
+
+### 数据地基页（foundation）卡片（B0–B5 后）
+九类地基覆盖 / 核心字段落库 / **G3a 军校名册 + 三源证据矩阵(v3)** / **公安院校核验** /
+**军校录取分核验与补录** / **数据血统**。军校证据矩阵操作（补链/改裁决/存证）写回
+`data/military_registry.json` v3；录取分补录写回 `data/military_scores.json`（无来源 URL 拒收）。
 
 ## 加载顺序（关键点）
 

@@ -15,6 +15,7 @@ import { useSourceArchive } from "./pages/source-archive.js";
 import { useFoundation } from "./pages/foundation.js";
 import { useOfficialAssets } from "./pages/official-assets.js";
 import { useEvents } from "./pages/events.js";
+import { useAccounts } from "./pages/accounts.js";
 import { useSettings } from "./pages/settings.js";
 
 const app = createApp({
@@ -38,6 +39,7 @@ const app = createApp({
       { key: "foundation", label: "数据地基", icon: "database", title: "数据地基 · G0–G4", desc: "考试院源/院校ID/军校/专业/科类/批次/时效/契约/血统九类地基的真实覆盖" },
       { key: "official-assets", label: "官方资产", icon: "upload", title: "官方资产核验", desc: "考公/志愿数/就业/投档源四类官方数据的来源、规模与 PDF/ZIP 落库预览" },
       { key: "events", label: "查询日志", icon: "list", title: "查询日志", desc: "匿名记录核验 / 检索调用，用于产品分析" },
+      { key: "accounts", label: "账号与审计", icon: "settings", title: "账号与登录审计", desc: "后台账号清单、角色与最近登录审计（成功/失败/锁定）" },
       { key: "settings", label: "系统设置", icon: "settings", title: "系统设置", desc: "账号安全与运行环境" },
     ];
     const currentTitle = computed(() => (navItems.find((n) => n.key === page.value) || {}).title || "");
@@ -55,6 +57,7 @@ const app = createApp({
     const foundation = useFoundation();
     const oa = useOfficialAssets();
     const events = useEvents();
+    const accounts = useAccounts();
     const settings = useSettings();
 
     /* ---------- 通用方法 ---------- */
@@ -69,8 +72,9 @@ const app = createApp({
         if (page.value === "sync") await Promise.all([sync.loadSources(), sync.loadJobs(), sync.loadSyncTargets()]);
         if (page.value === "events") await events.loadEvents();
         if (page.value === "source-archive") await sa.loadSourceArchive();
-        if (page.value === "foundation") await Promise.all([foundation.loadFoundation(), foundation.loadMilitary(), foundation.loadCoreFields()]);
+        if (page.value === "foundation") await Promise.all([foundation.loadFoundation(), foundation.loadMilitary(), foundation.loadCoreFields(), foundation.loadPolice(), foundation.loadMilScores(), foundation.loadLineage()]);
         if (page.value === "official-assets") await oa.loadOfficialAssets();
+        if (page.value === "accounts") await accounts.reload();
       } catch (e) {
         ElMessage.error(e.message);
       } finally {
@@ -81,8 +85,9 @@ const app = createApp({
     function go(key) {
       page.value = key;
       if (key === "source-archive") sa.loadSourceArchive();
-      if (key === "foundation") { foundation.loadFoundation(); foundation.loadMilitary(); foundation.loadCoreFields(); }
+      if (key === "foundation") { foundation.loadFoundation(); foundation.loadMilitary(); foundation.loadCoreFields(); foundation.loadPolice(); foundation.loadMilScores(); foundation.loadLineage(); }
       if (key === "official-assets") oa.loadOfficialAssets();
+      if (key === "accounts") accounts.reload();
       window.scrollTo({ top: 0, behavior: "smooth" });
     }
 
@@ -149,12 +154,13 @@ const app = createApp({
         if (p === "baselines" && !base.baseRows.value.length) await base.loadBaselines();
         if (p === "versions") await ver.loadVersions();
         if (p === "sync") await Promise.all([sync.loadSources(), sync.loadJobs(), sync.loadSyncTargets()]);
-        if (p === "lines") await Promise.all([lines.loadLineCoverage(), lines.loadSeedStatus(), lines.loadOfficialStatus(), lines.loadOfficialSources(), lines.loadRankProvinces()]);
+        if (p === "lines") await Promise.all([lines.loadLineCoverage(), lines.loadSeedStatus(), lines.loadOfficialStatus(), lines.loadOfficialSources(), lines.loadRankProvinces(), lines.loadRankSyncStatus()]);
         if (p === "acquisition") await acq.loadAcquisition();
-        if (p === "foundation") await Promise.all([foundation.loadFoundation(), foundation.loadMilitary(), foundation.loadCoreFields()]);
+        if (p === "foundation") await Promise.all([foundation.loadFoundation(), foundation.loadMilitary(), foundation.loadCoreFields(), foundation.loadPolice(), foundation.loadMilScores(), foundation.loadLineage()]);
         if (p === "official-assets") await oa.loadOfficialAssets();
         if (p === "events") await events.loadEvents();
         if (p === "settings") await Promise.all([settings.loadProfile(), settings.loadDbConfig()]);
+        if (p === "accounts") await accounts.reload();
       } catch (e) {
         ElMessage.error(e.message);
       }
@@ -170,7 +176,7 @@ const app = createApp({
       currentTitle, currentDesc, doLogin, logout, onUserCommand, refreshAll, go,
       exportCsv, fmtTime, jobTag, jobLabel, alignLabel,
       // 各页面
-      ...dash, ...uni, ...base, ...ver, ...sync, ...lines, ...acq, ...sa, ...foundation, ...oa, ...events, ...settings,
+      ...dash, ...uni, ...base, ...ver, ...sync, ...lines, ...acq, ...sa, ...foundation, ...oa, ...events, ...accounts, ...settings,
     };
   },
 });

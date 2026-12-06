@@ -1,0 +1,73 @@
+"""后台免构建 ESM 跨模块导出一致性检查。
+
+背景：后台用原生 <script type="module">，不做打包。若某模块 import 的命名导出
+在目标模块中不存在，浏览器在「模块解析阶段」即报错，整个 main.js 不执行、
+app.mount() 不运行 → 页面一片空白，且服务端日志完全看不到（纯前端错误）。
+
+node --check 只校验单文件语法，抓不到这类跨模块问题；本测试填补该空白。
+"""
+import pathlib
+import re
+
+SRC = pathlib.Path(__file__).resolve().parents[1] / "admin" / "src"
+
+_IMPORT_RE = re.compile(r"import\s*\{([^}]+)\}\s*from\s*[\"']([^\"']+)[\"']", re.S)
+_EXPORT_DESTRUCT_RE = re.compile(r"export\s+const\s*\{([^}]+)\}\s*=", re.S)
+_EXPORT_CONST_RE = re.compile(r"export\s+const\s+([A-Za-z_$][\w$]*)")
+_EXPORT_FUN_RE = re.compile(r"export\s+(?:async\s+)?function\s+([A-Za-z_$][\w$]*)")
+_EXPORT_LIST_RE = re.compile(r"export\s*\{([^}]+)\}", re.S)
+
+
+def _clean(name: str) -> str:
+    name = name.strip()
+    if ":" in name:          # export { local as public } 取 public；解构 {a: b} 取 b
+        name = name.split(":", 1)[1].strip()
+    if " as " in name:       # import { a as b } 实际取 a
+        name = name.split(" as ", 1)[0].strip()
+    return name
+
+
+def _exported_names(path: pathlib.Path) -> set[str]:
+    text = path.read_text(encoding="utf-8")
+    names: set[str] = set()
+    for m in _EXPORT_DESTRUCT_RE.finditer(text):
+        names.update(_clean(part) for part in m.group(1).split(",") if _clean(part))
+    names.update(_EXPORT_CONST_RE.findall(text))
+    names.update(_EXPORT_FUN_RE.findall(text))
+    for m in _EXPORT_LIST_RE.finditer(text):
+        names.update(_clean(part) for part in m.group(1).split(",") if _clean(part))
+    return names
+
+
+def test_all_named_imports_resolve():
+    problems: list[str] = []
+    for src in sorted(SRC.rglob("*.js")):
+        text = src.read_text(encoding="utf-8")
+        for m in _IMPORT_RE.finditer(text):
+            spec = m.group(2)
+            if not spec.startswith("."):        # 忽略裸模块（vue/element 等）
+                continue
+            target = (src.parent / spec).resolve()
+            rel = src.relative_to(SRC)
+            if not target.exists():
+                problems.append(f"{rel}: 导入目标不存在 -> {spec}")
+                continue
+            exported = _exported_names(target)
+            for raw in m.group(1).split(","):
+                name = _clean(raw)
+                if not name:
+                    continue
+                if name not in exported:
+                    problems.append(
+                        f"{rel}: 导入 {{{name}}} 自 {spec}，但目标未导出 "
+                        f"(目标导出: {sorted(exported)})"
+                    )
+    assert not problems, "\n" + "\n".join(problems)
+
+
+def test_entity_editor_imports_define_component():
+    """回归护栏：EntityEditor 依赖 defineComponent，vue.js 桥接层必须导出它。"""
+    vue = (SRC / "vue.js").read_text(encoding="utf-8")
+    assert "defineComponent" in _exported_names(SRC / "vue.js"), (
+        "vue.js 未导出 defineComponent，EntityEditor 导入会失败导致整页空白"
+    )

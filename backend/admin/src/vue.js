@@ -2,5 +2,5 @@
 export const Vue = window.Vue;
 export const ElementPlus = window.ElementPlus;
 
-export const { createApp, ref, reactive, computed, watch, onMounted } = window.Vue;
+export const { createApp, ref, reactive, computed, watch, onMounted, defineComponent } = window.Vue;
 export const { ElMessage, ElMessageBox } = window.ElementPlus;

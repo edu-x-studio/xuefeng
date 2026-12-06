@@ -22,7 +22,17 @@ _GROUP_ORDER = [
 
 
 def _item(*, id: str, group: str, level: str, title: str, detail: str,
-          count: int, page: str, tab: str = "", params: dict | None = None) -> dict:
+          count: int, page: str, tab: str = "", params: dict | None = None,
+          entity: str = "", mode: str = "filter", filters: dict | None = None) -> dict:
+    """构造待办卡片。
+
+    action 同时携带新旧两套字段：
+    - 新：entity/mode/filters → 前端打开统一实体编辑器的筛选态（任务闭环）；
+    - 旧：page/tab/params → 兼容尚未迁移的入口与旧测试。
+    """
+    action = {"page": page, "tab": tab, "params": params or {}}
+    if entity:
+        action.update({"entity": entity, "mode": mode, "filters": filters or {}})
     return {
         "id": id,
         "group": group,
@@ -30,7 +40,7 @@ def _item(*, id: str, group: str, level: str, title: str, detail: str,
         "title": title,
         "detail": detail,
         "count": int(count or 0),
-        "action": {"page": page, "tab": tab, "params": params or {}},
+        "action": action,
         "legacy_action": {"page": page, "section": tab or id},
     }
 
@@ -70,6 +80,7 @@ def _collect(errors: list[dict]) -> list[dict]:
                 detail="取不到官方官网的院校已登记人工队列，不填第三方站点。",
                 count=count, page="foundation", tab="core-fields",
                 params={"status": "pending"},
+                entity="university", mode="filter", filters={"q": ""},
             ))
     except Exception as exc:  # noqa: BLE001
         errors.append({"source": "core-fields", "error": str(exc)})
@@ -103,6 +114,7 @@ def _collect(errors: list[dict]) -> list[dict]:
                 detail="发布源 URL/截图存证未齐，不冒充三源一致；逐校 claims 可在矩阵中补链。",
                 count=pending, page="foundation", tab="military",
                 params={"status": "pending_manual"},
+                entity="military_claim", mode="filter", filters={"q": ""},
             ))
     except Exception as exc:  # noqa: BLE001
         errors.append({"source": "military", "error": str(exc)})
@@ -187,6 +199,7 @@ def _collect(errors: list[dict]) -> list[dict]:
                 title=f"{pending} 个专业待核官方代码",
                 detail="专业口径库已定位待核专业，逐条补码写入权威库后自动消除。",
                 count=pending, page="majors", tab="majors",
+                entity="major", mode="filter", filters={"q": ""},
             ))
     except Exception as exc:  # noqa: BLE001
         errors.append({"source": "major_catalog", "error": str(exc)})

@@ -26,15 +26,17 @@ import { useOfficialAssets } from "./pages/official-assets.js";
 import { useEvents } from "./pages/events.js";
 import { useAccounts } from "./pages/accounts.js";
 import { useSettings } from "./pages/settings.js";
+import { EntityEditor } from "./components/EntityEditor.js";
+import { useSystem } from "./composables/useSystem.js";
 
 const app = createApp({
-  components: { AppIcon, LineChart, DonutChart, BarList },
+  components: { AppIcon, LineChart, DonutChart, BarList, EntityEditor },
   setup() {
     /* ---------- 全局共享态 ---------- */
     const loginForm = reactive({ username: "admin", password: "" });
     const loginLoading = ref(false);
     const loading = ref(false);
-    const page = ref("dashboard");
+    const page = ref("todos");   // 任务优先：默认落地「今日待办」
     const releaseTab = ref("versions");
 
     // 导航按「人的任务」分组：总览 / 数据入库 / 数据核验 / 系统管理。
@@ -47,6 +49,7 @@ const app = createApp({
       },
       {
         key: "intake", label: "数据入库", items: [
+          { key: "entity", label: "实体工作台", icon: "database", title: "实体工作台", desc: "配置驱动的统一对象管理：切换实体、检索、查看、编辑与溯源" },
           { key: "universities", label: "院校库", icon: "school", title: "全国院校库", desc: "教育部普通高校名单 2868 所，可检索与导出" },
           { key: "baselines", label: "录取基线", icon: "chart", title: "录取基线", desc: "31 省估算基线 + 11 省官方省控线覆盖，支持按年份浏览与单条修正" },
           { key: "school-lines", label: "投档线", icon: "upload", title: "院校投档线", desc: "上传投档表与官方原表，先预览匹配，再确认写库" },
@@ -110,6 +113,11 @@ const app = createApp({
     const accounts = useAccounts();
     const settings = useSettings();
 
+    // 实体工作台：新范式试点（配置驱动，独立于旧 composable）
+    const entityKey = ref("university");
+    // 系统视图：健康 + 审计聚合
+    const sys = useSystem();
+
     /* ---------- 通用方法 ---------- */
     async function refreshAll() {
       if (!token.value) return;
@@ -169,6 +177,14 @@ const app = createApp({
 
     function goTodo(item) {
       const action = item && item.action ? item.action : {};
+      // 任务闭环：新待办带 entity → 打开统一编辑器筛选态
+      if (action.entity) {
+        entityKey.value = action.entity;
+        page.value = "entity";
+        // EntityEditor 通过 watch(entityKey) 重新加载；预置筛选走组件 props（本批先置空）
+        window.scrollTo({ top: 0, behavior: "smooth" });
+        return;
+      }
       const tab = action.tab || "";
       if (action.page === "source-archive" || tab === "files") {
         page.value = "todos";
@@ -275,7 +291,7 @@ const app = createApp({
         if (p === "official-assets") await oa.loadOfficialAssets();
         if (p === "source-archive") await sa.loadSourceArchive();
         if (p === "events") await events.loadEvents();
-        if (p === "settings") await Promise.all([settings.loadProfile(), settings.loadDbConfig()]);
+        if (p === "settings") await Promise.all([settings.loadProfile(), settings.loadDbConfig(), sys.loadAll()]);
         if (p === "accounts") await accounts.reload();
       } catch (e) {
         ElMessage.error(e.message);
@@ -310,6 +326,8 @@ const app = createApp({
       token, user, profile, loginForm, loginLoading, loading, page, navItems, navGroups,
       currentTitle, currentDesc, doLogin, logout, onUserCommand, refreshAll, go, goTodo,
       exportCsv, fmtTime, jobTag, jobLabel, alignLabel, releaseTab, resolvePage,
+      // 实体工作台 + 系统视图
+      entityKey, ...sys,
       // 各页面
       ...dash, ...todos, ...uni, ...base, ...ver, ...sync,
       ...schoolLines, ...rankSync, ...officialIntake, ...acq, ...sa,

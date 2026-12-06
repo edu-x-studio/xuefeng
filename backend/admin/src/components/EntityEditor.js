@@ -1,0 +1,219 @@
+// 统一实体编辑器（三态：filter/list/detail）—— 唯一 CRUD UI。
+// 按 ENTITY_UI[key] 渲染列/筛选/操作；血统徽标统一；写操作二次确认。
+import { defineComponent, ref, computed, watch } from '../vue.js';
+import { ElMessage, ElMessageBox } from '../vue.js';
+import { api } from '../api.js';
+import { ENTITY_UI, ACTION_LABEL } from '../registry/entities.js';
+import { useEntities } from '../composables/useEntities.js';
+
+export const EntityEditor = defineComponent({
+  name: 'EntityEditor',
+  props: {
+    entityKey: { type: String, default: '' },
+    // 来自待办「去处理」的预置筛选条件
+    presetFilters: { type: Object, default: () => ({}) },
+  },
+  emits: ['navigate'],
+  setup(props, { emit }) {
+    const E = useEntities();
+
+    const selected = ref(props.entityKey || 'university');
+    const ui = computed(() => ENTITY_UI[selected.value] || { columns: [], filters: [], actions: [] });
+    const detailVisible = ref(false);
+    const editVisible = ref(false);
+    const editPayload = ref('{}');
+    const editReason = ref('');
+    const editMode = ref('edit');
+    const editTargetId = ref('');
+
+    // 发现页：可管理实体 + 域分组
+    const grouped = computed(() => {
+      const g = {};
+      for (const e of E.entities.value) {
+        const d = e.domain_label || e.domain;
+        (g[d] = g[d] || []).push(e);
+      }
+      return g;
+    });
+
+    async function refresh() {
+      await E.loadEntityList();
+      if (selected.value) await E.load(selected.value, 1);
+    }
+
+    function choose(key) {
+      selected.value = key;
+      E.resetFilters();
+      Object.assign(E.filters, props.presetFilters || {});
+      E.load(key, 1);
+    }
+
+    function applyFilters() { E.load(selected.value, 1); }
+    function resetFilters() { E.resetFilters(); E.load(selected.value, 1); }
+    function gotoPage(p) { E.load(selected.value, p); }
+
+    async function openDetail(row) {
+      const pk = E.meta.value?.pk || 'id';
+      const id = row[pk] ?? row.name ?? row.code;
+      if (!id) { ElMessage.warning('该行缺少主键，无法查看详情'); return; }
+      await E.loadDetail(selected.value, String(id));
+      detailVisible.value = true;
+    }
+
+    function can(action) { return (ui.value.actions || []).includes(action); }
+
+    function openEdit(row, mode) {
+      const pk = E.meta.value?.pk || 'id';
+      const id = row[pk] ?? row.name ?? row.code;
+      editTargetId.value = String(id);
+      editMode.value = mode;
+      // 预填：专业补码
+      if (selected.value === 'major' && row.codes) {
+        editPayload.value = JSON.stringify({ codes: row.codes, mapping_type: row.mapping_type, needs_verification: row.needs_verification }, null, 2);
+      } else if (selected.value === 'military_claim') {
+        editPayload.value = JSON.stringify({ url: '', add_link: '', role: '', winner_source_id: '' }, null, 2);
+      } else {
+        editPayload.value = '{}';
+      }
+      editReason.value = '';
+      editVisible.value = true;
+    }
+
+    async function submitEdit() {
+      let payload;
+      try { payload = JSON.parse(editPayload.value); }
+      catch (e) { ElMessage.error('JSON 格式有误'); return; }
+      try {
+        await ElMessageBox.confirm(
+          `确认${ACTION_LABEL[editMode.value]}？此操作会写入权威库并留痕。`,
+          '二次确认', { type: 'warning' });
+      } catch (_) { return; }
+      try {
+        const res = await E.write(selected.value, editTargetId.value, payload, editMode.value, editReason.value);
+        if (res && res.ok) {
+          ElMessage.success('已写库并留痕');
+          editVisible.value = false;
+          await E.load(selected.value, E.page.value);
+          if (detailVisible.value) await E.loadDetail(selected.value, editTargetId.value);
+        } else {
+          ElMessage.error((res && res.detail) || '写库失败');
+        }
+      } catch (e) { ElMessage.error(e.message); }
+    }
+
+    // 行渲染：按 renderer 类型输出（用 h 渲染）
+    function renderCell(row, col) {
+      const raw = row[col.field];
+      if (col.renderer === 'link') {
+        if (!raw || !/^https?:\/\//.test(String(raw))) return '—';
+        return raw;
+      }
+      if (col.renderer === 'codes') return (Array.isArray(raw) ? raw : []).join(' / ') || '—';
+      if (col.renderer === 'bool') return raw ? '是' : '否';
+      if (col.renderer === 'provenance') return raw || '—';
+      return raw == null || raw === '' ? '—' : String(raw);
+    }
+    function isLink(col) { return col.renderer === 'link'; }
+    function isProv(col) { return col.renderer === 'provenance'; }
+
+    watch(() => props.entityKey, (k) => { if (k) choose(k); });
+    refresh();
+
+    return {
+      E, selected, ui, detailVisible, editVisible, editPayload, editReason,
+      editMode, grouped, ACTION_LABEL,
+      choose, refresh, applyFilters, resetFilters, gotoPage,
+      openDetail, openEdit, submitEdit, renderCell, isLink, isProv, can,
+    };
+  },
+  template: `
+    <div class="entity-editor">
+      <div class="panel">
+        <div class="panel-head">
+          <div>
+            <h3>实体工作台</h3>
+            <p>按对象查看与维护数据；配置驱动，新增实体无需写新页面。</p>
+          </div>
+          <el-button size="small" :loading="E.loading.value" @click="refresh">刷新</el-button>
+        </div>
+        <div class="entity-switch">
+          <span class="hint">当前实体：</span>
+          <el-select v-model="selected" size="small" style="width:180px" @change="choose">
+            <el-option v-for="(g, name) in grouped" :key="name" :label="name" :value="''" disabled></el-option>
+            <el-option v-for="e in E.entities.value" :key="e.key" :label="e.label" :value="e.key"></el-option>
+          </el-select>
+        </div>
+        <div class="toolbar" v-if="ui.filters.length">
+          <template v-for="f in ui.filters" :key="f.field">
+            <el-input v-if="f.type === 'input'" v-model="E.filters[f.field]" :placeholder="f.label"
+                      clearable size="small" style="width:180px" @keyup.enter="applyFilters"></el-input>
+          </template>
+          <el-button type="primary" size="small" @click="applyFilters">查询</el-button>
+          <el-button size="small" @click="resetFilters">重置</el-button>
+        </div>
+        <div class="table-meta">共 <b>{{ E.total.value }}</b> 条 · 第 {{ E.page.value }} / {{ E.pages.value }} 页</div>
+        <el-table :data="E.rows.value" v-loading="E.loading.value" stripe size="small" max-height="560">
+          <el-table-column v-for="col in ui.columns" :key="col.field"
+                           :prop="col.field" :label="col.label" :min-width="col.minWidth" :width="col.width">
+            <template #default="s">
+              <el-link v-if="isLink(col) && renderCell(s.row, col) !== '—'"
+                       :href="s.row[col.field]" target="_blank" type="primary">{{ s.row[col.field] }}</el-link>
+              <el-tag v-else-if="isProv(col)" size="small" :type="String(renderCell(s.row,col)).startsWith('official') ? 'success' : 'info'" effect="plain">
+                {{ renderCell(s.row, col) }}
+              </el-tag>
+              <span v-else>{{ renderCell(s.row, col) }}</span>
+            </template>
+          </el-table-column>
+          <el-table-column label="操作" width="220" fixed="right">
+            <template #default="s">
+              <el-button link type="primary" size="small" @click="openDetail(s.row)">查看</el-button>
+              <el-button v-if="can('edit')" link type="primary" size="small" @click="openEdit(s.row, 'edit')">编辑</el-button>
+              <el-button v-if="can('verify')" link type="success" size="small" @click="openEdit(s.row, 'verify')">核验</el-button>
+            </template>
+          </el-table-column>
+        </el-table>
+        <div class="pager">
+          <el-pagination background layout="prev, pager, next, jumper" :total="E.total.value"
+                         :page-size="E.pageSize.value" :current-page="E.page.value"
+                         @current-change="gotoPage"></el-pagination>
+        </div>
+      </div>
+
+      <el-drawer v-model="detailVisible.value" size="46%" :title="'详情 · ' + selected">
+        <div v-if="E.detailLoading.value" class="hint">加载中…</div>
+        <template v-else-if="E.detail.value && E.detail.value.ok">
+          <el-descriptions :column="1" border size="small">
+            <el-descriptions-item v-for="(v, k) in E.detail.value.row" :key="k" :label="k">{{ v }}</el-descriptions-item>
+          </el-descriptions>
+          <div class="panel-head" style="margin-top:18px">
+            <div><h3>血统 / 溯源</h3></div>
+          </div>
+          <el-descriptions :column="1" border size="small">
+            <el-descriptions-item label="来源级别">{{ E.detail.value.provenance.tier || '—' }}</el-descriptions-item>
+            <el-descriptions-item label="来源链接">
+              <el-link v-if="E.detail.value.provenance.source_url" :href="E.detail.value.provenance.source_url" target="_blank" type="primary">
+                {{ E.detail.value.provenance.source_url }}
+              </el-link>
+              <span v-else class="hint">—</span>
+            </el-descriptions-item>
+            <el-descriptions-item label="SHA256">{{ E.detail.value.provenance.sha256 || '—' }}</el-descriptions-item>
+            <el-descriptions-item label="可核验">{{ E.detail.value.provenance.can_verify ? '是' : '否（缺来源）' }}</el-descriptions-item>
+          </el-descriptions>
+        </template>
+        <div v-else class="hint">{{ (E.detail.value && E.detail.value.error) || '暂无详情' }}</div>
+      </el-drawer>
+
+      <el-dialog v-model="editVisible.value" :title="ACTION_LABEL[editMode] + ' · ' + selected" width="520px">
+        <p class="hint">以 JSON 提供字段；核验/编辑会写入权威库并记录审计轨迹。</p>
+        <el-input v-model="editPayload" type="textarea" :rows="8" size="small"></el-input>
+        <div style="margin-top:10px">
+          <el-input v-model="editReason" placeholder="变更原因（可选，便于审计）" size="small"></el-input>
+        </div>
+        <template #footer>
+          <el-button size="small" @click="editVisible = false">取消</el-button>
+          <el-button type="primary" size="small" :loading="E.loading.value" @click="submitEdit">确认写库</el-button>
+        </template>
+      </el-dialog>
+    </div>
+  `,
+});

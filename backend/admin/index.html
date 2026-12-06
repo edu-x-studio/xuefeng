@@ -240,6 +240,11 @@
         </section>
 
         <!-- ---------------- 院校库 ---------------- -->
+        <!-- ---------------- 实体工作台（批1 试点：配置驱动统一编辑器） ---------------- -->
+        <section v-if="page === 'entity'" class="page">
+          <entity-editor :entity-key="entityKey"></entity-editor>
+        </section>
+
         <section v-if="page === 'universities'" class="page">
           <div class="panel">
             <div class="toolbar">
@@ -2107,6 +2112,27 @@
 
         <!-- ---------------- 系统设置 ---------------- -->
         <section v-if="page === 'settings'" class="page">
+          <!-- 批3：系统健康 + 操作审计（复用现有数据，零新表） -->
+          <div class="mini-stats" style="margin-bottom:16px">
+            <div class="mini-stat"><span>运行时长</span><b>{{ uptime(health ? health.uptime_seconds : 0) }}</b></div>
+            <div class="mini-stat"><span>累计请求</span><b>{{ health ? health.requests : '—' }}</b></div>
+            <div class="mini-stat"><span>错误 / 慢请求</span><b>{{ health ? (health.errors + ' / ' + health.slow) : '—' }}</b></div>
+            <div class="mini-stat"><span>平均耗时</span><b>{{ health ? health.avg_ms + 'ms' : '—' }}</b></div>
+          </div>
+          <div class="panel" style="margin-bottom:16px">
+            <div class="panel-head">
+              <div><h3>操作审计</h3><p>数据变更 + 登录审计 + 访问日志，统一追溯。逐条撤销见「同步发布 → 版本变更」。</p></div>
+              <el-button size="small" :loading="loading" @click="loadAll">刷新</el-button>
+            </div>
+            <el-table :data="(audit && audit.data_changes) || []" size="small" max-height="240">
+              <el-table-column prop="created_at" label="时间" width="150"></el-table-column>
+              <el-table-column prop="action" label="动作" width="100"></el-table-column>
+              <el-table-column prop="dataset" label="数据集" width="110"></el-table-column>
+              <el-table-column prop="entity" label="对象" min-width="150" show-overflow-tooltip></el-table-column>
+              <el-table-column prop="operator" label="操作人" width="100"></el-table-column>
+            </el-table>
+            <el-empty v-if="!audit || !(audit.data_changes || []).length" description="暂无变更记录"></el-empty>
+          </div>
           <div class="grid-2">
             <div class="panel">
               <div class="panel-head"><div><h3>管理员账号</h3><p>当前登录身份</p></div></div>

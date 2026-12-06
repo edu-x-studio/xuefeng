@@ -114,3 +114,40 @@ admin/
 - **仍模块化**：通过原生 ESM 获得模块边界、可复用、可单测，规避「单文件 1000+ 行」的维护灾难。
 - **取舍**：无 TS / 无 HMR / 逻辑无独立单测框架（模板与运行时强依赖浏览器 DOM）。
   若后台持续膨胀到多人长期并行开发，可平滑迁移到 Vite + SFC（产物仍由后端 `StaticFiles` 托管）。
+
+---
+
+## 三视图重构（批1–批3，2026-12）
+
+> 依据 `xuefeng-admin-construction-plan.md`。核心：一个数据模型 + 三视图 + 权限审计横切；零新增数据库表。
+
+### 新增统一实体 API（批1）
+
+- `backend/services/entity_registry.py`：**静态配置**（dict，不入库）声明可管理实体的 loader/主键/操作/血统字段。
+  新增实体 = 加一个 dict 条目，不建表、不改 DB。
+- `backend/admin/src/registry/entities.js`：前端列/筛选/操作配置，跟代码版本管理。
+- `backend/admin/src/components/EntityEditor.js`：**唯一 CRUD UI**，三态（filter/list/detail）；血统徽标统一；写操作二次确认。
+- 统一端点：`GET /api/admin/entities`、`/entities/{key}`、`/entities/{key}/{id}`、
+  `POST /entities/{key}/{id}`（编辑）、`/verify`（核验）、`GET /api/admin/health`。
+- 写/核验仍分发到各实体原有 service（如 `MC.set_codes` / `MG.patch_evidence`），真源纪律与 `data_changes` 审计不变。
+- 试点 5 实体：university / major / school_line / control_line / military_claim。
+
+### 任务闭环（批2）
+
+- 默认落地页由 `dashboard` 改为 `todos`（任务优先）。
+- `admin_todos.py` 的 `action` 新增 `entity/mode/filters` 字段，同时保留旧 `page/tab/params`（`legacy_action` 兼容）。
+- 有数据源的缺口（官网待核→university、军校证据→military_claim、专业补码→major）直达实体工作台。
+
+### 可信底座（批3）
+
+- `backend/services/permissions.py`：代码内硬编码角色权限矩阵（admin/operator/data_officer/auditor），**不建动态权限表**。
+  统一写端点挂 `_entity_write_dep(action)`，后端校验；前端按角色裁剪菜单（体验）。
+- `GET /api/admin/audit-actions`：复用 `data_changes` + `login_attempts` + 访问日志聚合，**零新表**。
+- 健康页接 `observability.snapshot()`；逐条撤销沿用既有 `POST /changes/{id}/undo`。
+
+### 设计纪律（防回潮）
+
+1. 代码级配置（列定义、权限矩阵）**不存 DB**；
+2. 抽象由真实重复驱动，加新对象 = 加配置，不写新页面；
+3. 只读日志类对象不做 CRUD 化；
+4. 状态机只服务于发布类数据（复用 `data_versions.status`），不泛化。

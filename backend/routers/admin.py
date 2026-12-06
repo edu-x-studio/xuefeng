@@ -1387,3 +1387,121 @@ def accounts(admin: dict = Depends(auth.require_admin)):
             "last_login_at": u.last_login_at.isoformat() if u.last_login_at else None,
             "created_at": u.created_at.isoformat() if u.created_at else None,
         } for u in rows]}
+
+
+# ---------------------------------------------------------------- 统一实体 API（批1）
+# 三视图架构：所有可管理实体走同一套端点，配置来自 services/entity_registry.py。
+# 薄封装：只读走注册表 loader，写/核验仍走各实体原有 service（真源纪律不变）。
+
+class EntityEditRequest(BaseModel):
+    payload: dict = Field(default_factory=dict)
+    reason: str = ""
+
+
+def _entity_write_dep(action_code: str):
+    """统一实体写依赖：已改初始密码 + 角色具备对应操作权限。"""
+    def _dep(admin: dict = Depends(auth.require_admin_ready)) -> dict:
+        from services import permissions as PERM
+        if not PERM.allows(admin.get("role", "admin"), "action", action_code):
+            raise HTTPException(status_code=403, detail=f"无权执行 {action_code} 操作")
+        return admin
+    return _dep
+
+
+def _dispatch_write(key: str, entity_id: str, req: EntityEditRequest,
+                    admin: dict, *, mode: str) -> dict:
+    """把统一写请求分发到实体原有 service；不支持写的实体明确拒绝。"""
+    payload = req.payload or {}
+    reason = req.reason or f"管理端 {mode} {key}/{entity_id}"
+    operator = admin["username"]
+    if key == "major":
+        from services import major_catalog as MC
+        if mode == "verify":
+            return MC.set_codes(entity_id, codes=payload.get("codes", []),
+                                mapping_type=payload.get("mapping_type", ""),
+                                needs_verification=bool(payload.get("needs_verification", False)),
+                                reason=reason, operator=operator)
+        return MC.set_codes(entity_id, codes=payload.get("codes", []),
+                            mapping_type=payload.get("mapping_type", ""),
+                            needs_verification=bool(payload.get("needs_verification", True)),
+                            reason=reason, operator=operator)
+    if key == "military_claim":
+        from services import military_graph as MG
+        return MG.patch_evidence(
+            entity_id, url=payload.get("url", ""), role=payload.get("role", ""),
+            add_link=payload.get("add_link", ""),
+            winner_source_id=payload.get("winner_source_id", ""),
+            reason=reason, operator=operator)
+    return {"ok": False, "error": f"实体 {key} 不支持在线{mode}，请使用对应作业入口"}
+
+
+@router.get("/entities")
+def unified_entities(admin: dict = Depends(auth.require_admin)):
+    """可管理实体清单（发现页/编辑器用）。"""
+    from services import entity_registry as ER
+    return {"ok": True, "entities": ER.list_entities(), "domains": ER.DOMAINS}
+
+
+@router.get("/entities/{key}")
+def unified_entity_list(key: str, q: str = "", page: int = 1, page_size: int = 20,
+                        admin: dict = Depends(auth.require_admin)):
+    """统一实体列表：q 关键字 + filters（额外查询参数）→ 分页。"""
+    from services import entity_registry as ER
+    return ER.load(key, q=q, page=page, page_size=page_size)
+
+
+@router.get("/entities/{key}/{entity_id}")
+def unified_entity_detail(key: str, entity_id: str,
+                          admin: dict = Depends(auth.require_admin)):
+    """统一实体详情 + 血统摘要。"""
+    from services import entity_registry as ER
+    return ER.detail(key, entity_id)
+
+
+@router.post("/entities/{key}/{entity_id}")
+def unified_entity_edit(key: str, entity_id: str, req: EntityEditRequest,
+                        admin: dict = Depends(_entity_write_dep("edit"))):
+    """统一实体编辑：分发到原 service，写库 + data_changes 审计。"""
+    from services import entity_registry as ER
+    if not ER.get(key):
+        raise HTTPException(status_code=404, detail=f"未知实体：{key}")
+    result = _dispatch_write(key, entity_id, req, admin, mode="edit")
+    if not result.get("ok"):
+        raise HTTPException(status_code=400, detail=result.get("error", "编辑失败"))
+    return result
+
+
+@router.post("/entities/{key}/{entity_id}/verify")
+def unified_entity_verify(key: str, entity_id: str, req: EntityEditRequest,
+                          admin: dict = Depends(_entity_write_dep("verify"))):
+    """统一实体核验：分发到原 service；无来源/无有效值时被原 service 硬拒绝。"""
+    from services import entity_registry as ER
+    if not ER.get(key):
+        raise HTTPException(status_code=404, detail=f"未知实体：{key}")
+    result = _dispatch_write(key, entity_id, req, admin, mode="verify")
+    if not result.get("ok"):
+        raise HTTPException(status_code=400, detail=result.get("error", "核验失败"))
+    return result
+
+
+@router.get("/health")
+def admin_health(admin: dict = Depends(auth.require_admin)):
+    """运行时健康：复用 observability.snapshot()，零成本。"""
+    from services import observability as OBS
+    snap = OBS.snapshot(recent=20)
+    return {"ok": True, "health": snap}
+
+
+@router.get("/audit-actions")
+def admin_audit_actions(limit: int = 50, admin: dict = Depends(auth.require_admin)):
+    """操作审计聚合：复用 data_changes / login_attempts / 访问日志，零新表。"""
+    from services import data_versions as DV, admin_auth as AU, observability as OBS
+    changes = DV.changes(limit=limit)
+    attempts = AU.recent_attempts(limit=limit)
+    recent = OBS.snapshot(recent=min(limit, 100)).get("recent", [])
+    return {
+        "ok": True,
+        "data_changes": changes,
+        "login_attempts": attempts,
+        "access_recent": recent,
+    }

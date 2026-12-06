@@ -19,7 +19,7 @@ import argparse
 import json
 import os
 import sys
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
@@ -32,7 +32,9 @@ from services import acquisition as AC
 from services import data_versions as DV
 from services import data_quality as DQ
 
-TODAY = datetime.now(timezone.utc).date()
+# 与项目其余模块（admin_todos 等）统一用北京时间口径，避免午夜边界
+# 本地日期(date.today) 与 UTC 日期相差一天导致新鲜度计算与测试不一致。
+TODAY = datetime.now(timezone(timedelta(hours=8))).date()
 
 
 def _days_since(date_str: str) -> int | None:

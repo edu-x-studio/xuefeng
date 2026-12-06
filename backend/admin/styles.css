@@ -390,3 +390,6 @@ html.dark {
 
 /* 采集台账（P0） */
 .acq-actual { margin-left: 6px; color: var(--muted); font-size: 12px; }
+
+/* 实体工作台（批1） */
+.entity-switch { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }

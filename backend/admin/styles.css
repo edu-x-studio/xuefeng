@@ -149,7 +149,15 @@ html.dark {
 .side-brand b { display: block; font-size: 14px; letter-spacing: 0.3px; }
 .side-brand span { display: block; font-size: 11px; color: var(--faint); margin-top: 3px; }
 
-.nav { display: flex; flex-direction: column; gap: 4px; }
+.nav { display: flex; flex-direction: column; gap: 14px; }
+.nav-group { display: flex; flex-direction: column; gap: 4px; }
+.nav-group-label {
+  padding: 0 12px 2px;
+  font-size: 10.5px;
+  letter-spacing: 1.4px;
+  color: var(--faint);
+  text-transform: uppercase;
+}
 .nav-item {
   display: flex; align-items: center; gap: 11px;
   padding: 10px 12px; border-radius: 10px;

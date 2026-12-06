@@ -18,26 +18,55 @@ admin/
     ├── state.js        # 全局认证态单例（token / user / profile）+ logout
     ├── api.js          # 统一请求封装（注入 Bearer、401/429/错误透传、文件上传）
     ├── icons.js        # ICONS 常量 + AppIcon / LineChart / DonutChart / BarList 组件
-    └── pages/          # 按页面划分的组合函数（composable）
+    └── pages/          # 按任务页面划分的组合函数（composable）
         ├── dashboard.js    # 数据看板
+        ├── todos.js        # 今日待办（聚合缺口/异常/失败）
         ├── universities.js  # 院校库（含主管类别/公安身份筛选、官网列）
         ├── baselines.js     # 录取基线 + 单条修正
-        ├── versions.js      # 数据版本（建年度/校验/发布/回滚/审计）
-        ├── sync.js          # 数据同步
-        ├── lines.js         # 校线导入(D1) / 种子落库(S6) / 官方落库 / 一分段同步 + 同步台账
-        ├── acquisition.js   # 年度采集台账(P0) + 数据体检(P2)
-        ├── foundation.js    # 数据地基 + 军校三源证据矩阵(v3) + 公安核验 + 录取分 + 数据血统
+        ├── versions.js      # 版本发布（同步发布页 Tab）
+        ├── sync.js          # 数据源同步（同步发布页 Tab）
+        ├── school-lines.js  # 投档表上传、导入报告、离线种子落库
+        ├── rank-sync.js     # 一分一段按省同步 + 同步台账
+        ├── official-intake.js # 官方原表落库 + 溯源台账
+        ├── acquisition.js   # 采集进度 + 数据体检（地基体检页 Tab）
+        ├── foundation-health.js # 九类地基覆盖
+        ├── identity.js      # 核心字段 + 公安/司法院校核验
+        ├── military-verify.js # 军校三源证据矩阵 + 录取分核验
+        ├── lineage.js       # 数据血统
         ├── official-assets.js # 官方资产核验 + PDF 导入
         ├── source-archive.js # 源文件存证 · 人工处理队列
-        ├── accounts.js      # 后台账号 + 登录审计（B0）
+        ├── accounts.js      # 后台账号 + 登录审计
         ├── events.js        # 查询日志
         └── settings.js      # 系统设置（改密 + 数据库配置）
+
+    # lines.js / foundation.js 保留为旧 key 兼容文件，不再由 main.js 加载
 ```
 
-### 数据地基页（foundation）卡片（B0–B5 后）
-九类地基覆盖 / 核心字段落库 / **G3a 军校名册 + 三源证据矩阵(v3)** / **公安院校核验** /
-**军校录取分核验与补录** / **数据血统**。军校证据矩阵操作（补链/改裁决/存证）写回
-`data/military_registry.json` v3；录取分补录写回 `data/military_scores.json`（无来源 URL 拒收）。
+### 导航分组与页面归属
+
+一级导航固定为四组：**总览 / 数据入库 / 数据核验 / 系统管理**。`main.js` 中 `navGroups` 是唯一真源，
+`navItems` 由其展开；旧 `page key` 通过 `PAGE_ALIASES` 兼容：
+
+- `versions` / `sync` → `release`（同步发布页两个 Tab）
+- `lines` → `school-lines`（投档线页；官方原表在第二个 Tab）
+- `acquisition` / `foundation` → `foundation-health`（地基体检页三个 Tab）
+
+输入类页面默认 `dry_run=true`，按钮统一为「预览」与「确认写库」。
+
+### 今日待办（todos）
+
+`GET /api/admin/todos` 只读聚合地基异常、官网待核、源文件队列、军校补链、军校分数偏差、
+一分一段同步失败与官方资产缺来源；单源失败写入 `errors`，不影响其他待办展示。
+前端「今日待办」页按 `action.page/tab` 跳到对应任务页，不新增写操作。
+
+### 核验页拆分（原 foundation）
+
+- `foundation-health`：九类地基、采集进度、数据血统
+- `identity`：核心字段、公安/司法院校
+- `military-verify`：军校名册、三源证据矩阵(v3)、录取分核验
+
+军校证据矩阵操作（补链/改裁决/存证）写回 `data/military_registry.json` v3；
+录取分补录写回 `data/military_scores.json`（无来源 URL 拒收）。
 
 ## 加载顺序（关键点）
 
@@ -61,7 +90,7 @@ admin/
 新增页面步骤：
 1. 在 `src/pages/` 新建 `xxx.js`，导出 `useXxx()`，返回本页全部 state/methods；
 2. 在 `main.js` 中 `import` 并调用 `const xxx = useXxx()`，把 `...xxx` 加入根 `return`；
-3. 在 `navItems` 加一条导航项；
+3. 在 `navGroups` 对应分组加一条导航项（必要时在 `PAGE_ALIASES` 加旧 key 兼容）；
 4. 在 `index.html` 加对应 `<section v-if="page === 'xxx'">` 模板。
 
 ## 跨模块协作
@@ -74,8 +103,9 @@ admin/
 
 ## 测试
 
-- 模板静态校验（前端仓库）：`cd frontend && node tests/template.test.mjs`（复用 vendor 的 Vue 编译器编译 `.vue` 模板；管理端模板在 `index.html`，不参与此项）。
-- 模块图校验（本目录）：用最小 `window` shim 在 Node 里动态 `import('./src/main.js')`，
+- 模板静态校验：`cd frontend && node tests/template.test.mjs` 会同时编译 `.vue` 组件与 `backend/admin/index.html`。
+- 后台简化约束：`backend/tests/test_admin_simplicity.py`、`test_admin_page_split.py`、`test_admin_form_sanity.py`、`test_admin_todos.py`。
+- 模块图校验：用最小 `window` shim 在 Node 里动态 `import('./src/main.js')`，
   验证导入路径、命名导出/导入全部对齐。
 
 ## 为什么这样设计

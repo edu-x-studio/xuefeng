@@ -965,6 +965,14 @@ def admin_foundation(admin: dict = Depends(auth.require_admin)):
     return FD.overview()
 
 
+@router.get("/todos")
+def admin_todos(admin: dict = Depends(auth.require_admin)):
+    """今日待办：只读聚合地基/身份/源文件/军校/同步/资产缺口，单源失败降级。"""
+    from services import admin_todos as TODOS
+
+    return TODOS.overview()
+
+
 @router.get("/military")
 def admin_military(admin: dict = Depends(auth.require_admin)):
     """G3a 军校证据矩阵（v3）：三源实例 + 逐校 claims/resolution/links + 汇总。

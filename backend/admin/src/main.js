@@ -5,14 +5,20 @@ import { api } from "./api.js";
 import { token, user, profile, logout, TOKEN_KEY, USER_KEY } from "./state.js";
 
 import { useDashboard } from "./pages/dashboard.js";
+import { useTodos } from "./pages/todos.js";
 import { useUniversities } from "./pages/universities.js";
 import { useBaselines } from "./pages/baselines.js";
 import { useVersions } from "./pages/versions.js";
 import { useSync } from "./pages/sync.js";
-import { useLines } from "./pages/lines.js";
+import { useSchoolLines } from "./pages/school-lines.js";
+import { useRankSync } from "./pages/rank-sync.js";
+import { useOfficialIntake } from "./pages/official-intake.js";
 import { useAcquisition } from "./pages/acquisition.js";
 import { useSourceArchive } from "./pages/source-archive.js";
-import { useFoundation } from "./pages/foundation.js";
+import { useFoundationHealth } from "./pages/foundation-health.js";
+import { useIdentity } from "./pages/identity.js";
+import { useMilitaryVerify } from "./pages/military-verify.js";
+import { useLineage } from "./pages/lineage.js";
 import { useOfficialAssets } from "./pages/official-assets.js";
 import { useEvents } from "./pages/events.js";
 import { useAccounts } from "./pages/accounts.js";
@@ -26,35 +32,71 @@ const app = createApp({
     const loginLoading = ref(false);
     const loading = ref(false);
     const page = ref("dashboard");
+    const releaseTab = ref("versions");
 
-    const navItems = [
-      { key: "dashboard", label: "数据看板", icon: "dashboard", title: "数据看板", desc: "院校、录取基线与查询流量的整体概览" },
-      { key: "universities", label: "院校库", icon: "school", title: "全国院校库", desc: "教育部普通高校名单 2868 所，可检索与导出" },
-      { key: "baselines", label: "录取基线", icon: "chart", title: "录取基线", desc: "31 省估算基线 + 11 省官方省控线覆盖，支持按年份浏览与单条修正" },
-      { key: "versions", label: "数据版本", icon: "database", title: "数据版本", desc: "年度更新：建草稿 → 校验 → 发布；支持补丁、审计与回滚" },
-      { key: "sync", label: "数据同步", icon: "sync", title: "数据同步", desc: "静态数据源 → 数据库的幂等同步" },
-      { key: "lines", label: "校线导入", icon: "upload", title: "院校投档线导入", desc: "上传各省投档表（CSV/XLSX），校名匹配后落库；先预览再入库" },
-      { key: "acquisition", label: "采集台账", icon: "database", title: "年度采集台账", desc: "31 省 × 年份 × 数据类：官方数据采集进度与库内实测覆盖，缺哪补哪；含一键体检" },
-      { key: "source-archive", label: "源文件待办", icon: "upload", title: "源文件存证 · 人工处理队列", desc: "图片型/扫描件缺口：可点考试院链接、下载原文件、抓取归档、回写处理状态" },
-      { key: "foundation", label: "数据地基", icon: "database", title: "数据地基 · G0–G4", desc: "考试院源/院校ID/军校/专业/科类/批次/时效/契约/血统九类地基的真实覆盖" },
-      { key: "official-assets", label: "官方资产", icon: "upload", title: "官方资产核验", desc: "考公/志愿数/就业/投档源四类官方数据的来源、规模与 PDF/ZIP 落库预览" },
-      { key: "events", label: "查询日志", icon: "list", title: "查询日志", desc: "匿名记录核验 / 检索调用，用于产品分析" },
-      { key: "accounts", label: "账号与审计", icon: "settings", title: "账号与登录审计", desc: "后台账号清单、角色与最近登录审计（成功/失败/锁定）" },
-      { key: "settings", label: "系统设置", icon: "settings", title: "系统设置", desc: "账号安全与运行环境" },
+    // 导航按「人的任务」分组：总览 / 数据入库 / 数据核验 / 系统管理。
+    const navGroups = [
+      {
+        key: "overview", label: "总览", items: [
+          { key: "dashboard", label: "数据看板", icon: "dashboard", title: "数据看板", desc: "院校、录取基线与查询流量的整体概览" },
+          { key: "todos", label: "今日待办", icon: "list", title: "今日待办", desc: "所有缺口、异常与失败统一收口，点卡片直达处理入口" },
+        ],
+      },
+      {
+        key: "intake", label: "数据入库", items: [
+          { key: "universities", label: "院校库", icon: "school", title: "全国院校库", desc: "教育部普通高校名单 2868 所，可检索与导出" },
+          { key: "baselines", label: "录取基线", icon: "chart", title: "录取基线", desc: "31 省估算基线 + 11 省官方省控线覆盖，支持按年份浏览与单条修正" },
+          { key: "school-lines", label: "投档线", icon: "upload", title: "院校投档线", desc: "上传投档表与官方原表，先预览匹配，再确认写库" },
+          { key: "rank-sync", label: "一分一段", icon: "sync", title: "一分一段同步", desc: "按省同步考试院成绩分段统计，逐省逐年留痕" },
+          { key: "release", label: "同步发布", icon: "database", title: "同步发布", desc: "数据源同步、版本发布、校验、审计与回滚" },
+        ],
+      },
+      {
+        key: "verify", label: "数据核验", items: [
+          { key: "foundation-health", label: "地基体检", icon: "database", title: "地基体检", desc: "九类地基覆盖、采集进度与数据血统" },
+          { key: "identity", label: "院校身份", icon: "school", title: "院校身份", desc: "官网核心字段与公安、司法院校分组核验" },
+          { key: "military-verify", label: "军校核验", icon: "database", title: "军校核验", desc: "三源证据矩阵、补链裁决与录取分核验" },
+          { key: "official-assets", label: "官方资产", icon: "upload", title: "官方资产核验", desc: "考公、志愿数、就业与投档源四类官方数据的来源与存证" },
+          { key: "source-archive", label: "源文件待办", icon: "upload", title: "源文件人工处理", desc: "可点考试院链接、下载原文件、抓取归档并回写处理状态" },
+        ],
+      },
+      {
+        key: "system", label: "系统管理", items: [
+          { key: "events", label: "查询日志", icon: "list", title: "查询日志", desc: "匿名记录核验与检索调用，用于产品分析" },
+          { key: "accounts", label: "账号审计", icon: "settings", title: "账号与登录审计", desc: "后台账号清单、角色与最近登录审计（成功/失败/锁定）" },
+          { key: "settings", label: "系统设置", icon: "settings", title: "系统设置", desc: "账号安全与运行环境" },
+        ],
+      },
     ];
+    const navItems = navGroups.flatMap((g) => g.items);
     const currentTitle = computed(() => (navItems.find((n) => n.key === page.value) || {}).title || "");
     const currentDesc = computed(() => (navItems.find((n) => n.key === page.value) || {}).desc || "");
 
+    // 旧入口别名：老代码/待办卡片仍可跳到新页面，不破坏既有链接。
+    const PAGE_ALIASES = {
+      versions: "release", sync: "release", lines: "school-lines",
+      acquisition: "foundation-health", foundation: "foundation-health",
+    };
+    function resolvePage(key) {
+      return PAGE_ALIASES[key] || key;
+    }
+
     /* ---------- 组合各页面逻辑 ---------- */
     const dash = useDashboard();
+    const todos = useTodos();
     const uni = useUniversities();
     const base = useBaselines();
     const ver = useVersions();
     const sync = useSync();
-    const lines = useLines();
+    const schoolLines = useSchoolLines();
+    const rankSync = useRankSync();
+    const officialIntake = useOfficialIntake();
     const acq = useAcquisition();
     const sa = useSourceArchive();
-    const foundation = useFoundation();
+    const foundationHealth = useFoundationHealth();
+    const identity = useIdentity();
+    const militaryVerify = useMilitaryVerify();
+    const lineage = useLineage();
     const oa = useOfficialAssets();
     const events = useEvents();
     const accounts = useAccounts();
@@ -66,14 +108,25 @@ const app = createApp({
       loading.value = true;
       try {
         await Promise.all([dash.loadOverview(), dash.loadMeta(), settings.loadProfile()]);
+        if (page.value === "todos") await Promise.all([todos.loadTodos(), sa.loadSourceArchive()]);
         if (page.value === "universities") await uni.loadUniversities(uni.uniPage.value);
         if (page.value === "baselines") await base.loadBaselines();
-        if (page.value === "versions") await ver.loadVersions();
-        if (page.value === "sync") await Promise.all([sync.loadSources(), sync.loadJobs(), sync.loadSyncTargets()]);
-        if (page.value === "events") await events.loadEvents();
-        if (page.value === "source-archive") await sa.loadSourceArchive();
-        if (page.value === "foundation") await Promise.all([foundation.loadFoundation(), foundation.loadMilitary(), foundation.loadCoreFields(), foundation.loadPolice(), foundation.loadMilScores(), foundation.loadLineage()]);
+        if (page.value === "release") await Promise.all([
+          ver.loadVersions(), sync.loadSources(), sync.loadJobs(), sync.loadSyncTargets(),
+        ]);
+        if (page.value === "school-lines") {
+          await Promise.all([schoolLines.loadLineCoverage(), schoolLines.loadSeedStatus(), rankSync.loadRankProvinces()]);
+          if (schoolLines.intakeTab.value === "official") {
+            await Promise.all([officialIntake.loadOfficialStatus(), officialIntake.loadOfficialSources()]);
+          }
+        }
+        if (page.value === "rank-sync") await Promise.all([rankSync.loadRankProvinces(), rankSync.loadRankSyncStatus()]);
+        if (page.value === "foundation-health") await Promise.all([foundationHealth.loadFoundation(), lineage.loadLineage(), acq.loadAcquisition()]);
+        if (page.value === "identity") await Promise.all([identity.loadCoreFields(), identity.loadPolice()]);
+        if (page.value === "military-verify") await Promise.all([militaryVerify.loadMilitary(), militaryVerify.loadMilScores()]);
         if (page.value === "official-assets") await oa.loadOfficialAssets();
+        if (page.value === "source-archive") await sa.loadSourceArchive();
+        if (page.value === "events") await events.loadEvents();
         if (page.value === "accounts") await accounts.reload();
       } catch (e) {
         ElMessage.error(e.message);
@@ -83,11 +136,52 @@ const app = createApp({
     }
 
     function go(key) {
-      page.value = key;
-      if (key === "source-archive") sa.loadSourceArchive();
-      if (key === "foundation") { foundation.loadFoundation(); foundation.loadMilitary(); foundation.loadCoreFields(); foundation.loadPolice(); foundation.loadMilScores(); foundation.loadLineage(); }
-      if (key === "official-assets") oa.loadOfficialAssets();
-      if (key === "accounts") accounts.reload();
+      const real = resolvePage(key);
+      if (key === "versions") releaseTab.value = "versions";
+      if (key === "sync") releaseTab.value = "sync";
+      if (key === "lines") schoolLines.intakeTab.value = "upload";
+      if (key === "foundation") foundationHealth.foundationTab.value = "foundation";
+      page.value = real;
+      if (real === "todos") { todos.loadTodos(); sa.loadSourceArchive(); }
+      if (real === "source-archive") sa.loadSourceArchive();
+      if (real === "school-lines") { schoolLines.loadLineCoverage(); schoolLines.loadSeedStatus(); rankSync.loadRankProvinces(); }
+      if (real === "rank-sync") { rankSync.loadRankProvinces(); rankSync.loadRankSyncStatus(); }
+      if (real === "foundation-health") { foundationHealth.loadFoundation(); lineage.loadLineage(); acq.loadAcquisition(); }
+      if (real === "identity") { identity.loadCoreFields(); identity.loadPolice(); }
+      if (real === "military-verify") { militaryVerify.loadMilitary(); militaryVerify.loadMilScores(); }
+      if (real === "official-assets") oa.loadOfficialAssets();
+      if (real === "accounts") accounts.reload();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function goTodo(item) {
+      const action = item && item.action ? item.action : {};
+      const tab = action.tab || "";
+      if (action.page === "source-archive" || tab === "files") {
+        page.value = "todos";
+        todos.todoTab.value = "files";
+        sa.loadSourceArchive();
+        window.scrollTo({ top: 0, behavior: "smooth" });
+        return;
+      }
+      let target = resolvePage(action.page || "todos");
+      if (tab === "rank-sync") target = "rank-sync";
+      if (tab === "core-fields") target = "identity";
+      if (tab === "military" || tab === "mil-scores") {
+        target = "military-verify";
+        militaryVerify.militaryTab.value = tab === "mil-scores" ? "scores" : "evidence";
+      }
+      if (tab === "lineage" || tab === "acquisition" || tab === "foundation") {
+        target = "foundation-health";
+        foundationHealth.foundationTab.value = tab;
+      }
+      if (tab === "official") {
+        target = "school-lines";
+        schoolLines.intakeTab.value = "official";
+      }
+      if (target === "school-lines" && !tab) schoolLines.intakeTab.value = "upload";
+      page.value = target;
+      todos.todoTab.value = "list";
       window.scrollTo({ top: 0, behavior: "smooth" });
     }
 
@@ -146,18 +240,23 @@ const app = createApp({
     sync.bindOverview(dash.loadOverview);
     settings.bindRefreshAll(refreshAll);
 
-    /* ---------- 路由监听 ---------- */
+    /* ---------- 路由与 Tab 监听 ---------- */
     watch(page, async (p) => {
       if (!token.value) return;
       try {
+        if (p === "todos") await Promise.all([todos.loadTodos(), sa.loadSourceArchive()]);
         if (p === "universities" && !uni.uniRows.value.length) await uni.loadUniversities(1);
         if (p === "baselines" && !base.baseRows.value.length) await base.loadBaselines();
-        if (p === "versions") await ver.loadVersions();
-        if (p === "sync") await Promise.all([sync.loadSources(), sync.loadJobs(), sync.loadSyncTargets()]);
-        if (p === "lines") await Promise.all([lines.loadLineCoverage(), lines.loadSeedStatus(), lines.loadOfficialStatus(), lines.loadOfficialSources(), lines.loadRankProvinces(), lines.loadRankSyncStatus()]);
-        if (p === "acquisition") await acq.loadAcquisition();
-        if (p === "foundation") await Promise.all([foundation.loadFoundation(), foundation.loadMilitary(), foundation.loadCoreFields(), foundation.loadPolice(), foundation.loadMilScores(), foundation.loadLineage()]);
+        if (p === "release") await Promise.all([
+          ver.loadVersions(), sync.loadSources(), sync.loadJobs(), sync.loadSyncTargets(),
+        ]);
+        if (p === "school-lines") await Promise.all([schoolLines.loadLineCoverage(), schoolLines.loadSeedStatus(), rankSync.loadRankProvinces()]);
+        if (p === "rank-sync") await Promise.all([rankSync.loadRankProvinces(), rankSync.loadRankSyncStatus()]);
+        if (p === "foundation-health") await Promise.all([foundationHealth.loadFoundation(), lineage.loadLineage(), acq.loadAcquisition()]);
+        if (p === "identity") await Promise.all([identity.loadCoreFields(), identity.loadPolice()]);
+        if (p === "military-verify") await Promise.all([militaryVerify.loadMilitary(), militaryVerify.loadMilScores()]);
         if (p === "official-assets") await oa.loadOfficialAssets();
+        if (p === "source-archive") await sa.loadSourceArchive();
         if (p === "events") await events.loadEvents();
         if (p === "settings") await Promise.all([settings.loadProfile(), settings.loadDbConfig()]);
         if (p === "accounts") await accounts.reload();
@@ -166,17 +265,39 @@ const app = createApp({
       }
     });
 
+    watch(schoolLines.intakeTab, (t) => {
+      if (t === "official") Promise.all([officialIntake.loadOfficialStatus(), officialIntake.loadOfficialSources()]);
+    });
+    watch(releaseTab, (t) => {
+      if (!token.value) return;
+      if (t === "versions") ver.loadVersions();
+      if (t === "sync") Promise.all([sync.loadSources(), sync.loadJobs(), sync.loadSyncTargets()]);
+    });
+    watch(foundationHealth.foundationTab, (t) => {
+      if (!token.value) return;
+      if (t === "acquisition") acq.loadAcquisition();
+      if (t === "lineage") lineage.loadLineage();
+    });
+    watch(militaryVerify.militaryTab, (t) => {
+      if (!token.value) return;
+      if (t === "scores") militaryVerify.loadMilScores();
+      if (t === "evidence") militaryVerify.loadMilitary();
+    });
+
     onMounted(async () => {
       if (token.value) await refreshAll();
     });
 
     return {
       // 全局共享
-      token, user, profile, loginForm, loginLoading, loading, page, navItems,
-      currentTitle, currentDesc, doLogin, logout, onUserCommand, refreshAll, go,
-      exportCsv, fmtTime, jobTag, jobLabel, alignLabel,
+      token, user, profile, loginForm, loginLoading, loading, page, navItems, navGroups,
+      currentTitle, currentDesc, doLogin, logout, onUserCommand, refreshAll, go, goTodo,
+      exportCsv, fmtTime, jobTag, jobLabel, alignLabel, releaseTab, resolvePage,
       // 各页面
-      ...dash, ...uni, ...base, ...ver, ...sync, ...lines, ...acq, ...sa, ...foundation, ...oa, ...events, ...accounts, ...settings,
+      ...dash, ...todos, ...uni, ...base, ...ver, ...sync,
+      ...schoolLines, ...rankSync, ...officialIntake, ...acq, ...sa,
+      ...foundationHealth, ...identity, ...militaryVerify, ...lineage,
+      ...oa, ...events, ...accounts, ...settings,
     };
   },
 });

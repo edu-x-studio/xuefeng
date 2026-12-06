@@ -52,12 +52,15 @@
       </div>
 
       <nav class="nav">
-        <a v-for="item in navItems" :key="item.key"
-           :class="['nav-item', { active: page === item.key }]" @click="go(item.key)">
-          <app-icon :name="item.icon"></app-icon>
-          <span>{{ item.label }}</span>
-          <em v-if="item.key === 'sync' && overview && overview.kpis.pending_sync" class="dot">{{ overview.kpis.pending_sync }}</em>
-        </a>
+        <div v-for="g in navGroups" :key="g.key" class="nav-group">
+          <div class="nav-group-label">{{ g.label }}</div>
+          <a v-for="item in g.items" :key="item.key"
+             :class="['nav-item', { active: page === item.key }]" @click="go(item.key)">
+            <app-icon :name="item.icon"></app-icon>
+            <span>{{ item.label }}</span>
+            <em v-if="item.key === 'sync' && overview && overview.kpis.pending_sync" class="dot">{{ overview.kpis.pending_sync }}</em>
+          </a>
+        </div>
       </nav>
 
       <div class="side-foot">
@@ -178,6 +181,61 @@
                 <el-empty v-if="overview && !overview.jobs.length" description="暂无同步记录" :image-size="72"></el-empty>
               </div>
             </div>
+          </div>
+        </section>
+
+        <!-- ---------------- 今日待办 ---------------- -->
+        <section v-if="page === 'todos'" class="page">
+          <div class="panel">
+            <div class="panel-head">
+              <div>
+                <h3>今日待办</h3>
+                <p>地基、身份、源文件、军校、同步与资产的缺口统一收口；点卡片直达处理入口。</p>
+              </div>
+              <el-tag :type="todoSummary.critical ? 'danger' : (todoSummary.warning ? 'warning' : 'success')" effect="plain">
+                {{ todoSummary.total || 0 }} 项 · 阻断 {{ todoSummary.critical || 0 }} · 待办 {{ todoSummary.warning || 0 }}
+              </el-tag>
+            </div>
+            <div class="hint">这里只显示「现在该做什么」；处理细节仍在原页面，能力没有删减。</div>
+
+            <el-tabs v-model="todoTab" style="margin-top:12px">
+              <el-tab-pane label="待办清单" name="list">
+                <div v-loading="todosLoading">
+                  <el-row :gutter="12">
+                    <el-col :span="12" v-for="t in todoItems" :key="t.id" style="margin-bottom:12px">
+                      <el-card shadow="never" size="small">
+                        <template #header>
+                          <div style="display:flex;justify-content:space-between;align-items:center">
+                            <b>{{ t.title }}</b>
+                            <el-tag size="small" :type="todoTag(t.level)" effect="plain">{{ todoLabel(t.level) }}</el-tag>
+                          </div>
+                        </template>
+                        <div class="hint">{{ t.detail }}</div>
+                        <div style="margin-top:10px;display:flex;justify-content:space-between;align-items:center">
+                          <span class="hint">{{ t.count }} 项</span>
+                          <el-button size="small" type="primary" plain @click="goTodo(t)">去处理</el-button>
+                        </div>
+                      </el-card>
+                    </el-col>
+                  </el-row>
+                  <el-empty v-if="!todoItems.length && !todosLoading" description="当前没有待处理事项" :image-size="60"></el-empty>
+                  <el-alert v-if="todoErrors.length" type="warning" show-icon :closable="false"
+                            style="margin-top:10px"
+                            :title="todoErrors.length + ' 个数据源聚合失败，其他待办仍可查看'"></el-alert>
+                </div>
+              </el-tab-pane>
+              <el-tab-pane label="源文件处理" name="files">
+                <el-alert type="info" show-icon :closable="false"
+                          title="源文件仍由人工逐条处理"
+                          description="图片型/扫描件原件只归档、不 OCR、不自动入库；请逐条点开官方链接核对后回写状态。"></el-alert>
+                <div style="margin-top:14px">
+                  <el-statistic title="待人工处理" :value="saSummary ? saSummary.pending : 0"></el-statistic>
+                </div>
+                <div style="margin-top:12px">
+                  <el-button size="small" type="primary" @click="go('source-archive')">打开完整处理页</el-button>
+                </div>
+              </el-tab-pane>
+            </el-tabs>
           </div>
         </section>
 
@@ -361,8 +419,14 @@
           </el-dialog>
         </section>
 
-        <!-- ---------------- 数据版本 ---------------- -->
-        <section v-if="page === 'versions'" class="page">
+        <!-- ---------------- 同步发布 ---------------- -->
+        <div v-if="page === 'release'" class="panel" style="margin-bottom:16px">
+          <el-radio-group v-model="releaseTab" size="small">
+            <el-radio-button label="versions">版本发布</el-radio-button>
+            <el-radio-button label="sync">数据源同步</el-radio-button>
+          </el-radio-group>
+        </div>
+        <section v-if="page === 'release' && releaseTab === 'versions'" class="page">
           <div class="mini-stats">
             <div class="mini-stat"><span>当前生效年份</span><b>{{ vState.active_year || '—' }}</b></div>
             <div class="mini-stat"><span>版本数量</span><b>{{ vState.versions.length }}</b></div>
@@ -544,7 +608,7 @@
         </section>
 
         <!-- ---------------- 数据同步 ---------------- -->
-        <section v-if="page === 'sync'" class="page">
+        <section v-if="page === 'release' && releaseTab === 'sync'" class="page">
           <div class="grid-2 sync-top">
             <div class="panel">
               <div class="panel-head">
@@ -662,9 +726,18 @@
         </section>
 
         <!-- ---------------- 校线导入 ---------------- -->
-        <section v-if="page === 'lines'" class="page">
+        <section v-if="['school-lines', 'rank-sync'].includes(page)" class="page">
+          <div v-if="page === 'school-lines'" class="panel" style="margin-bottom:16px">
+            <el-radio-group v-model="intakeTab" size="small">
+              <el-radio-button label="upload">投档表导入</el-radio-button>
+              <el-radio-button label="official">官方原表</el-radio-button>
+            </el-radio-group>
+          </div>
+          <div v-if="page === 'rank-sync'" class="panel" style="margin-bottom:16px">
+            <div class="hint">只认省考试院官方附件；扫描件/图片版按纪律留空不 OCR，失败原因逐省逐年留痕。</div>
+          </div>
           <div class="grid-2">
-            <div class="panel">
+            <div class="panel" v-if="page === 'school-lines' && intakeTab === 'upload'">
               <div class="panel-head">
                 <div>
                   <h3>上传院校投档表</h3>
@@ -688,7 +761,9 @@
                                      controls-position="right"></el-input-number>
                   </el-form-item>
                   <el-form-item label="省份">
-                    <el-input v-model="lineForm.province" placeholder="如 河南"></el-input>
+                    <el-select v-model="lineForm.province" placeholder="选择或输入省份" filterable allow-create default-first-option style="width:100%">
+                      <el-option v-for="p in rankProvs" :key="p.province" :label="p.province" :value="p.province"></el-option>
+                    </el-select>
                   </el-form-item>
                   <el-form-item label="科类">
                     <el-select v-model="lineForm.subject">
@@ -713,7 +788,7 @@
                 </el-form>
 
                 <el-button type="primary" size="large" :loading="lineLoading" class="sync-btn" @click="submitLines">
-                  {{ lineForm.dry_run ? '上传并预览' : '确认导入（写库）' }}
+                  {{ lineForm.dry_run ? '预览' : '确认写库' }}
                 </el-button>
                 <p class="hint">
                   校名会先与教育部 2868 所名单匹配（精确 → 去括号 → 包含 → 模糊）；
@@ -722,7 +797,7 @@
               </div>
             </div>
 
-            <div class="panel">
+            <div class="panel" v-if="page === 'school-lines' && intakeTab === 'upload'">
               <div class="panel-head">
                 <div><h3>导入覆盖</h3><p>已入库的院校级投档线（按年份）</p></div>
                 <el-button size="small" @click="loadLineCoverage">刷新</el-button>
@@ -739,7 +814,7 @@
                         description="尚未导入院校投档线（推荐结果将只用层次估算）"></el-empty>
             </div>
 
-            <div class="panel">
+            <div class="panel" v-if="page === 'rank-sync'">
               <div class="panel-head">
                 <div>
                   <h3>按省同步一分一段表</h3>
@@ -795,7 +870,7 @@
               </p>
             </div>
 
-            <div class="panel">
+            <div class="panel" v-if="page === 'rank-sync'">
               <div class="panel-head">
                 <div><h3>同步台账</h3><p>上次同步结果逐省逐年留痕（含失败原因）；点省份展开年份明细</p></div>
                 <el-button size="small" :loading="rankSyncStatusLoading" @click="loadRankSyncStatus">刷新台账</el-button>
@@ -845,9 +920,9 @@
               <el-empty v-else-if="!rankSyncStatusLoading" description="暂无同步台账" :image-size="60"></el-empty>
             </div>
 
-            <div class="panel">
+            <div class="panel" v-if="page === 'school-lines' && intakeTab === 'upload'">
               <div class="panel-head">
-                <div><h3>一键落库</h3><p>把仓库自带的种子数据写进 school_lines（幂等，无需联网）</p></div>
+                <div><h3>离线种子落库</h3><p>把仓库自带的种子数据写进 school_lines（幂等，无需联网）</p></div>
                 <el-button size="small" @click="loadSeedStatus">刷新</el-button>
               </div>
               <el-descriptions :column="3" border size="small" class="line-desc" v-if="seedStatus">
@@ -877,18 +952,18 @@
                         show-icon class="line-alert" title="种子文件缺失"
                         description="先执行 scripts/export_school_line_seed.py 生成种子，再一键落库。"></el-alert>
               <el-button type="primary" size="large" :loading="seedLoading" class="sync-btn"
-                         @click="runSeedImport">一键落库（写库）</el-button>
+                         @click="runSeedImport">确认写库</el-button>
               <p class="hint">
                 种子已随仓库提交：即使上游爬虫仓库下架也能重建数据；官方行取自各省考试院发布的
                 985/211 入门投档，标 official。重复执行只更新变化的行，不会重复插入。
               </p>
               <el-alert v-if="seedReport" :type="seedReport.dry_run ? 'info' : 'success'" :closable="false"
                         show-icon class="line-alert"
-                        :title="seedReport.dry_run ? '预览（未写库）' : '落库完成'"
+                        :title="seedReport.dry_run ? '预览' : '已写库'"
                         :description="seedText"></el-alert>
             </div>
 
-            <div class="panel">
+            <div class="panel" v-if="page === 'school-lines' && intakeTab === 'official'">
               <div class="panel-head">
                 <div>
                   <h3>官方逐校投档线落库</h3>
@@ -936,7 +1011,9 @@
                                      controls-position="right"></el-input-number>
                   </el-form-item>
                   <el-form-item label="省份">
-                    <el-input v-model="officialForm.province" placeholder="如 广东"></el-input>
+                    <el-select v-model="officialForm.province" placeholder="选择或输入省份" filterable allow-create default-first-option style="width:100%">
+                      <el-option v-for="p in rankProvs" :key="p.province" :label="p.province" :value="p.province"></el-option>
+                    </el-select>
                   </el-form-item>
                   <el-form-item label="科类">
                     <el-select v-model="officialForm.subject">
@@ -952,8 +1029,8 @@
                 </el-form>
 
                 <el-button type="primary" size="large" :loading="officialLoading" class="sync-btn"
-                           @click="submitOfficial">
-                  {{ officialForm.dry_run ? '上传并预览' : '确认落库（写库）' }}
+                           :disabled="!officialSourceValid" @click="submitOfficial">
+                  {{ officialForm.dry_run ? '预览' : '确认写库' }}
                 </el-button>
                 <p class="hint">
                   官方标签的可信度最高，因此校验比普通导入更严：校名必须匹配教育部名单、分数位次不得越界，
@@ -963,7 +1040,7 @@
 
               <el-alert v-if="officialReport" :type="officialReport.dry_run ? 'info' : 'success'"
                         :closable="false" show-icon class="line-alert"
-                        :title="officialReport.dry_run ? '官方落库预览（未写库）' : '官方落库完成'"
+                        :title="officialReport.dry_run ? '官方数据预览' : '已写库'"
                         :description="officialText"></el-alert>
               <el-alert v-if="officialReport && officialReport.provenance_warnings"
                         type="warning" :closable="false" show-icon class="line-alert"
@@ -1010,7 +1087,7 @@
             </div>
           </div>
 
-          <div class="panel" v-if="lineReport">
+          <div class="panel" v-if="page === 'school-lines' && intakeTab === 'upload' && lineReport">
             <div class="panel-head">
               <div>
                 <h3>导入报告</h3>
@@ -1019,7 +1096,7 @@
                   匹配率 {{ Math.round((lineReport.match_rate || 0) * 100) }}%</p>
               </div>
               <el-tag :type="lineReport.dry_run ? 'info' : 'success'" effect="plain">
-                {{ lineReport.dry_run ? 'dry-run' : 'committed' }}
+                {{ lineReport.dry_run ? '预览' : '已写库' }}
               </el-tag>
             </div>
 
@@ -1076,8 +1153,8 @@
           </div>
         </section>
 
-        <!-- ---------------- 采集台账（P0）+ 数据体检（P2） ---------------- -->
-        <section v-if="page === 'acquisition'" class="page">
+        <!-- ---------------- 采集进度与数据体检 ---------------- -->
+        <section v-if="page === 'foundation-health' && foundationTab === 'acquisition'" class="page">
           <div class="panel">
             <div class="panel-head">
               <div>
@@ -1344,9 +1421,22 @@
           </div>
         </section>
 
-        <!-- ---------------- 数据地基 G0–G4（A0） ---------------- -->
-        <section v-if="page === 'foundation'" class="page">
-          <div class="panel">
+        <!-- ---------------- 数据地基 ---------------- -->
+        <section v-if="['foundation-health', 'identity', 'military-verify'].includes(page)" class="page">
+          <div v-if="page === 'foundation-health'" class="panel" style="margin-bottom:16px">
+            <el-radio-group v-model="foundationTab" size="small">
+              <el-radio-button label="foundation">地基覆盖</el-radio-button>
+              <el-radio-button label="acquisition">采集进度</el-radio-button>
+              <el-radio-button label="lineage">数据血统</el-radio-button>
+            </el-radio-group>
+          </div>
+          <div v-if="page === 'military-verify'" class="panel" style="margin-bottom:16px">
+            <el-radio-group v-model="militaryTab" size="small">
+              <el-radio-button label="evidence">三源证据</el-radio-button>
+              <el-radio-button label="scores">录取分</el-radio-button>
+            </el-radio-group>
+          </div>
+          <div class="panel" v-if="page === 'foundation-health' && foundationTab === 'foundation'">
             <div class="panel-head">
               <h3>九类地基覆盖</h3>
               <el-tag :type="foundation && foundation.ok_count === foundation.total ? 'success' : 'warning'" effect="plain">
@@ -1381,7 +1471,7 @@
           </div>
 
           <!-- F0-F2 核心字段落库核验 -->
-          <div class="panel" style="margin-top:16px">
+          <div class="panel" style="margin-top:16px" v-if="page === 'identity'">
             <div class="panel-head">
               <h3>核心字段落库（官网 / 院校身份）</h3>
               <el-tag :type="coreFields && coreFields.website_queue === 0 ? 'success' : 'warning'" effect="plain">
@@ -1404,9 +1494,9 @@
             </div>
           </div>
 
-          <div class="panel" style="margin-top:16px">
+          <div class="panel" style="margin-top:16px" v-if="page === 'military-verify' && militaryTab === 'evidence'">
             <div class="panel-head">
-              <h3>G3a 军校名册核验</h3>
+              <h3>军校名册核验</h3>
               <el-tag :type="military && military.total === military.with_source && !military.duplicate_names.length ? 'success' : 'warning'" effect="plain">
                 {{ military ? `${military.total} 所 · ${military.with_source} 带来源` : '—' }}
               </el-tag>
@@ -1545,7 +1635,7 @@
           </div>
 
           <!-- F1 公安院校核验 -->
-          <div class="panel" style="margin-top:16px">
+          <div class="panel" style="margin-top:16px" v-if="page === 'identity'">
             <div class="panel-head">
               <h3>公安 / 司法院校核验</h3>
               <el-tag :type="police && police.police_count + police.justice_count === police.total ? 'success' : 'warning'" effect="plain">
@@ -1593,8 +1683,8 @@
             <el-empty v-else-if="!policeLoading" description="暂无公安院校数据" :image-size="60"></el-empty>
           </div>
 
-          <!-- M4c 军校录取分核验与补录 -->
-          <div class="panel" style="margin-top:16px">
+          <!-- 军校录取分核验与补录 -->
+          <div class="panel" style="margin-top:16px" v-if="page === 'military-verify' && militaryTab === 'scores'">
             <div class="panel-head">
               <div><h3>军校录取分核验（生长军官学员）</h3><p>省份×年份×选考科目；最高/平均/最低/特控线，逐条来源可点；无 sha256 仅标「参考」</p></div>
               <el-tag :type="milScores && milScores.coverage && milScores.coverage.official > 0 ? 'success' : 'warning'" effect="plain">
@@ -1639,27 +1729,48 @@
                       title="只登记已核实来源的分数；无官方 URL 拒收。official 徽章需 source_url + sha256 齐全，否则只显示参考。"></el-alert>
             <el-form :model="scoreForm" size="small" label-width="96px" style="margin-top:12px">
               <el-row :gutter="12">
-                <el-col :span="6"><el-form-item label="院校 code"><el-input v-model="scoreForm.code"></el-input></el-form-item></el-col>
-                <el-col :span="6"><el-form-item label="省份"><el-input v-model="scoreForm.province"></el-input></el-form-item></el-col>
+                <el-col :span="6">
+                  <el-form-item label="院校">
+                    <el-select v-model="scoreForm.code" filterable placeholder="选择军校" style="width:100%">
+                      <el-option v-for="m in matrixRows" :key="m.code" :label="m.name" :value="m.code"></el-option>
+                    </el-select>
+                  </el-form-item>
+                </el-col>
+                <el-col :span="6">
+                  <el-form-item label="省份">
+                    <el-select v-model="scoreForm.province" filterable allow-create default-first-option placeholder="选择或输入省份" style="width:100%">
+                      <el-option v-for="p in scoreProvinces" :key="p" :label="p" :value="p"></el-option>
+                    </el-select>
+                  </el-form-item>
+                </el-col>
                 <el-col :span="6"><el-form-item label="年份"><el-input v-model.number="scoreForm.year" type="number"></el-input></el-form-item></el-col>
-                <el-col :span="6"><el-form-item label="选考科目"><el-input v-model="scoreForm.subject_combo" placeholder="如 物理+化学"></el-input></el-form-item></el-col>
+                <el-col :span="6">
+                  <el-form-item label="考生类型">
+                    <el-select v-model="scoreForm.candidate_type" filterable allow-create default-first-option style="width:100%">
+                      <el-option v-for="t in scoreCandidateTypes" :key="t" :label="t" :value="t"></el-option>
+                    </el-select>
+                  </el-form-item>
+                </el-col>
               </el-row>
               <el-row :gutter="12">
+                <el-col :span="6"><el-form-item label="选考科目"><el-input v-model="scoreForm.subject_combo" placeholder="如 物理+化学"></el-input></el-form-item></el-col>
                 <el-col :span="6"><el-form-item label="最高分"><el-input v-model.number="scoreForm.max_score" type="number"></el-input></el-form-item></el-col>
                 <el-col :span="6"><el-form-item label="平均分"><el-input v-model.number="scoreForm.avg_score" type="number"></el-input></el-form-item></el-col>
                 <el-col :span="6"><el-form-item label="最低分"><el-input v-model.number="scoreForm.min_score" type="number"></el-input></el-form-item></el-col>
-                <el-col :span="6"><el-form-item label="特控线"><el-input v-model.number="scoreForm.control_line" type="number"></el-input></el-form-item></el-col>
               </el-row>
-              <el-form-item label="来源 URL"><el-input v-model="scoreForm.source_url" placeholder="官方分数页 http(s)"></el-input></el-form-item>
+              <el-row :gutter="12">
+                <el-col :span="6"><el-form-item label="特控线"><el-input v-model.number="scoreForm.control_line" type="number"></el-input></el-form-item></el-col>
+                <el-col :span="18"><el-form-item label="来源 URL"><el-input v-model="scoreForm.source_url" placeholder="官方分数页 http(s)"></el-input></el-form-item></el-col>
+              </el-row>
               <el-form-item label="存证 sha256"><el-input v-model="scoreForm.artifact_sha256" placeholder="留空则只标参考"></el-input></el-form-item>
               <el-form-item>
-                <el-button type="primary" :loading="scoreBusy" :disabled="!scoreForm.source_url" @click="addMilScore">补录</el-button>
+                <el-button type="primary" :loading="scoreBusy" :disabled="!scoreSourceValid" @click="addMilScore">确认写库</el-button>
               </el-form-item>
             </el-form>
           </div>
 
           <!-- B4 数据血统 -->
-          <div class="panel" style="margin-top:16px">
+          <div class="panel" style="margin-top:16px" v-if="page === 'foundation-health' && foundationTab === 'lineage'">
             <div class="panel-head">
               <div><h3>数据血统（Lineage）</h3><p>字段级来源与口径：版本日/观测日语义、官方源、校线来源、体检告警</p></div>
               <el-button size="small" :loading="lineageLoading" @click="loadLineage">刷新血统</el-button>
@@ -1718,7 +1829,7 @@
 
           <div class="panel">
             <div class="panel-head"><h3>考试院投档表 PDF / ZIP 落库</h3></div>
-            <div class="hint">解析后默认只预览（dry-run 不写库）；确认无误再点「确认落库」。来源链接必填，落库自动留档 sha256。</div>
+            <div class="hint">解析后默认只预览，不写库；确认无误再点「确认写库」。来源链接必填，写库时自动留档 sha256。</div>
             <el-form :model="oaForm" label-width="120px" size="small">
               <el-form-item label="选择文件">
                 <input type="file" accept=".pdf,.zip" @change="onOaFile" />

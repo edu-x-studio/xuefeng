@@ -6,6 +6,7 @@
 3. JSON 响应端点在 schema 中有明确 object schema（无 `any` 类型泄漏）；
    文件/流式下载端点则明确「无 JSON schema」，避免误判为泄漏。
 """
+
 import ast
 from pathlib import Path
 
@@ -72,7 +73,7 @@ def test_download_endpoints_declared_as_response():
     """下载端点返回注解必须是 Response 子类（FastAPI 才跳过响应校验）。"""
     response_types = {"Response", "StreamingResponse", "FileResponse", "JSONResponse"}
     checked = 0
-    for path, node in _route_functions():
+    for _path, node in _route_functions():
         ann = ast.unparse(node.returns) if node.returns else ""
         if ann in response_types:
             checked += 1

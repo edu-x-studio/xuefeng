@@ -1545,9 +1545,19 @@ async def draft_preview(file: UploadFile = File(...),
     return DR.match_rows(raw, file.filename or "upload.csv", defaults)
 
 
+def _draft_dep():
+    """草稿操作：已改初始密码 + 具备 draft 操作码（auditor 只读被拒）。"""
+    def _dep(admin: dict = Depends(auth.require_admin_ready)) -> dict:
+        from services import permissions as PERM
+        if not PERM.allows(admin.get("role", "admin"), "action", "draft"):
+            raise HTTPException(status_code=403, detail="角色无权执行采集草稿操作")
+        return admin
+    return _dep
+
+
 @router.post("/drafts")
 def draft_create(req: DraftCreateRequest,
-                 admin: dict = Depends(_entity_write_dep("edit"))):
+                 admin: dict = Depends(_draft_dep())):
     """生成草稿关系（写 draft_relations，不写正式表）。"""
     from services import draft_relations as DR
     if not req.items:
@@ -1567,7 +1577,7 @@ def draft_list(entity_key: str = "", entity_id: str = "", status: str = "draft",
 
 @router.post("/drafts/{draft_id}/confirm")
 def draft_confirm(draft_id: int, req: DraftDecisionRequest,
-                  admin: dict = Depends(_entity_write_dep("verify"))):
+                  admin: dict = Depends(_draft_dep())):
     """核验通过：血统硬校验 → 写正式关系 + 审计。"""
     from services import draft_relations as DR
     result = DR.confirm(draft_id, operator=admin["username"], reason=req.reason)
@@ -1578,7 +1588,7 @@ def draft_confirm(draft_id: int, req: DraftDecisionRequest,
 
 @router.post("/drafts/{draft_id}/reject")
 def draft_reject(draft_id: int, req: DraftDecisionRequest,
-                 admin: dict = Depends(_entity_write_dep("verify"))):
+                 admin: dict = Depends(_draft_dep())):
     from services import draft_relations as DR
     result = DR.reject(draft_id, operator=admin["username"], reason=req.reason)
     if not result.get("ok"):

@@ -83,3 +83,18 @@ def test_undo_endpoint_registered():
 def test_health_registered():
     paths = [route.path for route in app.routes]
     assert "/api/admin/health" in paths
+
+
+def test_draft_action_boundary():
+    """B9：采集草稿操作码——auditor 只读被拒，运营/数据员/管理员放行。"""
+    assert PERM.allows("admin", "action", "draft") is True
+    assert PERM.allows("data_officer", "action", "draft") is True
+    assert PERM.allows("operator", "action", "draft") is True
+    assert PERM.allows("auditor", "action", "draft") is False
+
+
+def test_draft_endpoints_registered_with_perm():
+    from routers import admin as A
+    paths = {r.path for r in A.router.routes}
+    assert "/api/admin/drafts" in paths
+    assert "/api/admin/drafts/{draft_id}/confirm" in paths

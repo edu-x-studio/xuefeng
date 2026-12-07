@@ -23,7 +23,7 @@ ROLES: dict[str, dict] = {
     # 运营：任务 + 实体，只做查看/编辑/核验，不碰系统作业
     "operator": {
         "menus": ["overview", "task", "entity"],
-        "actions": ["view", "edit", "verify", "trace"],
+        "actions": ["view", "edit", "verify", "trace", "draft"],
         "data": ["*"],
     },
     # 数据员：任务 + 实体 + 系统数据作业，全部写操作

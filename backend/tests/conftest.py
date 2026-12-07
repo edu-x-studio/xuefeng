@@ -10,6 +10,7 @@ alignment_evidence / api / official_table 家族会假红（gate_profile combos=
 重复跑 inserted=0），任何库状态都成立。official 行仍须各用例显式落库/清理，
 维持「默认库无官方行」的设计事实。
 """
+
 import os
 
 # 与各测试文件的 setdefault 保持一致：无显式环境时用统一测试库
@@ -21,7 +22,8 @@ import pytest
 def pytest_configure(config):
     """注册网络标记：默认跳过，CI 需 -m network 显式开启。"""
     config.addinivalue_line(
-        "markers", "network: 需要真实外网访问的回归（默认跳过，避免网络波动影响单测）")
+        "markers", "network: 需要真实外网访问的回归（默认跳过，避免网络波动影响单测）"
+    )
 
 
 @pytest.fixture(scope="session", autouse=True)

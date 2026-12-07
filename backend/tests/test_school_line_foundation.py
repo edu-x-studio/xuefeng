@@ -5,6 +5,7 @@
 - official 行必须是官方考试院域名，第三方来源的伪 official 一律降级；
 - code_of 不臆造；回填幂等。
 """
+
 import os
 import sys
 
@@ -12,9 +13,9 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
 from db.database import session_scope
 from db.models import SchoolLine
+from services import exam_authorities as EA
 from services import school_lines as SL
 from services import unified_universities as U
-from services import exam_authorities as EA
 
 
 def test_all_rows_have_university_code():
@@ -44,7 +45,9 @@ def test_no_fake_official():
 def test_estimated_real_never_promoted():
     """estimated_real 行的源码不改口径；downgrade 只降不升。"""
     with session_scope() as s:
-        rows = s.query(SchoolLine).filter(SchoolLine.data_source == "estimated_real").limit(50).all()
+        rows = (
+            s.query(SchoolLine).filter(SchoolLine.data_source == "estimated_real").limit(50).all()
+        )
     for r in rows:
         assert r.data_source == "estimated_real"
 

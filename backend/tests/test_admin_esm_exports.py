@@ -6,6 +6,7 @@ app.mount() 不运行 → 页面一片空白，且服务端日志完全看不到
 
 node --check 只校验单文件语法，抓不到这类跨模块问题；本测试填补该空白。
 """
+
 import pathlib
 import re
 
@@ -20,9 +21,9 @@ _EXPORT_LIST_RE = re.compile(r"export\s*\{([^}]+)\}", re.S)
 
 def _clean(name: str) -> str:
     name = name.strip()
-    if ":" in name:          # export { local as public } 取 public；解构 {a: b} 取 b
+    if ":" in name:  # export { local as public } 取 public；解构 {a: b} 取 b
         name = name.split(":", 1)[1].strip()
-    if " as " in name:       # import { a as b } 实际取 a
+    if " as " in name:  # import { a as b } 实际取 a
         name = name.split(" as ", 1)[0].strip()
     return name
 
@@ -45,7 +46,7 @@ def test_all_named_imports_resolve():
         text = src.read_text(encoding="utf-8")
         for m in _IMPORT_RE.finditer(text):
             spec = m.group(2)
-            if not spec.startswith("."):        # 忽略裸模块（vue/element 等）
+            if not spec.startswith("."):  # 忽略裸模块（vue/element 等）
                 continue
             target = (src.parent / spec).resolve()
             rel = src.relative_to(SRC)
@@ -92,18 +93,18 @@ def test_main_js_no_duplicate_const_in_setup():
         name = m.group(2)
         if name in declared:
             # 排除合法的块级作用域重复（if/for 块内）——这里只看缩进层级为 setup 顶层的声明
-            line_no = scope[:m.start()].count("\n") + start + 1
+            line_no = scope[: m.start()].count("\n") + start + 1
             indent = len(lines[line_no - 1]) - len(lines[line_no - 1].lstrip())
             if indent <= 4:  # setup 顶层声明统一 4 空格缩进
                 problems.append(f"第 {declared[name]} 与 {line_no} 行重复声明 const/let {name}")
         else:
-            declared[name] = scope[:m.start()].count("\n") + start + 1
+            declared[name] = scope[: m.start()].count("\n") + start + 1
     assert not problems, "main.js setup() 重复声明：\n" + "\n".join(problems)
 
 
 def test_entity_editor_imports_define_component():
     """回归护栏：EntityEditor 依赖 defineComponent，vue.js 桥接层必须导出它。"""
-    vue = (SRC / "vue.js").read_text(encoding="utf-8")
+    (SRC / "vue.js").read_text(encoding="utf-8")
     assert "defineComponent" in _exported_names(SRC / "vue.js"), (
         "vue.js 未导出 defineComponent，EntityEditor 导入会失败导致整页空白"
     )
@@ -125,6 +126,6 @@ def test_vendor_sourcemap_refs_resolve():
 def test_admin_static_no_cache_middleware():
     """后台静态资源必须禁缓存，否则 pull 新代码后浏览器仍加载旧的 ESM 导致整页空白。"""
     main_py = (SRC.parents[1] / "main.py").read_text(encoding="utf-8")
-    assert "@app.middleware(\"http\")" in main_py, "缺少 HTTP 中间件"
+    assert '@app.middleware("http")' in main_py, "缺少 HTTP 中间件"
     assert "no-cache" in main_py, "未给静态资源设置 no-cache"
-    assert "path.startswith(\"/admin/\")" in main_py, "no-cache 中间件未限定 /admin 路径"
+    assert 'path.startswith("/admin/")' in main_py, "no-cache 中间件未限定 /admin 路径"

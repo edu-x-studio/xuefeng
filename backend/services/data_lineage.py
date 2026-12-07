@@ -11,15 +11,16 @@
   · 某省无官方投档表时明确提示「暂未导入官方投档表」，并标注可用「立即同步」补的是
     公开整理/估算种子，不是官方源（同步只提可用性，不提权威等级）。
 """
+
 from __future__ import annotations
 
-from services import content as C
 from services import admission as A
-from services import school_lines as SL
-from services import data_quality as DQ
+from services import content as C
 from services import control_lines as CL
-from services import freshness as FR
 from services import data_contract as DC
+from services import data_quality as DQ
+from services import freshness as FR
+from services import school_lines as SL
 
 
 def _health_summary() -> dict:
@@ -75,10 +76,17 @@ def lineage(province: str = "", subject: str = "", year: int | None = None) -> d
     if prov:
         files = [f for f in files if not f.get("province") or f.get("province") == prov]
     links = [
-        {"file": f.get("file"), "province": f.get("province", ""), "year": f.get("year"),
-         "source_url": f.get("source_url", ""), "source_org": f.get("source_org", ""),
-         "rows": f.get("rows", 0), "imported_at": f.get("imported_at", "")}
-        for f in files if f.get("source_url")
+        {
+            "file": f.get("file"),
+            "province": f.get("province", ""),
+            "year": f.get("year"),
+            "source_url": f.get("source_url", ""),
+            "source_org": f.get("source_org", ""),
+            "rows": f.get("rows", 0),
+            "imported_at": f.get("imported_at", ""),
+        }
+        for f in files
+        if f.get("source_url")
     ]
 
     return {
@@ -88,7 +96,7 @@ def lineage(province: str = "", subject: str = "", year: int | None = None) -> d
         "year": year,
         # P0：全端可信度口径单一真源（五档 tier + 判定规则），前端 theme.ts 与之逐字对齐
         "contract": DC.contract(),
-        "data_date": C.DATA_DATE,            # 仓库数据版本日期，不是用户点同步的时间
+        "data_date": C.DATA_DATE,  # 仓库数据版本日期，不是用户点同步的时间
         # G3e：时效统一语义——DATA_DATE 是仓库版本日，数据实际时效见 freshness
         "data_date_semantics": "仓库数据版本日期（非数据实际观测日）",
         "freshness": FR.coverage(),
@@ -103,13 +111,14 @@ def lineage(province: str = "", subject: str = "", year: int | None = None) -> d
             "official_coverage": sc.get("official_coverage", {}),
             "province_count": sc.get("province_count", 0),
         },
-        "official_provinces": official_provinces,   # 官方省控线覆盖的 31 省
+        "official_provinces": official_provinces,  # 官方省控线覆盖的 31 省
         "province_scope": {
             "official_control_line": province_official_control,
             "official_school_line_file": province_official_file,
             "missing_official_hint": (
                 "该省暂未导入考试院官方投档表；「立即同步」补的是公开整理/估算数据，非官方源。"
-                if prov and not province_official_file else ""
+                if prov and not province_official_file
+                else ""
             ),
         },
         "sources": {
@@ -130,19 +139,47 @@ def lineage(province: str = "", subject: str = "", year: int | None = None) -> d
 # 覆盖矩阵（B2）：按年 × 省展示一分一段表 / 省控线覆盖，缺口原因诚实分类。
 # ---------------------------------------------------------------------------
 _ALL_PROVINCES = [
-    "北京", "天津", "河北", "山西", "内蒙古", "辽宁", "吉林", "黑龙江",
-    "上海", "江苏", "浙江", "安徽", "福建", "江西", "山东", "河南",
-    "湖北", "湖南", "广东", "广西", "海南", "重庆", "四川", "贵州",
-    "云南", "西藏", "陕西", "甘肃", "青海", "宁夏", "新疆",
+    "北京",
+    "天津",
+    "河北",
+    "山西",
+    "内蒙古",
+    "辽宁",
+    "吉林",
+    "黑龙江",
+    "上海",
+    "江苏",
+    "浙江",
+    "安徽",
+    "福建",
+    "江西",
+    "山东",
+    "河南",
+    "湖北",
+    "湖南",
+    "广东",
+    "广西",
+    "海南",
+    "重庆",
+    "四川",
+    "贵州",
+    "云南",
+    "西藏",
+    "陕西",
+    "甘肃",
+    "青海",
+    "宁夏",
+    "新疆",
 ]
 
 
 def _gap_reason(prov: str, year: int, rank_entry: dict) -> str:
     """缺口原因分类——不臆造、不含糊，让用户知道「为什么没有」。"""
     if prov == "西藏":
-        return "official_not_published"   # 西藏官方从不发布一分一段表
-    known = (rank_entry.get("known_gaps") or {}).get(str(year)) or \
-            (rank_entry.get("known_gaps") or {}).get(year)
+        return "official_not_published"  # 西藏官方从不发布一分一段表
+    known = (rank_entry.get("known_gaps") or {}).get(str(year)) or (
+        rank_entry.get("known_gaps") or {}
+    ).get(year)
     if known:
         text = str(known)
         if "图片" in text or "OCR" in text or "JPG" in text:
@@ -152,7 +189,7 @@ def _gap_reason(prov: str, year: int, rank_entry: dict) -> str:
         return "third_party_unavailable"
     if rank_entry.get("status") == "blocked":
         return "blocked"
-    return "source_not_published"          # 源站当年未发布 / 适配器未配
+    return "source_not_published"  # 源站当年未发布 / 适配器未配
 
 
 def coverage() -> dict:
@@ -163,6 +200,7 @@ def coverage() -> dict:
     """
     try:
         from rank_sync import overview as rank_overview
+
         ov = rank_overview()
         rank_by_prov = {r["province"]: r for r in ov.get("provinces", [])}
     except Exception:
@@ -170,8 +208,7 @@ def coverage() -> dict:
 
     try:
         cl = CL.available_years()
-        cl_by_year = {int(y): set(b.get("provinces", []))
-                      for y, b in cl.get("by_year", {}).items()}
+        cl_by_year = {int(y): set(b.get("provinces", [])) for y, b in cl.get("by_year", {}).items()}
     except Exception:
         cl_by_year = {}
 
@@ -191,9 +228,10 @@ def coverage() -> dict:
                 cell["rank_gap_reason"] = _gap_reason(prov, year, re)
                 # 缺口格也带可点开的考试院链接，人工可直接进去操作（缺口不是死路）
                 try:
-                    from services.source_archive import _links_for_year
-                    from services import exam_authorities as EA
                     from rank_sync.provinces import REGISTRY as _REG
+                    from services import exam_authorities as EA
+                    from services.source_archive import _links_for_year
+
                     mod = _REG.get(prov)
                     if mod:
                         notice, attachment = _links_for_year(mod, year)

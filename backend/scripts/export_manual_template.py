@@ -9,6 +9,7 @@ official_url 从缺口登记文本里的可点链接或考试院首页提取，�
     python scripts/export_manual_template.py 2026          # 默认 2026
     python scripts/export_manual_template.py 2026 --list   # 只列缺口省，不写文件
 """
+
 from __future__ import annotations
 
 import argparse
@@ -27,6 +28,7 @@ URL_RE = re.compile(r"https?://[^\s，,）)]+")
 
 def gap_provinces(year: int) -> list[dict]:
     import rank_sync
+
     out = []
     for p in rank_sync.overview()["provinces"]:
         covered = {int(y) for y in (p.get("covered") or {})}
@@ -34,11 +36,14 @@ def gap_provinces(year: int) -> list[dict]:
         if year not in covered:
             text = str(gaps.get(year, ""))
             m = URL_RE.search(text)
-            out.append({
-                "province": p["province"], "reason": text[:300],
-                "official_url": m.group(0) if m else (p.get("site") or ""),
-                "subjects": p.get("subjects") or [],
-            })
+            out.append(
+                {
+                    "province": p["province"],
+                    "reason": text[:300],
+                    "official_url": m.group(0) if m else (p.get("site") or ""),
+                    "subjects": p.get("subjects") or [],
+                }
+            )
     return out
 
 

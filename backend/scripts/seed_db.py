@@ -5,6 +5,7 @@
     python scripts/seed_db.py --force              # 忽略签名，全量重灌
     python scripts/seed_db.py --targets admission  # 只同步录取基线
 """
+
 import argparse
 import json
 import os
@@ -12,16 +13,18 @@ import sys
 
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 
-from db import init_db                     # noqa: E402
-from db import seed as seed_mod            # noqa: E402
-from db import repository as repo          # noqa: E402
-from services import admission as A        # noqa: E402
+from db import init_db  # noqa: E402
+from db import repository as repo  # noqa: E402
+from db import seed as seed_mod  # noqa: E402
+from services import admission as A  # noqa: E402
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description="xuefeng 数据落库播种")
     parser.add_argument("--force", action="store_true", help="忽略文件签名，强制全量重灌")
-    parser.add_argument("--targets", default="", help="逗号分隔：universities,admission,content,admin")
+    parser.add_argument(
+        "--targets", default="", help="逗号分隔：universities,admission,content,admin"
+    )
     args = parser.parse_args()
 
     targets = [t.strip() for t in args.targets.split(",") if t.strip()] or None

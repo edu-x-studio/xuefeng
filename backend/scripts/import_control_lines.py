@@ -11,6 +11,7 @@
     省控线主表不含位次，落为 official 且 min_rank=0 会拉垮排名，故不默认覆盖。
   - 生效年份的官方省控线仍可由 JSON 经 /api/admission/control-lines 按年浏览（年度罗盘）。
 """
+
 from __future__ import annotations
 
 import argparse
@@ -26,7 +27,9 @@ from db import repository as repo
 from db.database import init_db, session_scope
 from db.models import AdmissionBaseline
 
-DATA_FILE = os.path.join(os.path.dirname(__file__), "..", "data", "admission_control_lines_2022_2026.json")
+DATA_FILE = os.path.join(
+    os.path.dirname(__file__), "..", "data", "admission_control_lines_2022_2026.json"
+)
 
 
 def main() -> int:
@@ -37,7 +40,7 @@ def main() -> int:
     args = ap.parse_args()
 
     init_db(seed=False)
-    with open(DATA_FILE, "r", encoding="utf-8") as f:
+    with open(DATA_FILE, encoding="utf-8") as f:
         data = json.load(f)
 
     active = repo.active_year()
@@ -62,13 +65,22 @@ def main() -> int:
         for province, subjects in batch.items():
             for subject, tiers in subjects.items():
                 for tier, o in tiers.items():
-                    rows.append({
-                        "year": year, "province": province, "subject": subject, "tier": tier,
-                        "min_score": int(o["score"]), "min_rank": 0,
-                        "data_source": "official", "line": o.get("line", ""), "school": "",
-                        "source_year": year, "carried": False,
-                        "source_url": sources.get(str(year), ""),
-                    })
+                    rows.append(
+                        {
+                            "year": year,
+                            "province": province,
+                            "subject": subject,
+                            "tier": tier,
+                            "min_score": int(o["score"]),
+                            "min_rank": 0,
+                            "data_source": "official",
+                            "line": o.get("line", ""),
+                            "school": "",
+                            "source_year": year,
+                            "carried": False,
+                            "source_url": sources.get(str(year), ""),
+                        }
+                    )
         plan.append((year, f"{len(rows)} 行待导入"))
 
         if args.dry_run:
@@ -76,8 +88,10 @@ def main() -> int:
             continue
 
         with session_scope() as s:
-            existing = {(r.year, r.province, r.subject, r.tier): r
-                        for r in s.scalars(select(AdmissionBaseline)).all()}
+            existing = {
+                (r.year, r.province, r.subject, r.tier): r
+                for r in s.scalars(select(AdmissionBaseline)).all()
+            }
             inserted = upgraded = 0
             for row in rows:
                 key = (row["year"], row["province"], row["subject"], row["tier"])
@@ -96,14 +110,18 @@ def main() -> int:
                     total_skipped += 1
             # 刷新阈值缓存
             repo.invalidate()
-        print(f"  {year}: 插入 {inserted} 行，升级估算→官方 {upgraded} 行，"
-              f"跳过已存在 {len(rows) - inserted - upgraded} 行")
+        print(
+            f"  {year}: 插入 {inserted} 行，升级估算→官方 {upgraded} 行，"
+            f"跳过已存在 {len(rows) - inserted - upgraded} 行"
+        )
 
     print("\n导入计划：")
     for y, a in plan:
         print(f"  {y}: {a}")
-    print(f"\n合计：新增 {total_inserted} 行，跳过 {total_skipped} 行"
-          + ("（dry-run，未写库）" if args.dry_run else ""))
+    print(
+        f"\n合计：新增 {total_inserted} 行，跳过 {total_skipped} 行"
+        + ("（dry-run，未写库）" if args.dry_run else "")
+    )
     return 0
 
 

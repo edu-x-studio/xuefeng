@@ -3,6 +3,7 @@
 数据文件：backend/data/admission_control_lines_2022_2026.json
 落库脚本：scripts/import_control_lines.py
 """
+
 import json
 import os
 import shutil
@@ -20,6 +21,7 @@ _TEST_DB = os.environ.get("XUEFENG_DB_PATH", "/tmp/xf_test_cl.db")
 os.environ.setdefault("XUEFENG_DB_PATH", _TEST_DB)
 
 from fastapi.testclient import TestClient  # noqa: E402
+
 import main  # noqa: E402  (触发启动播种，写到 _TEST_DB)
 
 client = TestClient(main.app)
@@ -147,14 +149,20 @@ def test_import_insert_only_and_skips_active(tmp_db_dir):
     # 先播种（拿到生效年份的估算/官方基线）
     seed = subprocess.run(
         [py, "-c", "from db.database import init_db; init_db(seed=True)"],
-        env=env, cwd=_BACKEND, capture_output=True, text=True,
+        env=env,
+        cwd=_BACKEND,
+        capture_output=True,
+        text=True,
     )
     assert seed.returncode == 0, seed.stderr
 
     # dry-run 不应写库
     dry = subprocess.run(
         [py, "scripts/import_control_lines.py", "--dry-run"],
-        env=env, cwd=_BACKEND, capture_output=True, text=True,
+        env=env,
+        cwd=_BACKEND,
+        capture_output=True,
+        text=True,
     )
     assert dry.returncode == 0, dry.stderr
     assert "dry-run" in dry.stdout
@@ -162,7 +170,10 @@ def test_import_insert_only_and_skips_active(tmp_db_dir):
     # 真实导入
     real = subprocess.run(
         [py, "scripts/import_control_lines.py"],
-        env=env, cwd=_BACKEND, capture_output=True, text=True,
+        env=env,
+        cwd=_BACKEND,
+        capture_output=True,
+        text=True,
     )
     assert real.returncode == 0, real.stderr
 
@@ -184,7 +195,10 @@ def test_import_insert_only_and_skips_active(tmp_db_dir):
         )
     count = subprocess.run(
         [py, checker],
-        env=env, cwd=_BACKEND, capture_output=True, text=True,
+        env=env,
+        cwd=_BACKEND,
+        capture_output=True,
+        text=True,
     )
     assert count.returncode == 0, count.stderr
     off_rows, est_2026 = map(int, count.stdout.strip().split())
@@ -197,12 +211,30 @@ def test_import_idempotent(tmp_db_dir):
     env = dict(os.environ)
     env["XUEFENG_DB_PATH"] = str(db)
     py = sys.executable
-    subprocess.run([py, "-c", "from db.database import init_db; init_db(seed=True)"],
-                   env=env, cwd=_BACKEND, capture_output=True, text=True, check=True)
-    subprocess.run([py, "scripts/import_control_lines.py"],
-                   env=env, cwd=_BACKEND, capture_output=True, text=True, check=True)
-    r2 = subprocess.run([py, "scripts/import_control_lines.py"],
-                        env=env, cwd=_BACKEND, capture_output=True, text=True, check=True)
+    subprocess.run(
+        [py, "-c", "from db.database import init_db; init_db(seed=True)"],
+        env=env,
+        cwd=_BACKEND,
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    subprocess.run(
+        [py, "scripts/import_control_lines.py"],
+        env=env,
+        cwd=_BACKEND,
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    r2 = subprocess.run(
+        [py, "scripts/import_control_lines.py"],
+        env=env,
+        cwd=_BACKEND,
+        capture_output=True,
+        text=True,
+        check=True,
+    )
     # 第二次跑应为 0 新增（幂等）
     assert "新增 0 行" in r2.stdout, r2.stdout
 
@@ -211,12 +243,18 @@ def test_sync_admission_upgrades_to_31_province_official():
     """seed 现在把 31 省官方省控线接入 admission_baselines（含合并批次省的 综合 科目别名），
     且官方行保留 estimated 的 min_rank（不置 0，避免拉垮冲稳保实时排名）。"""
     import os as _os
+
     _bk = os.path.join(_BACKEND, ".bk_tmp")
     db = os.path.join(_bk, f"prov_{os.getpid()}.db")
     env = dict(_os.environ, XUEFENG_DB_PATH=db)
     py = sys.executable
-    r = subprocess.run([py, "-c", "from db.database import init_db; init_db(seed=True)"],
-                       env=env, cwd=_BACKEND, capture_output=True, text=True)
+    r = subprocess.run(
+        [py, "-c", "from db.database import init_db; init_db(seed=True)"],
+        env=env,
+        cwd=_BACKEND,
+        capture_output=True,
+        text=True,
+    )
     assert r.returncode == 0, r.stderr
     checker = os.path.join(_bk, f"chk_{os.getpid()}.py")
     with open(checker, "w", encoding="utf-8") as f:
@@ -237,6 +275,6 @@ def test_sync_admission_upgrades_to_31_province_official():
     out = subprocess.run([py, checker], env=env, cwd=_BACKEND, capture_output=True, text=True)
     assert out.returncode == 0, out.stderr
     n_cov, n_ctrl, sh_rank = (int(x) for x in out.stdout.strip().split())
-    assert n_cov == 31, cov  # 覆盖率 31 省
+    assert n_cov == 31, f"覆盖率应为31省，实际={n_cov}"  # 覆盖率 31 省
     assert n_ctrl == 31
     assert sh_rank > 0, "官方省控线行的 min_rank 不应为 0"

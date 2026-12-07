@@ -13,13 +13,14 @@
 用法：python scripts/build_volunteer_limits_official.py [--commit]
 默认 dry-run 只打印；--commit 才写文件。幂等，可反复重跑。
 """
+
 from __future__ import annotations
 
 import argparse
 import json
 import os
 import sys
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
@@ -44,15 +45,15 @@ def build() -> dict:
             no_official.append(prov)
             continue
         e = dict(item)
-        e["source_url"] = home                    # 本省考试院官网（官方域名）
-        e["source_org"] = EA.authority(prov)      # 官方机构名
+        e["source_url"] = home  # 本省考试院官网（官方域名）
+        e["source_org"] = EA.authority(prov)  # 官方机构名
         e["data_source"] = "official"
         e["source_is_official"] = True
         built[prov] = e
     return {
         "meta": {
             "reference_year": base.get("meta", {}).get("reference_year"),
-            "data_date": datetime.now(timezone.utc).strftime("%Y-%m-%d"),
+            "data_date": datetime.now(UTC).strftime("%Y-%m-%d"),
             "source_type": "provincial_exam_authority",
             "source": "各省教育考试院招生规定（志愿个数为政策事实）；官方入口依据教育部 2025-12 公布的 31 省考试院网址清单",
             "source_url": EA.meta().get("source_url", ""),
@@ -72,12 +73,20 @@ def main(argv=None) -> int:
     p.add_argument("--commit", action="store_true")
     args = p.parse_args(argv)
     out = build()
-    print(json.dumps({
-        "provinces": len(out["provinces"]),
-        "no_official_url": out["no_official_url"],
-        "all_official": all(v["source_is_official"] for v in out["provinces"].values()),
-        "sample": {k: out["provinces"][k]["source_url"] for k in list(out["provinces"])[:3]},
-    }, ensure_ascii=False, indent=2))
+    print(
+        json.dumps(
+            {
+                "provinces": len(out["provinces"]),
+                "no_official_url": out["no_official_url"],
+                "all_official": all(v["source_is_official"] for v in out["provinces"].values()),
+                "sample": {
+                    k: out["provinces"][k]["source_url"] for k in list(out["provinces"])[:3]
+                },
+            },
+            ensure_ascii=False,
+            indent=2,
+        )
+    )
     if not args.commit:
         print("\n[预览] 未写文件。加 --commit 落盘。")
         return 0

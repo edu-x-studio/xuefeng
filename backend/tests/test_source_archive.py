@@ -5,6 +5,7 @@
 - 存证文件不自动变成数据、不提升可信度，状态恒为待人工；
 - 幂等 upsert、路径穿越防护、单条抓取失败隔离。
 """
+
 import os
 import sys
 
@@ -46,8 +47,13 @@ def test_upsert_requires_clickable_link(clean_artifacts):
 
 
 def test_upsert_idempotent(clean_artifacts):
-    kw = dict(year=2025, province="浙江", category="rank_table",
-              source_url="https://www.zjzs.net/notice.html", reason_detail="仅图片")
+    kw = {
+        "year": 2025,
+        "province": "浙江",
+        "category": "rank_table",
+        "source_url": "https://www.zjzs.net/notice.html",
+        "reason_detail": "仅图片",
+    }
     a = SA.upsert(**kw)
     b = SA.upsert(**kw)
     assert a["ok"] and b["ok"]
@@ -60,10 +66,14 @@ def test_archive_bytes_then_file_and_mark(clean_artifacts, tmp_path, monkeypatch
     monkeypatch.setattr(SA, "ARCHIVE_DIR", tmp_path / "archive")
     blob = b"%PDF-1.4 fake scan"
     r = SA.archive_bytes(
-        blob=blob, year=2025, province="上海", category="rank_table",
+        blob=blob,
+        year=2025,
+        province="上海",
+        category="rank_table",
         source_url="https://www.shmeea.edu.cn/page/x.html",
         attachment_url="https://www.shmeea.edu.cn/download/scan.pdf",
-        file_name="scan.pdf", reason="image_only_no_ocr",
+        file_name="scan.pdf",
+        reason="image_only_no_ocr",
     )
     assert r["ok"] and r["sha256"]
     # 存证文件落盘存在，且状态仍为待人工（不自动当数据）
@@ -90,8 +100,9 @@ def test_scan_gaps_produces_clickable_links(clean_artifacts):
     assert items, "扫描应产生缺口待办"
     # 每条待办都必须至少有一个可点链接（核心纪律）
     for it in items:
-        assert it["source_url"] or it["attachment_url"], \
+        assert it["source_url"] or it["attachment_url"], (
             f"{it['province']} {it['year']} 缺口行缺可点链接"
+        )
     # 幂等：再扫一遍不新增
     r2 = SA.scan_gaps()
     assert r2["created"] == 0

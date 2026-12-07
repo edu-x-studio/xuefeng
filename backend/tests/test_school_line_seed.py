@@ -10,14 +10,15 @@ S6 把已入库数据导出成仓库自带种子并提交入库，新环境无�
 
 以免污染其它用例对「权威分级」的断言（例如 health 上报 official=0）。
 """
+
 import json
 import os
 import tempfile
 
-import main
 from fastapi.testclient import TestClient
 from sqlalchemy import delete, select
 
+import main
 from db import session_scope
 from db.models import DataChange, SchoolLine
 from services import school_lines as SL
@@ -25,7 +26,7 @@ from tests.helpers import ready_headers
 
 c = TestClient(main.app)
 
-TEST_YEAR = 2098   # 抓取种子测试专用年份
+TEST_YEAR = 2098  # 抓取种子测试专用年份
 OFFICIAL_YEAR = 2024
 TIER_CODES = ("985", "211")
 
@@ -33,10 +34,13 @@ TIER_CODES = ("985", "211")
 def _cleanup_seed():
     """删掉本文件用例写入的行，恢复库到「无 official 校线」的基线状态。"""
     with session_scope() as s:
-        s.execute(delete(SchoolLine).where(
-            SchoolLine.year == OFFICIAL_YEAR,
-            SchoolLine.data_source == "official",
-            SchoolLine.group_code.in_(TIER_CODES)))
+        s.execute(
+            delete(SchoolLine).where(
+                SchoolLine.year == OFFICIAL_YEAR,
+                SchoolLine.data_source == "official",
+                SchoolLine.group_code.in_(TIER_CODES),
+            )
+        )
         s.execute(delete(SchoolLine).where(SchoolLine.year == TEST_YEAR))
         s.execute(delete(DataChange).where(DataChange.dataset == "school_lines"))
     SL.invalidate_cache()
@@ -51,8 +55,11 @@ def _mk_tmp_dir() -> str:
 
 def _write_temp_seed(path: str, rows: list[dict]) -> None:
     with open(path, "w", encoding="utf-8") as f:
-        json.dump({"meta": {"rows": len(rows), "data_source": "estimated_real"},
-                   "rows": rows}, f, ensure_ascii=False)
+        json.dump(
+            {"meta": {"rows": len(rows), "data_source": "estimated_real"}, "rows": rows},
+            f,
+            ensure_ascii=False,
+        )
 
 
 def test_seed_file_is_committed_not_gitignored():
@@ -92,9 +99,14 @@ def test_import_seed_dry_run_writes_nothing():
     assert report["official"]["available"] > 0
     assert report["inserted"] == 0 and report["updated"] == 0 and report["unchanged"] == 0
     with session_scope() as s:
-        assert s.scalar(select(SchoolLine).where(
-            SchoolLine.data_source == "official",
-            SchoolLine.group_code.in_(TIER_CODES))) is None
+        assert (
+            s.scalar(
+                select(SchoolLine).where(
+                    SchoolLine.data_source == "official", SchoolLine.group_code.in_(TIER_CODES)
+                )
+            )
+            is None
+        )
     _cleanup_seed()
 
 
@@ -106,8 +118,11 @@ def test_import_seed_official_lands_and_is_idempotent():
     assert first["official"]["updated"] == 0
 
     with session_scope() as s:
-        rows = s.scalars(select(SchoolLine).where(
-            SchoolLine.year == OFFICIAL_YEAR, SchoolLine.data_source == "official")).all()
+        rows = s.scalars(
+            select(SchoolLine).where(
+                SchoolLine.year == OFFICIAL_YEAR, SchoolLine.data_source == "official"
+            )
+        ).all()
         assert len(rows) == first["official"]["inserted"]
         assert all(r.batch == "普通类本科批" for r in rows)
         assert all(r.operator for r in rows)
@@ -133,16 +148,41 @@ def test_import_seed_estimated_uses_seed_file():
     """抓取快照按种子文件落库，标 estimated_real（用临时小种子避免动真实 14019 行）。"""
     _cleanup_seed()
     fake = os.path.join(_mk_tmp_dir(), "seed.json")
-    _write_temp_seed(str(fake), [
-        {"year": TEST_YEAR, "province": "河南", "subject": "物理类", "batch": "本科一批",
-         "university": "郑州大学", "university_input": "郑州大学", "group_code": "01",
-         "min_score": 600, "min_rank": 30000, "data_source": "estimated_real",
-         "match_method": "exact", "source_url": "https://example.edu.cn/s/1", "note": "种子测试"},
-        {"year": TEST_YEAR, "province": "河南", "subject": "物理类", "batch": "本科一批",
-         "university": "河南大学", "university_input": "河南大学", "group_code": "02",
-         "min_score": 580, "min_rank": 40000, "data_source": "estimated_real",
-         "match_method": "exact", "source_url": "https://example.edu.cn/s/2", "note": "种子测试"},
-    ])
+    _write_temp_seed(
+        str(fake),
+        [
+            {
+                "year": TEST_YEAR,
+                "province": "河南",
+                "subject": "物理类",
+                "batch": "本科一批",
+                "university": "郑州大学",
+                "university_input": "郑州大学",
+                "group_code": "01",
+                "min_score": 600,
+                "min_rank": 30000,
+                "data_source": "estimated_real",
+                "match_method": "exact",
+                "source_url": "https://example.edu.cn/s/1",
+                "note": "种子测试",
+            },
+            {
+                "year": TEST_YEAR,
+                "province": "河南",
+                "subject": "物理类",
+                "batch": "本科一批",
+                "university": "河南大学",
+                "university_input": "河南大学",
+                "group_code": "02",
+                "min_score": 580,
+                "min_rank": 40000,
+                "data_source": "estimated_real",
+                "match_method": "exact",
+                "source_url": "https://example.edu.cn/s/2",
+                "note": "种子测试",
+            },
+        ],
+    )
     original = SL.SEED_ESTIMATED
     SL.SEED_ESTIMATED = str(fake)
     try:
@@ -173,20 +213,27 @@ def test_seed_admin_endpoints():
     j = st.json()
     assert j["ok"] is True and j["total_seed_rows"] > 0
 
-    r = c.post("/api/admin/school-lines/import-seed", json={"dry_run": True},
-               headers=headers)
+    r = c.post("/api/admin/school-lines/import-seed", json={"dry_run": True}, headers=headers)
     assert r.status_code == 200, r.text
     body = r.json()
     assert body["dry_run"] is True
     assert body["estimated"]["available"] > 0
     assert body["official"]["available"] > 0
     with session_scope() as s:
-        assert s.scalar(select(SchoolLine).where(
-            SchoolLine.data_source == "official",
-            SchoolLine.group_code.in_(TIER_CODES))) is None
+        assert (
+            s.scalar(
+                select(SchoolLine).where(
+                    SchoolLine.data_source == "official", SchoolLine.group_code.in_(TIER_CODES)
+                )
+            )
+            is None
+        )
 
-    bad = c.post("/api/admin/school-lines/import-seed", json={"dry_run": True, "include": ["nope"]},
-                 headers=headers)
+    bad = c.post(
+        "/api/admin/school-lines/import-seed",
+        json={"dry_run": True, "include": ["nope"]},
+        headers=headers,
+    )
     assert bad.status_code == 400
     _cleanup_seed()
 
@@ -209,6 +256,7 @@ def test_verify_seed_detects_corruption():
     d = _mk_tmp_dir()
     bad = os.path.join(d, "bad.json.gz")
     import gzip
+
     with gzip.open(bad, "wt", encoding="utf-8") as f:
         json.dump({"meta": {}, "rows": [{"year": 2099, "university": "郑州大学"}]}, f)
     # 无清单时只看能否解析
@@ -250,11 +298,23 @@ def test_export_seed_gzip_roundtrip():
     """gzip 导出 → 导入闭环：压缩后的种子能原样落回库。"""
     _cleanup_seed()
     with session_scope() as s:
-        s.add(SchoolLine(year=TEST_YEAR, province="河南", subject="物理类", batch="本科一批",
-                         university="郑州大学", university_input="郑州大学", group_code="01",
-                         min_score=601, min_rank=31000, data_source="estimated_real",
-                         match_method="exact", source_url="https://example.edu.cn/s/9",
-                         note="gz roundtrip"))
+        s.add(
+            SchoolLine(
+                year=TEST_YEAR,
+                province="河南",
+                subject="物理类",
+                batch="本科一批",
+                university="郑州大学",
+                university_input="郑州大学",
+                group_code="01",
+                min_score=601,
+                min_rank=31000,
+                data_source="estimated_real",
+                match_method="exact",
+                source_url="https://example.edu.cn/s/9",
+                note="gz roundtrip",
+            )
+        )
     out = os.path.join(_mk_tmp_dir(), "export.json.gz")
     SL.export_seed(path=str(out), data_source="estimated_real", year=TEST_YEAR)
     assert SL.verify_seed(path=str(out))["ok"] is True
@@ -280,11 +340,23 @@ def test_export_seed_roundtrip():
     """导出→导入闭环：导出的种子能原样落回库（用测试年份，避免动真实数据）。"""
     _cleanup_seed()
     with session_scope() as s:
-        s.add(SchoolLine(year=TEST_YEAR, province="河南", subject="物理类", batch="本科一批",
-                         university="郑州大学", university_input="郑州大学", group_code="01",
-                         min_score=601, min_rank=31000, data_source="estimated_real",
-                         match_method="exact", source_url="https://example.edu.cn/s/9",
-                         note="roundtrip"))
+        s.add(
+            SchoolLine(
+                year=TEST_YEAR,
+                province="河南",
+                subject="物理类",
+                batch="本科一批",
+                university="郑州大学",
+                university_input="郑州大学",
+                group_code="01",
+                min_score=601,
+                min_rank=31000,
+                data_source="estimated_real",
+                match_method="exact",
+                source_url="https://example.edu.cn/s/9",
+                note="roundtrip",
+            )
+        )
     out = os.path.join(_mk_tmp_dir(), "export.json")
     SL.export_seed(path=str(out), data_source="estimated_real")
     with open(str(out), encoding="utf-8") as f:

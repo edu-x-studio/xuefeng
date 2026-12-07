@@ -21,6 +21,7 @@ admin 的 /api/admin/sync 需登录鉴权；本入口面向公开的 H5/小程�
 
 不新增任何数据写入逻辑——落库全部复用 rank_store / school_lines / data_sync。
 """
+
 from __future__ import annotations
 
 import logging
@@ -28,7 +29,7 @@ import os
 import threading
 import time
 from collections import defaultdict, deque
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from fastapi import HTTPException
 
@@ -60,6 +61,7 @@ TARGETS = {
 }
 
 import json as _json
+
 _PROVINCES_PATH = os.path.join(os.path.dirname(__file__), "..", "data", "rank_tables")
 _ALLOWED_YEARS = range(2015, 2031)
 
@@ -77,7 +79,9 @@ def _client_ip(request) -> str:
 
 def _check_enabled():
     if not ENABLED:
-        raise HTTPException(status_code=403, detail="该部署未开启前端按需同步（XUEFENG_CLIENT_SYNC=0）")
+        raise HTTPException(
+            status_code=403, detail="该部署未开启前端按需同步（XUEFENG_CLIENT_SYNC=0）"
+        )
 
 
 def _rate_limit(ip: str) -> None:
@@ -93,26 +97,53 @@ def _rate_limit(ip: str) -> None:
         q.append(now)
 
 
-def _audit(kind: str, ip: str, status: str, message: str,
-           total: int = 0, inserted: int = 0, updated: int = 0) -> None:
+def _audit(
+    kind: str,
+    ip: str,
+    status: str,
+    message: str,
+    total: int = 0,
+    inserted: int = 0,
+    updated: int = 0,
+) -> None:
     """审计：写 SyncJob（管理端同步历史可见）+ 结构化日志。"""
     try:
         from db.database import session_scope
         from db.models import SyncJob
+
         with session_scope() as s:
-            job = SyncJob(kind=f"client:{kind}", status=status, operator=ip,
-                          total=total, inserted=inserted, updated=0, skipped=0,
-                          message=(message or "")[:2000],
-                          created_at=datetime.now(timezone.utc),
-                          finished_at=datetime.now(timezone.utc))
+            job = SyncJob(
+                kind=f"client:{kind}",
+                status=status,
+                operator=ip,
+                total=total,
+                inserted=inserted,
+                updated=0,
+                skipped=0,
+                message=(message or "")[:2000],
+                created_at=datetime.now(UTC),
+                finished_at=datetime.now(UTC),
+            )
             s.add(job)
     except Exception as e:  # 审计失败不影响同步主流程
-        _LOGGER.info(_json.dumps({"event": "client_sync_audit_failed", "error": str(e)}, ensure_ascii=False))
-    _LOGGER.info(_json.dumps({
-        "event": "client_sync", "kind": kind, "ip": ip, "status": status,
-        "total": total, "inserted": inserted, "message": (message or "")[:300],
-        "ts": datetime.now(timezone.utc).isoformat(timespec="seconds"),
-    }, ensure_ascii=False))
+        _LOGGER.info(
+            _json.dumps({"event": "client_sync_audit_failed", "error": str(e)}, ensure_ascii=False)
+        )
+    _LOGGER.info(
+        _json.dumps(
+            {
+                "event": "client_sync",
+                "kind": kind,
+                "ip": ip,
+                "status": status,
+                "total": total,
+                "inserted": inserted,
+                "message": (message or "")[:300],
+                "ts": datetime.now(UTC).isoformat(timespec="seconds"),
+            },
+            ensure_ascii=False,
+        )
+    )
 
 
 def catalog() -> dict:
@@ -125,8 +156,7 @@ def catalog() -> dict:
     }
 
 
-def run(target: str, province: str = "", year: int | None = None,
-        ip: str = "unknown") -> dict:
+def run(target: str, province: str = "", year: int | None = None, ip: str = "unknown") -> dict:
     """执行前端按需同步。返回统一结构 {ok, message, ...}。"""
     _check_enabled()
     _rate_limit(ip)
@@ -137,7 +167,8 @@ def run(target: str, province: str = "", year: int | None = None,
         province = (province or "").strip()
         if not province:
             raise HTTPException(status_code=400, detail="一分一段表同步需要指定省份")
-        from rank_sync import REGISTRY, BLOCKED
+        from rank_sync import BLOCKED, REGISTRY
+
         if province not in REGISTRY:
             hint = BLOCKED.get(province, "该省暂未配置一分一段表适配器")
             raise HTTPException(status_code=400, detail=f"{province}：{hint}")
@@ -182,31 +213,46 @@ def _sync_rank_table(province: str, year: int | None, ip: str) -> dict:
     ok = bool(db_rows) and all("error" not in r for r in db_rows)
     msg = f"{province} 同步 {len(db_rows)} 个年份 / {total} 行"
     _audit("rank_table", ip, "success" if ok else "failed", msg, total=total, inserted=total)
-    return {"ok": ok, "message": msg, "province": province,
-            "years": rep["years"], "db": db_rows}
+    return {"ok": ok, "message": msg, "province": province, "years": rep["years"], "db": db_rows}
 
 
 def _sync_school_lines(ip: str) -> dict:
     """幂等播种院校投档线种子（estimated_real + official），无需联网。"""
     from services import school_lines as SL
+
     rep = SL.import_seed(commit=True, operator=f"client:{ip}")
     total = int(rep.get("inserted", 0)) + int(rep.get("updated", 0))
     ok = bool(rep.get("ok"))
     msg = f"院校投档线：新增 {rep.get('inserted', 0)} / 更新 {rep.get('updated', 0)} 行"
-    _audit("school_lines", ip, "success" if ok else "failed", msg,
-           total=total, inserted=int(rep.get("inserted", 0)), updated=int(rep.get("updated", 0)))
+    _audit(
+        "school_lines",
+        ip,
+        "success" if ok else "failed",
+        msg,
+        total=total,
+        inserted=int(rep.get("inserted", 0)),
+        updated=int(rep.get("updated", 0)),
+    )
     return {"ok": ok, "message": msg, **rep}
 
 
 def _sync_admission(ip: str) -> dict:
     """幂等播种录取基线 + 官方省控线覆盖层。"""
     from services import data_sync as DS
+
     rep = DS.run(["admission"], force=True, operator=f"client:{ip}")
     result = (rep.get("results") or {}).get("admission", {})
     totals = result.get("totals") or {}
     total = int(totals.get("total", 0))
     ok = bool(rep.get("ok"))
     msg = result.get("message") or rep.get("message") or "录取数据同步完成"
-    _audit("admission", ip, "success" if ok else "failed", msg,
-           total=total, inserted=int(totals.get("inserted", 0)), updated=int(totals.get("updated", 0)))
+    _audit(
+        "admission",
+        ip,
+        "success" if ok else "failed",
+        msg,
+        total=total,
+        inserted=int(totals.get("inserted", 0)),
+        updated=int(totals.get("updated", 0)),
+    )
     return {"ok": ok, "message": msg, "totals": totals}

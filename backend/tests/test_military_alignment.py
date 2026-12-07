@@ -3,22 +3,25 @@
 背景：旧数据 14 条含 2 对旧名重复（第二/海军军医、第四/空军军医）、
 国防科大用旧名、缺 11 所、全部无来源。本测试锁定修复后的口径，防止回退。
 """
+
 import json
 import os
 
 from fastapi.testclient import TestClient
+from sqlalchemy import select
 
 from db.database import session_scope
 from db.models import AdminUser
 from main import app
-from services import school_lines as SL, unified_universities as UU
-from sqlalchemy import select
+from services import school_lines as SL
+from services import unified_universities as UU
 
 DATA = os.path.join(os.path.dirname(__file__), "..", "data")
 
 
 def _headers():
     from services.admin_auth import create_token, password_stamp
+
     with session_scope() as s:
         u = s.scalar(select(AdminUser).limit(1))
         stamp = password_stamp(u)

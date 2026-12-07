@@ -12,12 +12,12 @@
     python -m rank_sync.manual_import 河南 2026 data/rank_tables/manual/2026/河南.csv --dry-run
     python -m rank_sync.manual_import 河南 2026 data/rank_tables/manual/2026/河南.csv --commit
 """
+
 from __future__ import annotations
 
 import argparse
 import csv
 import json
-import sys
 from pathlib import Path
 
 from rank_sync import common as RSC
@@ -49,16 +49,23 @@ def read_template(path: str | Path) -> dict[str, list[list[int]]]:
     return out
 
 
-def build_doc(province: str, year: int, by_subject: dict[str, list[list[int]]],
-              *, source_url: str = "", note: str = "") -> dict:
+def build_doc(
+    province: str,
+    year: int,
+    by_subject: dict[str, list[list[int]]],
+    *,
+    source_url: str = "",
+    note: str = "",
+) -> dict:
     """强校验全部科类后组装 doc；任一科类不过即整份拒收。"""
     subjects: dict[str, dict] = {}
     for subject, rows in by_subject.items():
         RSC.validate_rows(rows)  # 不过抛 ValueError → 整份拒收
         subjects[subject] = {"rows": rows, "top_note": note[:500]}
     meta = {
-        "year": int(year), "province": province,
-        "data_source": "official",   # 人工从官方公告/文本镜像逐行转录
+        "year": int(year),
+        "province": province,
+        "data_source": "official",  # 人工从官方公告/文本镜像逐行转录
         "source_url": source_url,
         "input_mode": "manual_transcription",  # 明确人工转录，非 OCR、非自动
         "columns": 3,
@@ -67,10 +74,22 @@ def build_doc(province: str, year: int, by_subject: dict[str, list[list[int]]],
     return {"meta": meta, "subjects": subjects}
 
 
-def import_template(province: str, year: int, path: str | Path, *,
-                    commit: bool = False, source_url: str = "", note: str = "") -> dict:
-    report: dict = {"ok": False, "province": province, "year": year,
-                    "file": str(path), "committed": False}
+def import_template(
+    province: str,
+    year: int,
+    path: str | Path,
+    *,
+    commit: bool = False,
+    source_url: str = "",
+    note: str = "",
+) -> dict:
+    report: dict = {
+        "ok": False,
+        "province": province,
+        "year": year,
+        "file": str(path),
+        "committed": False,
+    }
     try:
         by_subject = read_template(path)
         report["parsed_subjects"] = {s: len(r) for s, r in by_subject.items()}
@@ -85,6 +104,7 @@ def import_template(province: str, year: int, path: str | Path, *,
         return report
     saved = RSC.save(doc)
     from services import rank_store
+
     db = rank_store.import_doc(doc, source="manual_transcription")
     report.update({"committed": True, "saved": str(saved), "db": db})
     return report
@@ -99,8 +119,14 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--note", default="人工从官方公告/文本镜像逐行转录")
     ap.add_argument("--commit", action="store_true", help="默认 dry-run；加此参数才落盘+写库")
     args = ap.parse_args(argv)
-    rep = import_template(args.province, args.year, args.csv_path, commit=args.commit,
-                          source_url=args.source_url, note=args.note)
+    rep = import_template(
+        args.province,
+        args.year,
+        args.csv_path,
+        commit=args.commit,
+        source_url=args.source_url,
+        note=args.note,
+    )
     print(json.dumps(rep, ensure_ascii=False, indent=2, default=str))
     return 0 if rep.get("ok") else 1
 

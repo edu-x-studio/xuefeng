@@ -10,6 +10,7 @@
 - 3 列 ``[score, seg, cum]``：多数省只公布一套累计（不分批次加分），
   此时两档取值相同，``lookup`` 返回 ``rank_track="single"`` 以区分。
 """
+
 from __future__ import annotations
 
 import json
@@ -42,14 +43,16 @@ def years() -> list[dict]:
             if not doc:
                 continue
             subs = doc.get("subjects") or {}
-            provs.append({
-                "province": doc["meta"]["province"],
-                "subjects": sorted(subs.keys()),
-                "rows": sum(len(v["rows"]) for v in subs.values()),
-                "source_url": doc["meta"].get("source_url", ""),
-                # 真实抓取时间（向后兼容：新增键，不影响既有调用方）
-                "fetched_at": doc["meta"].get("fetched_at", ""),
-            })
+            provs.append(
+                {
+                    "province": doc["meta"]["province"],
+                    "subjects": sorted(subs.keys()),
+                    "rows": sum(len(v["rows"]) for v in subs.values()),
+                    "source_url": doc["meta"].get("source_url", ""),
+                    # 真实抓取时间（向后兼容：新增键，不影响既有调用方）
+                    "fetched_at": doc["meta"].get("fetched_at", ""),
+                }
+            )
         if provs:
             out.append({"year": int(ydir.name), "provinces": provs})
     return out
@@ -82,9 +85,14 @@ def lookup(year: int, province: str, subject: str, score: int) -> dict | None:
     cum_ben = chosen[2]
     cum_zhuan = chosen[4] if len(chosen) > 4 else chosen[2]
     return {
-        "year": year, "province": province, "subject": subject,
-        "score": score, "matched_score": chosen[0], "exact": chosen[0] == score,
-        "cum_ben": cum_ben, "cum_zhuan": cum_zhuan,
+        "year": year,
+        "province": province,
+        "subject": subject,
+        "score": score,
+        "matched_score": chosen[0],
+        "exact": chosen[0] == score,
+        "cum_ben": cum_ben,
+        "cum_zhuan": cum_zhuan,
         "rank_track": "dual" if len(chosen) > 4 else "single",
         "source_url": d["meta"].get("source_url", ""),
     }

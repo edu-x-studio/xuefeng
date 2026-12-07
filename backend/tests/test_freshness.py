@@ -7,9 +7,10 @@
 - is_stale 与采集窗口判定正确；
 - DATA_DATE 语义显式标注为"仓库版本日"（不是未来日期，也不是观测日）。
 """
+
 import os
 import sys
-from datetime import datetime, timezone
+from datetime import UTC, datetime, timezone
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
@@ -17,9 +18,15 @@ from services import freshness as FR
 
 
 def test_normalize_four_fields():
-    n = FR.normalize(source_year=2024, observed_at="2024-06-25", ingested_at="2024-07-01", carried=True)
-    assert n == {"source_year": 2024, "observed_at": "2024-06-25",
-                 "ingested_at": "2024-07-01", "carried": True}
+    n = FR.normalize(
+        source_year=2024, observed_at="2024-06-25", ingested_at="2024-07-01", carried=True
+    )
+    assert n == {
+        "source_year": 2024,
+        "observed_at": "2024-06-25",
+        "ingested_at": "2024-07-01",
+        "carried": True,
+    }
 
 
 def test_normalize_compat_aliases():
@@ -38,15 +45,15 @@ def test_freshness_label():
 
 
 def test_is_stale():
-    now = datetime(2026, 12, 5, tzinfo=timezone.utc)
+    now = datetime(2026, 12, 5, tzinfo=UTC)
     assert FR.is_stale("2024-06-25", now=now) is True
     assert FR.is_stale("2026-06-25", now=now) is False
     assert FR.is_stale(source_year=2024, now=now) is True
 
 
 def test_acquisition_window():
-    assert FR.in_acquisition_window(datetime(2026, 7, 15, tzinfo=timezone.utc)) is True
-    assert FR.in_acquisition_window(datetime(2026, 12, 5, tzinfo=timezone.utc)) is False
+    assert FR.in_acquisition_window(datetime(2026, 7, 15, tzinfo=UTC)) is True
+    assert FR.in_acquisition_window(datetime(2026, 12, 5, tzinfo=UTC)) is False
 
 
 def test_coverage():
@@ -57,6 +64,7 @@ def test_coverage():
 
 def test_data_lineage_exposes_semantics():
     from services import data_lineage as DL
+
     r = DL.lineage()
     assert r["data_date_semantics"] == "仓库数据版本日期（非数据实际观测日）"
     assert "freshness" in r

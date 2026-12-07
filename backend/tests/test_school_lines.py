@@ -1,12 +1,13 @@
 """院校投档线导入测试（D1）：名称匹配、表格解析、导入幂等、推荐联动、API。"""
+
 import io
 import json
 import uuid
 
-import main
 from fastapi.testclient import TestClient
 from sqlalchemy import delete, select
 
+import main
 from db import session_scope
 from db.models import DataChange, SchoolLine
 from services import school_lines as SL
@@ -14,7 +15,7 @@ from tests.helpers import ready_headers
 
 c = TestClient(main.app)
 
-YEAR = 2098          # 测试专用年份，避免与真实数据冲突
+YEAR = 2098  # 测试专用年份，避免与真实数据冲突
 PROVINCE = "河南"
 SUBJECT = "物理类"
 
@@ -34,14 +35,24 @@ def _cleanup():
     SL.invalidate_cache()
 
 
-def _import(raw: bytes = CSV.encode("utf-8"), filename="lines.csv", dry_run=True, mode="merge",
-            extra=None):
-    data = {"year": YEAR, "province": PROVINCE, "subject": SUBJECT,
-            "source_url": "https://example.edu.cn/lines", "mode": mode,
-            "dry_run": "true" if dry_run else "false"}
+def _import(
+    raw: bytes = CSV.encode("utf-8"), filename="lines.csv", dry_run=True, mode="merge", extra=None
+):
+    data = {
+        "year": YEAR,
+        "province": PROVINCE,
+        "subject": SUBJECT,
+        "source_url": "https://example.edu.cn/lines",
+        "mode": mode,
+        "dry_run": "true" if dry_run else "false",
+    }
     data.update(extra or {})
-    return c.post("/api/admin/school-lines/import", data=data,
-                  files={"file": (filename, raw, "text/csv")}, headers=ready_headers(c))
+    return c.post(
+        "/api/admin/school-lines/import",
+        data=data,
+        files={"file": (filename, raw, "text/csv")},
+        headers=ready_headers(c),
+    )
 
 
 def test_normalize_and_match_university():
@@ -64,7 +75,7 @@ def test_parse_detects_header_after_title_row():
 
 
 def test_parse_rejects_file_without_required_columns():
-    bad = "学校,备注\n清华大学,无\n".encode("utf-8")
+    bad = "学校,备注\n清华大学,无\n".encode()
     parsed = SL.parse_table(bad, "bad.csv")
     assert parsed["ok"] is False and "未识别到表头" in parsed["error"]
 
@@ -119,10 +130,10 @@ def test_invalid_rows_are_reported_not_written():
     _cleanup()
     bad = (
         "院校名称,最低分,最低位次\n"
-        "清华大学,9999,120\n"      # 分数越界
-        "郑州大学,600,0\n"          # 位次越界
-        "河南大学,,\n"              # 两者都空
-    ).encode("utf-8")
+        "清华大学,9999,120\n"  # 分数越界
+        "郑州大学,600,0\n"  # 位次越界
+        "河南大学,,\n"  # 两者都空
+    ).encode()
     j = _import(raw=bad, dry_run=False).json()
     assert j["inserted"] == 0
     assert j["invalid_count"] == 3
@@ -134,7 +145,7 @@ def test_invalid_rows_are_reported_not_written():
 def test_replace_mode_removes_stale_rows():
     _cleanup()
     _import(dry_run=False)
-    smaller = "院校名称,最低分,最低位次,专业组\n清华大学,690,120,01\n".encode("utf-8")
+    smaller = "院校名称,最低分,最低位次,专业组\n清华大学,690,120,01\n".encode()
     j = _import(raw=smaller, dry_run=False, mode="replace").json()
     assert j["deleted"] == 1, "只应删掉文件里没有的郑州大学 02 组"
     with session_scope() as s:
@@ -162,8 +173,10 @@ def test_recommend_attaches_school_line():
     """导入校线后，推荐结果里对应院校应带 min_score/min_rank 且透传真实来源。"""
     _cleanup()
     _import(dry_run=False)
-    r = c.get("/api/recommend/schools", params={"province": PROVINCE, "subject": SUBJECT,
-                                                "user_rank": 5000, "limit": 50})
+    r = c.get(
+        "/api/recommend/schools",
+        params={"province": PROVINCE, "subject": SUBJECT, "user_rank": 5000, "limit": 50},
+    )
     assert r.status_code == 200, r.text
     j = r.json()
     assert j["school_line_hits"] >= 1
@@ -179,9 +192,9 @@ def test_recommend_attaches_school_line():
 def test_group_code_kept_apart():
     """同院校不同专业组应各自成行，不互相覆盖。"""
     _cleanup()
-    raw = ("院校名称,最低分,最低位次,专业组\n"
-           "郑州大学,600,30000,01\n"
-           "郑州大学,580,40000,02\n").encode("utf-8")
+    raw = (
+        "院校名称,最低分,最低位次,专业组\n郑州大学,600,30000,01\n郑州大学,580,40000,02\n"
+    ).encode()
     j = _import(raw=raw, dry_run=False).json()
     assert j["inserted"] == 2
     with session_scope() as s:

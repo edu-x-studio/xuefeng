@@ -6,6 +6,7 @@
 - main.js 注册组件、暴露 entityKey、导航含实体工作台
 - EntityEditor 模板花括号/标签配对（粗校验）
 """
+
 from pathlib import Path
 
 ADMIN = Path(__file__).resolve().parents[1] / "admin"
@@ -36,6 +37,7 @@ def test_entity_editor_exports_component():
 def test_entity_editor_template_balance():
     """模板花括号与 el-drawer/dialog 标签配对。"""
     import re
+
     txt = (ADMIN / "src/components/EntityEditor.js").read_text(encoding="utf-8")
     m = re.search(r"template:\s*`([\s\S]*?)`\s*,?\s*\}\)", txt)
     assert m, "未找到 template 字符串"
@@ -50,7 +52,7 @@ def test_main_registers_editor():
     assert "EntityEditor" in txt
     assert "entityKey" in txt
     # B3：对象库用 entity:<key> 约定直达，不再有独立「实体工作台」入口
-    assert 'key: "entity:university"' in txt or "page.value = \"entity\"" in txt
+    assert 'key: "entity:university"' in txt or 'page.value = "entity"' in txt
 
 
 def test_index_mounts_entity_section():

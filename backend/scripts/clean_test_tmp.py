@@ -21,6 +21,7 @@
 - 默认保留最近 keep-days 天内修改过的目录，避免删掉正在用的测试产物；
 - 删除前打印清单，--dry-run 可先行核对。
 """
+
 from __future__ import annotations
 
 import argparse
@@ -51,8 +52,9 @@ def collect(targets: list[Path], keep_seconds: int) -> list[Path]:
 
 def main() -> None:
     ap = argparse.ArgumentParser(description="清理测试临时目录与 __pycache__")
-    ap.add_argument("--keep-days", type=int, default=7,
-                    help="保留最近 N 天修改过的目录（默认 7，0 表示全删）")
+    ap.add_argument(
+        "--keep-days", type=int, default=7, help="保留最近 N 天修改过的目录（默认 7，0 表示全删）"
+    )
     ap.add_argument("--dry-run", action="store_true", help="只列出不删除")
     ap.add_argument("--include-pycache", action="store_true", help="同时清理 __pycache__")
     args = ap.parse_args()
@@ -66,10 +68,7 @@ def main() -> None:
         print("没有需要清理的目录。")
         return
 
-    freed = sum(
-        sum(f.stat().st_size for f in p.rglob("*") if f.is_file())
-        for p in victims
-    )
+    freed = sum(sum(f.stat().st_size for f in p.rglob("*") if f.is_file()) for p in victims)
     print(f"待清理 {len(victims)} 项，约 {freed / 1024 / 1024:.1f} MB：")
     for p in victims:
         print(f"  - {p.relative_to(BACKEND)}")

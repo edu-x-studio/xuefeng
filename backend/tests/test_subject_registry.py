@@ -6,6 +6,7 @@
 - content 口径综合→综合/未改革，data 口径综合→综合；
 - 兼容导出（各服务的 SUBJECT_ALIASES / RANKTABLE_SUBJECT_ALIASES）仍可用。
 """
+
 import os
 import sys
 
@@ -46,6 +47,7 @@ def test_service_compat_exports():
     from services import admission as A
     from services import equiv_score as E
     from services import same_rank as SR
+
     assert A.SUBJECT_ALIASES["综合/未改革"] == "综合"
     assert E.RANKTABLE_SUBJECT_ALIASES["理科"] == "物理类"
     assert SR.SUBJECT_ALIASES["选考物理"] == "综合"
@@ -53,6 +55,7 @@ def test_service_compat_exports():
 
 def test_major_groups_content_context():
     from services import major_groups as MG
+
     assert MG._norm_subject("物理") == "物理类"
     assert MG._norm_subject("选考物理") == "综合/未改革"
     assert MG._norm_subject("理科") == "物理类"

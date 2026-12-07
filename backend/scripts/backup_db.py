@@ -11,6 +11,7 @@ SQLite 开着 WAL 时，直接复制 .db 可能漏掉未落盘的 -wal 内容。
 这里先 `PRAGMA wal_checkpoint(TRUNCATE)`，再用 sqlite3 的在线备份 API
 （`Connection.backup`）生成一致的快照，运行中也能安全备份。
 """
+
 from __future__ import annotations
 
 import argparse
@@ -30,7 +31,9 @@ from db.database import BASE_DIR, database_url  # noqa: E402
 def _db_path() -> str:
     url = database_url()
     if not url.startswith("sqlite:"):
-        raise SystemExit(f"当前数据库不是 SQLite（{url.split('://')[0]}），请用 pg_dump 之类的工具备份")
+        raise SystemExit(
+            f"当前数据库不是 SQLite（{url.split('://')[0]}），请用 pg_dump 之类的工具备份"
+        )
     path = url.split("sqlite:///", 1)[-1]
     if not os.path.exists(path):
         raise SystemExit(f"数据库文件不存在：{path}")
@@ -49,7 +52,7 @@ def backup(out_dir: str, keep: int = 7, compress: bool = False) -> dict:
         con.execute("PRAGMA wal_checkpoint(TRUNCATE)")
         dst = sqlite3.connect(tmp)
         try:
-            con.backup(dst)          # 在线一致性备份
+            con.backup(dst)  # 在线一致性备份
         finally:
             dst.close()
     finally:
@@ -63,7 +66,9 @@ def backup(out_dir: str, keep: int = 7, compress: bool = False) -> dict:
         os.remove(tmp)
 
     # 只保留最近 keep 份（按文件名里时间戳排序，天然有序）
-    files = sorted(f for f in os.listdir(out_dir) if f.startswith("xuefeng-") and f.endswith((".db", ".db.gz")))
+    files = sorted(
+        f for f in os.listdir(out_dir) if f.startswith("xuefeng-") and f.endswith((".db", ".db.gz"))
+    )
     removed = []
     for old in files[:-keep] if keep > 0 else []:
         os.remove(os.path.join(out_dir, old))

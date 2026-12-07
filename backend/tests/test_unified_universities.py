@@ -6,6 +6,7 @@
 - 军校有稳定虚拟 code、in_national_list=False；
 - code_of 不臆造（匹配不到返回空）。
 """
+
 import os
 import sys
 
@@ -18,12 +19,12 @@ def test_coverage_numbers():
     c = U.coverage()
     assert c["ok"] is True
     assert c["total"] == c["unique_codes"]
-    assert c["total"] >= 2868          # U2：军校扩编后总数增长
+    assert c["total"] >= 2868  # U2：军校扩编后总数增长
     # F1：海南警察学院（教发函2025-303）属教育部名单，national 由 2868 增至 2869
     assert c["national"] >= 2868
     assert any(u["code"] == "4146014944" and u["in_national_list"] for u in U.all())
     assert c["special"] >= 5
-    assert c["military"] >= 10         # U2：军校地基 3 → 14 所
+    assert c["military"] >= 10  # U2：军校地基 3 → 14 所
 
 
 def test_985_count_unified():

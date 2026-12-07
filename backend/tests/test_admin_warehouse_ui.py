@@ -5,6 +5,7 @@
 - 地基口径端点：清单/详情/保存写权威表，且服务层读到更新后的值；
 - 今日待办收口专业待核。
 """
+
 import os
 import sys
 
@@ -37,9 +38,14 @@ def test_majors_endpoint_lists_212():
 
 def test_major_set_code_rejects_clearing_pending_without_code():
     _, h = _admin()
-    r = c.post("/api/admin/majors/口腔医学技术/code", json={
-        "codes": [], "needs_verification": False,
-    }, headers=h)
+    r = c.post(
+        "/api/admin/majors/口腔医学技术/code",
+        json={
+            "codes": [],
+            "needs_verification": False,
+        },
+        headers=h,
+    )
     assert r.status_code == 400, r.text
 
 
@@ -50,10 +56,16 @@ def test_major_set_code_writes_authoritative_and_audits():
     _, h = _admin()
     try:
         # 补一个标准码并清除待核
-        r = c.post("/api/admin/majors/口腔医学技术/code", json={
-            "codes": ["100203TK"], "mapping_type": "standard",
-            "needs_verification": False, "reason": "回归测试补码",
-        }, headers=h)
+        r = c.post(
+            "/api/admin/majors/口腔医学技术/code",
+            json={
+                "codes": ["100203TK"],
+                "mapping_type": "standard",
+                "needs_verification": False,
+                "reason": "回归测试补码",
+            },
+            headers=h,
+        )
         assert r.status_code == 200, r.text
         assert r.json()["ok"] and r.json()["source"] == "db"
         from services import major_catalog as MC
@@ -61,13 +73,20 @@ def test_major_set_code_writes_authoritative_and_audits():
         MC.invalidate_cache()
         assert MC.code_of("口腔医学技术") == "100203TK"
         # 审计轨迹落库
+        from sqlalchemy import select
+
         from db.database import session_scope
         from db.models import DataChange
-        from sqlalchemy import select
+
         with session_scope() as s:
-            ch = s.scalars(select(DataChange).where(
-                DataChange.dataset == "auth:major_catalog",
-                DataChange.reason.like("回归测试补码%")).order_by(DataChange.id.desc())).first()
+            ch = s.scalars(
+                select(DataChange)
+                .where(
+                    DataChange.dataset == "auth:major_catalog",
+                    DataChange.reason.like("回归测试补码%"),
+                )
+                .order_by(DataChange.id.desc())
+            ).first()
         assert ch is not None
     finally:
         if original:

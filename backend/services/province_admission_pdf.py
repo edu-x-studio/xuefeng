@@ -20,6 +20,7 @@
     # doc = {"历史类": [...rows...], "物理类": [...]}
     # 每个 subject 再交给 school_lines.import_official_table(JSON bytes, defaults)
 """
+
 from __future__ import annotations
 
 import io
@@ -78,8 +79,16 @@ def _subject_from_filename(name: str) -> str | None:
     """从官方 PDF 文件名判定科类：普通类（历史）/（物理）等。"""
     if "普通类" not in name and "艺术" not in name and "体育" not in name:
         return None
-    if ("艺术" in name or "体育" in name or "书法" in name or "音乐" in name
-            or "舞蹈" in name or "美术" in name or "播音" in name or "表(导)" in name):
+    if (
+        "艺术" in name
+        or "体育" in name
+        or "书法" in name
+        or "音乐" in name
+        or "舞蹈" in name
+        or "美术" in name
+        or "播音" in name
+        or "表(导)" in name
+    ):
         return None  # 艺体类不走普通批院校池
     if "历史" in name or "文史" in name:
         return "历史类"
@@ -106,9 +115,16 @@ def _header_index(header: list) -> dict[str, int]:
     return idx
 
 
-def parse_pdf(blob: bytes, *, subject: str, year: int, province: str,
-              batch: str = "本科批", source_url: str = "",
-              source_org: str = "") -> dict:
+def parse_pdf(
+    blob: bytes,
+    *,
+    subject: str,
+    year: int,
+    province: str,
+    batch: str = "本科批",
+    source_url: str = "",
+    source_org: str = "",
+) -> dict:
     """解析单份官方投档表 PDF。返回 ``{ok, rows, rejected, stats}``。
 
     ``rows`` 为可直接喂给 ``school_lines.import_official_table`` 的 JSON rows
@@ -122,7 +138,7 @@ def parse_pdf(blob: bytes, *, subject: str, year: int, province: str,
     raw_rows: list[list] = []
     with pdfplumber.open(io.BytesIO(blob)) as pdf:
         for page in pdf.pages:
-            for table in (page.extract_tables() or []):
+            for table in page.extract_tables() or []:
                 for r in table:
                     if not idx:
                         idx = _header_index(r)
@@ -136,9 +152,10 @@ def parse_pdf(blob: bytes, *, subject: str, year: int, province: str,
     rows: list[dict] = []
     rejected: list[dict] = []
     for i, r in enumerate(raw_rows):
-        def cell(key: str) -> Any:
+
+        def cell(key: str, _r: list = r) -> Any:
             j = idx.get(key)
-            return r[j] if j is not None and j < len(r) else None
+            return _r[j] if j is not None and j < len(_r) else None
 
         name = _clean_cell(cell("name"))
         score = _int_of(cell("score"))
@@ -154,25 +171,39 @@ def parse_pdf(blob: bytes, *, subject: str, year: int, province: str,
         if reasons:
             rejected.append({"index": i, "name": name, "reasons": reasons})
             continue
-        rows.append({
-            "university": name,
-            "min_score": score, "min_rank": rank,
-            "group_code": group or "官方投档",
-            "subject": subject, "year": year, "province": province,
-            "batch": batch, "source_url": source_url, "source_org": source_org,
-        })
+        rows.append(
+            {
+                "university": name,
+                "min_score": score,
+                "min_rank": rank,
+                "group_code": group or "官方投档",
+                "subject": subject,
+                "year": year,
+                "province": province,
+                "batch": batch,
+                "source_url": source_url,
+                "source_org": source_org,
+            }
+        )
 
     return {
         "ok": bool(rows),
-        "rows": rows, "rejected": rejected,
-        "stats": {"parsed": len(raw_rows), "accepted": len(rows),
-                  "rejected": len(rejected)},
+        "rows": rows,
+        "rejected": rejected,
+        "stats": {"parsed": len(raw_rows), "accepted": len(rows), "rejected": len(rejected)},
     }
 
 
-def parse_zip(raw: bytes, *, year: int, province: str,
-              source_url: str = "", source_org: str = "",
-              batch: str = "本科批", subjects: list[str] | None = None) -> dict:
+def parse_zip(
+    raw: bytes,
+    *,
+    year: int,
+    province: str,
+    source_url: str = "",
+    source_org: str = "",
+    batch: str = "本科批",
+    subjects: list[str] | None = None,
+) -> dict:
     """解析官方 ZIP 包（内含多份 PDF），按科类归组。
 
     返回 ``{"ok, by_subject: {科类: {ok,rows,rejected,stats}}, stats}``。
@@ -190,9 +221,15 @@ def parse_zip(raw: bytes, *, year: int, province: str,
                 continue
             if subjects and subj not in subjects:
                 continue
-            result = parse_pdf(zf.read(info), subject=subj, year=year,
-                               province=province, batch=batch,
-                               source_url=source_url, source_org=source_org)
+            result = parse_pdf(
+                zf.read(info),
+                subject=subj,
+                year=year,
+                province=province,
+                batch=batch,
+                source_url=source_url,
+                source_org=source_org,
+            )
             result["file"] = filename
             by_subject.setdefault(subj, result)
     return {
@@ -202,12 +239,26 @@ def parse_zip(raw: bytes, *, year: int, province: str,
     }
 
 
-def to_import_json(rows: list[dict], *, province: str, year: int, subject: str,
-                   batch: str, source_url: str, source_org: str = "") -> bytes:
+def to_import_json(
+    rows: list[dict],
+    *,
+    province: str,
+    year: int,
+    subject: str,
+    batch: str,
+    source_url: str,
+    source_org: str = "",
+) -> bytes:
     """把 rows 打包成 import_official_table 可吃的 JSON bytes。"""
     doc = {
-        "meta": {"province": province, "year": year, "subject": subject,
-                 "batch": batch, "source_url": source_url, "source_org": source_org},
+        "meta": {
+            "province": province,
+            "year": year,
+            "subject": subject,
+            "batch": batch,
+            "source_url": source_url,
+            "source_org": source_org,
+        },
         "rows": rows,
     }
     return json.dumps(doc, ensure_ascii=False).encode("utf-8")

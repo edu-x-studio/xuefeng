@@ -1,4 +1,5 @@
 """P0 数据契约单测：全端口径单一真源的纪律守护。"""
+
 import pytest
 
 from services import data_contract as DC
@@ -9,16 +10,30 @@ class TestNormalize:
         for t in DC.SOURCE_TIERS:
             assert DC.normalize(t) == t
 
-    @pytest.mark.parametrize("alias", [
-        "estimated_real", "real", "third_party_text", "third_party_snapshot",
-        "school_line", "db", "third_party_transcribed",
-    ])
+    @pytest.mark.parametrize(
+        "alias",
+        [
+            "estimated_real",
+            "real",
+            "third_party_text",
+            "third_party_snapshot",
+            "school_line",
+            "db",
+            "third_party_transcribed",
+        ],
+    )
     def test_estimates_normalize_to_estimated(self, alias):
         assert DC.normalize(alias) == "estimated"
 
-    @pytest.mark.parametrize("alias", [
-        "official", "official_table", "official_overlay", "static_official_moe",
-    ])
+    @pytest.mark.parametrize(
+        "alias",
+        [
+            "official",
+            "official_table",
+            "official_overlay",
+            "static_official_moe",
+        ],
+    )
     def test_official_aliases(self, alias):
         assert DC.normalize(alias) == "official"
 
@@ -52,7 +67,9 @@ class TestCanBeOfficial:
     def test_transcribed_needs_proof(self):
         assert DC.can_be_official("official_transcribed") is False
         assert DC.can_be_official("official_transcribed", source_url="https://x") is False
-        assert DC.can_be_official("official_transcribed", source_url="https://x", sha256="abc") is True
+        assert (
+            DC.can_be_official("official_transcribed", source_url="https://x", sha256="abc") is True
+        )
 
     def test_estimated_never_official_even_with_proof(self):
         assert DC.can_be_official("estimated_real", source_url="https://x", sha256="abc") is False
@@ -71,7 +88,12 @@ class TestDisplayAndGrade:
         assert DC.grade("estimated_real") == "estimated"
         assert DC.grade("derived") == "estimated"
         assert DC.grade("demo") == "demo"
-        assert set(DC.grade(t) for t in DC.SOURCE_TIERS) <= {"official", "real", "estimated", "demo"}
+        assert {DC.grade(t) for t in DC.SOURCE_TIERS} <= {
+            "official",
+            "real",
+            "estimated",
+            "demo",
+        }
 
 
 class TestMarkDerived:

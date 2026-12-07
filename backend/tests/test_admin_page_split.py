@@ -2,6 +2,7 @@
 
 锁定：lines/foundation 已拆成任务型页面；旧 key 通过别名兼容。
 """
+
 from __future__ import annotations
 
 import pathlib

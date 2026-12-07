@@ -12,13 +12,14 @@
   python scripts/refresh_data_date.py --date 2026-12-05 --reason "..."           # 指定日期
   python scripts/refresh_data_date.py --reason "..." --dry-run                    # 只预览
 """
+
 from __future__ import annotations
 
 import argparse
 import json
 import os
 import sys
-from datetime import date, datetime, timezone
+from datetime import date, datetime
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 CONTENT_FILES = [
@@ -31,6 +32,7 @@ CHANGELOG = os.path.join(ROOT, "backend", "data", "CHANGELOG.md")
 def _active_year() -> int:
     sys.path.insert(0, os.path.join(ROOT, "backend"))
     from services import data_versions as DV
+
     return DV.active_year("admission")
 
 
@@ -38,7 +40,7 @@ def _append_changelog(new_date: str, old_date: str, year: int, reason: str) -> N
     os.makedirs(os.path.dirname(CHANGELOG), exist_ok=True)
     existing = ""
     if os.path.exists(CHANGELOG):
-        with open(CHANGELOG, "r", encoding="utf-8") as f:
+        with open(CHANGELOG, encoding="utf-8") as f:
             existing = f.read()
     header = "# 数据变更日志\n\n> 由 `scripts/refresh_data_date.py` 追加；记录数据口径版本（DATA_DATE）的每次变更。\n"
     if not existing:
@@ -70,7 +72,7 @@ def main() -> int:
     year = _active_year()
     plans = []
     for path in CONTENT_FILES:
-        with open(path, "r", encoding="utf-8") as f:
+        with open(path, encoding="utf-8") as f:
             data = json.load(f)
         old = data.get("DATA_DATE", "")
         plans.append((path, old, target))
@@ -86,7 +88,7 @@ def main() -> int:
         return 0
 
     for path, _, new in plans:
-        with open(path, "r", encoding="utf-8") as f:
+        with open(path, encoding="utf-8") as f:
             data = json.load(f)
         # 保持原有键顺序，仅替换值
         data["DATA_DATE"] = new

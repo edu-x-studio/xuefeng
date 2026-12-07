@@ -6,6 +6,7 @@
 - 运行时端点零外网依赖（服务层无网络调用）；
 - 屏蔽 socket 后，核心查询仍全部可用（离线可用铁证）。
 """
+
 import os
 import sys
 
@@ -14,11 +15,16 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
 def test_new_tables_seeded():
     from services import warehouse as WH
+
     st = WH.status()
     assert st["ok"] is True
     by_key = {u["key"]: u for u in st["units"]}
     # 身份/专业/军校证据/一分一段均已落库且与真源对齐
-    assert by_key["university_identities"]["db_count"] == by_key["university_identities"]["json_count"] > 0
+    assert (
+        by_key["university_identities"]["db_count"]
+        == by_key["university_identities"]["json_count"]
+        > 0
+    )
     assert by_key["major_catalog"]["db_count"] == by_key["major_catalog"]["json_count"] == 212
     assert by_key["military_sources"]["db_count"] == 3
     assert by_key["military_claims"]["db_count"] > 0
@@ -28,9 +34,11 @@ def test_new_tables_seeded():
 
 
 def test_major_code_in_db():
+    from sqlalchemy import select
+
     from db.database import session_scope
     from db.models import Major
-    from sqlalchemy import select
+
     with session_scope() as s:
         row = s.scalar(select(Major).where(Major.name == "计算机科学与技术"))
     assert row is not None
@@ -39,14 +47,18 @@ def test_major_code_in_db():
 
 
 def test_identity_core_fields_in_db():
+    from sqlalchemy import select
+
     from db.database import session_scope
     from db.models import UniversityIdentity
-    from sqlalchemy import select
+
     with session_scope() as s:
-        mil = s.scalars(select(UniversityIdentity).where(
-            UniversityIdentity.is_military.is_(True))).all()
-        police = s.scalars(select(UniversityIdentity).where(
-            UniversityIdentity.is_police.is_(True))).all()
+        mil = s.scalars(
+            select(UniversityIdentity).where(UniversityIdentity.is_military.is_(True))
+        ).all()
+        police = s.scalars(
+            select(UniversityIdentity).where(UniversityIdentity.is_police.is_(True))
+        ).all()
     assert len(mil) >= 20
     assert len(police) >= 30
     assert any(u.code == "MIL_NUDT" for u in mil)
@@ -54,6 +66,7 @@ def test_identity_core_fields_in_db():
 
 def test_warehouse_stats_db_source():
     from services import major_catalog as MC
+
     st = MC.warehouse_stats()
     assert st["ok"] is True
     assert st["source"] == "db"
@@ -62,10 +75,11 @@ def test_warehouse_stats_db_source():
 
 def test_admin_warehouse_endpoint():
     from fastapi.testclient import TestClient
+
     from main import app
+
     c = TestClient(app)
-    r = c.post("/api/admin/login", json={
-        "username": "admin", "password": "xuefeng@2026"})
+    r = c.post("/api/admin/login", json={"username": "admin", "password": "xuefeng@2026"})
     assert r.status_code == 200, r.text
     token = r.json()["token"]
     resp = c.get("/api/admin/warehouse", headers={"Authorization": f"Bearer {token}"})
@@ -76,6 +90,7 @@ def test_admin_warehouse_endpoint():
 def test_offline_no_runtime_network():
     """服务层与路由层不得有运行时外网调用（采集脚本除外）。"""
     import ast
+
     root = os.path.join(os.path.dirname(__file__), "..")
     banned = {"requests", "httpx", "aiohttp"}
     offenders = []
@@ -91,9 +106,12 @@ def test_offline_no_runtime_network():
                     for a in node.names:
                         if a.name.split(".")[0] in banned:
                             offenders.append(f"{sub}/{name}:{a.name}")
-                if isinstance(node, ast.ImportFrom) and node.module:
-                    if node.module.split(".")[0] in banned:
-                        offenders.append(f"{sub}/{name}:{node.module}")
+                if (
+                    isinstance(node, ast.ImportFrom)
+                    and node.module
+                    and node.module.split(".")[0] in banned
+                ):
+                    offenders.append(f"{sub}/{name}:{node.module}")
     assert not offenders, f"运行时出现外网依赖：{offenders}"
 
 
@@ -105,6 +123,7 @@ def test_offline_core_endpoints_with_network_blocked(monkeypatch):
     import socket
 
     from fastapi.testclient import TestClient
+
     from main import app
 
     class Blocked(Exception):
@@ -123,8 +142,14 @@ def test_offline_core_endpoints_with_network_blocked(monkeypatch):
     monkeypatch.setattr(socket.socket, "connect", _guarded)
 
     c = TestClient(app)
-    for path in ("/api/health", "/api/majors", "/api/universities",
-                 "/api/military/graph", "/api/police/graph", "/api/major-groups/universities"):
+    for path in (
+        "/api/health",
+        "/api/majors",
+        "/api/universities",
+        "/api/military/graph",
+        "/api/police/graph",
+        "/api/major-groups/universities",
+    ):
         resp = c.get(path)
         assert resp.status_code == 200, f"{path} -> {resp.status_code}: {resp.text[:200]}"
 
@@ -132,9 +157,16 @@ def test_offline_core_endpoints_with_network_blocked(monkeypatch):
 def test_new_seed_targets_registered():
     """L2/L3：新增 6 个落库目标已在后台同步目录注册且可触发。"""
     from services import data_sync as DS
+
     cat = DS.targets_catalog()
-    for key in ("identity", "major_catalog", "military", "military_scores",
-                "foundation_kv", "rank_segments"):
+    for key in (
+        "identity",
+        "major_catalog",
+        "military",
+        "military_scores",
+        "foundation_kv",
+        "rank_segments",
+    ):
         assert key in cat["seed_targets"], f"{key} 未注册为 seed 目标"
         assert key in cat["targets"], f"{key} 未进入同步目录"
 
@@ -142,6 +174,7 @@ def test_new_seed_targets_registered():
 def test_force_reseed_is_idempotent():
     """强制重灌幂等：第二次全部 skipped，不产生重复行（覆盖 null 字段归一 bug）。"""
     from services import data_sync as DS
+
     r = DS.run(["identity", "major_catalog"], force=True, operator="test")
     assert r.get("ok") is True, r
     for key in ("identity", "major_catalog"):

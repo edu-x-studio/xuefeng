@@ -21,6 +21,7 @@ P6 纪律（third-party demotion）：第三方抓取数据默认 **不作为生
 - 幂等：同一 (年,省,科类,院校,专业组) 重复导入只更新。
 - 不猜数据：匹配不上的院校跳过并计入 unmatched。
 """
+
 from __future__ import annotations
 
 import argparse
@@ -30,7 +31,7 @@ import sys
 import urllib.parse
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor, as_completed
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 
@@ -51,8 +52,13 @@ CRAWLER_API = f"https://api.github.com/repos/{CRAWLER_REPO}/git/trees/main?recur
 RAW_BASE = f"https://raw.githubusercontent.com/{CRAWLER_REPO}/main/"
 
 # 科类归一（旧高考 理科≈物理类、文科≈历史类）
-_SUBJ_MAP = {"理科": "物理类", "文科": "历史类", "综合": "综合",
-             "物理类": "物理类", "历史类": "历史类"}
+_SUBJ_MAP = {
+    "理科": "物理类",
+    "文科": "历史类",
+    "综合": "综合",
+    "物理类": "物理类",
+    "历史类": "历史类",
+}
 
 
 def _http_text(url: str, timeout: int = 60, retries: int = 4) -> str:
@@ -66,6 +72,7 @@ def _http_text(url: str, timeout: int = 60, retries: int = 4) -> str:
             last = e
             if attempt < retries - 1:
                 import time
+
                 time.sleep(2 + attempt * 2)
     raise last or RuntimeError("network")
 
@@ -76,7 +83,11 @@ def fetch_tree(cache_path: str) -> list[dict]:
     else:
         tree = json.loads(_http_text(CRAWLER_API))
         json.dump(tree, open(cache_path, "w", encoding="utf-8"), ensure_ascii=False)
-    return [x for x in tree.get("tree", []) if x["path"].startswith("gaokao_data/") and x["path"].endswith(".json")]
+    return [
+        x
+        for x in tree.get("tree", [])
+        if x["path"].startswith("gaokao_data/") and x["path"].endswith(".json")
+    ]
 
 
 def build_name_map(tree: list[dict]) -> dict[str, str]:
@@ -106,7 +117,7 @@ def target_schools() -> list[str]:
             continue
         by_province.setdefault(u.get("province", ""), []).append(u["name"])
     sampled = []
-    for prov, names in by_province.items():
+    for _prov, names in by_province.items():
         sampled.append(names[0])
     # 限制抽样规模，避免导入过慢
     sampled = sampled[:40]
@@ -119,7 +130,7 @@ def _to_int(v):
     if v is None:
         return None
     s = str(v).strip().replace(",", "")
-    if s in {"", "-", "—", "—", "/", "无", "nan", "None"}:
+    if s in {"", "-", "—", "/", "无", "nan", "None"}:
         return None
     try:
         return int(float(s))
@@ -146,21 +157,23 @@ def parse_school_json(text: str, school_path: str) -> tuple[list[dict], int]:
         if not rank or rank <= 0 or not score or score <= 0:
             continue
         subj = _SUBJ_MAP[subj_raw]
-        out.append({
-            "year": int(d.get("year") or 2025),
-            "province": prov,
-            "subject": subj,
-            "batch": norm_text(r.get("local_batch_name") or ""),
-            "university_input": d.get("name", ""),
-            "group_code": norm_text(str(r.get("special_group") or r.get("sg_name") or "")),
-            "min_score": score,
-            "min_rank": rank,
-            "note": f"掌上高考2025 专业组投档线；选科={r.get('sg_info','') or '—'}；"
-                    f"院校层次={school_level}；院校所在省={school_prov}；"
-                    f"专业组={r.get('sg_name','') or '—'}"
-                    + (f"；专业={r.get('sp_name')}" if r.get("sp_name") else ""),
-            "source_url": RAW_BASE + school_path,
-        })
+        out.append(
+            {
+                "year": int(d.get("year") or 2025),
+                "province": prov,
+                "subject": subj,
+                "batch": norm_text(r.get("local_batch_name") or ""),
+                "university_input": d.get("name", ""),
+                "group_code": norm_text(str(r.get("special_group") or r.get("sg_name") or "")),
+                "min_score": score,
+                "min_rank": rank,
+                "note": f"掌上高考2025 专业组投档线；选科={r.get('sg_info', '') or '—'}；"
+                f"院校层次={school_level}；院校所在省={school_prov}；"
+                f"专业组={r.get('sg_name', '') or '—'}"
+                + (f"；专业={r.get('sp_name')}" if r.get("sp_name") else ""),
+                "source_url": RAW_BASE + school_path,
+            }
+        )
     return out, skipped
 
 
@@ -173,9 +186,19 @@ def import_all(commit: bool, max_workers: int = 6, only: list[str] | None = None
     matched = [(n, name_map[norm_text(n)]) for n in targets if norm_text(n) in name_map]
     unmatched = [n for n in targets if norm_text(n) not in name_map]
 
-    report = {"total_targets": len(targets), "matched": len(matched), "unmatched": unmatched,
-              "schools_ok": 0, "schools_failed": [], "rows_parsed": 0, "skipped_major": 0,
-              "inserted": 0, "updated": 0, "unchanged": 0, "samples": []}
+    report = {
+        "total_targets": len(targets),
+        "matched": len(matched),
+        "unmatched": unmatched,
+        "schools_ok": 0,
+        "schools_failed": [],
+        "rows_parsed": 0,
+        "skipped_major": 0,
+        "inserted": 0,
+        "updated": 0,
+        "unchanged": 0,
+        "samples": [],
+    }
 
     def _fetch_one(item):
         name, path = item
@@ -201,46 +224,73 @@ def import_all(commit: bool, max_workers: int = 6, only: list[str] | None = None
             report["skipped_major"] += skipped
             parsed.append((name, recs))
             if len(report["samples"]) < 5:
-                report["samples"].append({"school": name, "rows": len(recs),
-                                          "sample": recs[0] if recs else None})
+                report["samples"].append(
+                    {"school": name, "rows": len(recs), "sample": recs[0] if recs else None}
+                )
 
     if not commit:
         report["dry_run"] = True
         return report
 
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     with session_scope() as s:
-        for name, recs in parsed:
+        for _name, recs in parsed:
             for rec in recs:
                 canonical, method, _sim = match_university(rec["university_input"])
                 if not canonical:
                     continue
-                row = s.scalar(select(SchoolLine).where(
-                    SchoolLine.year == rec["year"], SchoolLine.province == rec["province"],
-                    SchoolLine.subject == rec["subject"], SchoolLine.university == canonical,
-                    SchoolLine.group_code == rec["group_code"]))
+                row = s.scalar(
+                    select(SchoolLine).where(
+                        SchoolLine.year == rec["year"],
+                        SchoolLine.province == rec["province"],
+                        SchoolLine.subject == rec["subject"],
+                        SchoolLine.university == canonical,
+                        SchoolLine.group_code == rec["group_code"],
+                    )
+                )
                 if row is None:
-                    s.add(SchoolLine(
-                        year=rec["year"], province=rec["province"], subject=rec["subject"],
-                        batch=rec["batch"], university=canonical,
-                        university_input=rec["university_input"][:128],
-                        group_code=rec["group_code"], min_score=rec["min_score"],
-                        min_rank=rec["min_rank"], data_source="estimated_real",
-                        match_method=method, source_url=rec["source_url"],
-                        note=rec["note"], operator="import_crawler", updated_at=now))
+                    s.add(
+                        SchoolLine(
+                            year=rec["year"],
+                            province=rec["province"],
+                            subject=rec["subject"],
+                            batch=rec["batch"],
+                            university=canonical,
+                            university_input=rec["university_input"][:128],
+                            group_code=rec["group_code"],
+                            min_score=rec["min_score"],
+                            min_rank=rec["min_rank"],
+                            data_source="estimated_real",
+                            match_method=method,
+                            source_url=rec["source_url"],
+                            note=rec["note"],
+                            operator="import_crawler",
+                            updated_at=now,
+                        )
+                    )
                     report["inserted"] += 1
                 else:
-                    changed = (row.min_score != rec["min_score"] or row.min_rank != rec["min_rank"]
-                               or row.batch != rec["batch"])
+                    changed = (
+                        row.min_score != rec["min_score"]
+                        or row.min_rank != rec["min_rank"]
+                        or row.batch != rec["batch"]
+                    )
                     if not changed:
                         report["unchanged"] += 1
                         continue
-                    s.add(DataChange(dataset="school_lines", year=rec["year"], action="import",
-                                    entity=f"{rec['province']}/{rec['subject']}/{canonical}",
-                                    field="min_score/min_rank",
-                                    old_value=f"{row.min_score}/{row.min_rank}",
-                                    new_value=f"{rec['min_score']}/{rec['min_rank']}",
-                                    reason="导入掌上高考2025", operator="import_crawler"))
+                    s.add(
+                        DataChange(
+                            dataset="school_lines",
+                            year=rec["year"],
+                            action="import",
+                            entity=f"{rec['province']}/{rec['subject']}/{canonical}",
+                            field="min_score/min_rank",
+                            old_value=f"{row.min_score}/{row.min_rank}",
+                            new_value=f"{rec['min_score']}/{rec['min_rank']}",
+                            reason="导入掌上高考2025",
+                            operator="import_crawler",
+                        )
+                    )
                     row.min_score = rec["min_score"]
                     row.min_rank = rec["min_rank"]
                     row.batch = rec["batch"] or row.batch
@@ -253,20 +303,36 @@ def import_all(commit: bool, max_workers: int = 6, only: list[str] | None = None
 
     # 落库完成后再写报告，避免统计为 0 的陈旧快照
     import json as _json
-    _json.dump(report, open("/tmp/import_report.json", "w", encoding="utf-8"),
-               ensure_ascii=False, default=str)
+
+    _json.dump(
+        report,
+        open("/tmp/import_report.json", "w", encoding="utf-8"),
+        ensure_ascii=False,
+        default=str,
+    )
     return report
 
 
 def main() -> int:
     ap = argparse.ArgumentParser(
-        description="掌上高考2025 投档线：默认仅校验（validate-only），第三方数据不再作为生产源")
-    ap.add_argument("--mode", choices=("validate-only", "commit"), default="validate-only",
-                    help="validate-only（默认，只产出校验报告不写库）/ commit（需配合 --allow-production）")
-    ap.add_argument("--commit", action="store_true",
-                    help="兼容旧用法，等价于 --mode commit；仍需 --allow-production 才写库")
-    ap.add_argument("--allow-production", action="store_true",
-                    help="显式授权将第三方抓取数据写入生产库（P6：第三方默认只校验）")
+        description="掌上高考2025 投档线：默认仅校验（validate-only），第三方数据不再作为生产源"
+    )
+    ap.add_argument(
+        "--mode",
+        choices=("validate-only", "commit"),
+        default="validate-only",
+        help="validate-only（默认，只产出校验报告不写库）/ commit（需配合 --allow-production）",
+    )
+    ap.add_argument(
+        "--commit",
+        action="store_true",
+        help="兼容旧用法，等价于 --mode commit；仍需 --allow-production 才写库",
+    )
+    ap.add_argument(
+        "--allow-production",
+        action="store_true",
+        help="显式授权将第三方抓取数据写入生产库（P6：第三方默认只校验）",
+    )
     ap.add_argument("--max-workers", type=int, default=6)
     ap.add_argument("--only", help="仅重试指定院校（逗号分隔），用于补齐瞬断")
     ap.add_argument("--json", action="store_true")
@@ -275,8 +341,11 @@ def main() -> int:
     commit = args.mode == "commit" or args.commit
     # P6 纪律：第三方为生产源必须显式双重授权；否则强制降级为校验模式。
     if commit and not args.allow_production:
-        print("[P6] 第三方抓取数据默认不作为生产源：已降级为 validate-only。"
-              "如确需入库，请显式追加 --allow-production。", file=sys.stderr)
+        print(
+            "[P6] 第三方抓取数据默认不作为生产源：已降级为 validate-only。"
+            "如确需入库，请显式追加 --allow-production。",
+            file=sys.stderr,
+        )
         commit = False
 
     only = [x.strip() for x in args.only.split(",")] if args.only else None

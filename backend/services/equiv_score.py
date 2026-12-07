@@ -31,6 +31,7 @@
 诚实口径：锚点是稀疏的（每省每科类 3~5 个批次/层次线），区间内线性插值、区间外按端点
 斜率外推并标注 ``extrapolated``。结果仅供学习参考，正式填报以各省考试院一分一段表为准。
 """
+
 import json
 import os
 
@@ -43,8 +44,10 @@ _SAMPLE = os.path.join(_DATA_DIR, "admission_sample.json")
 # 与 admission.SUBJECT_ALIASES 保持一致：内容侧用「综合/未改革」，数据侧用「综合」
 # G3c：科类归一收归 subject_registry 单一真源；保留别名变量向后兼容。
 from services import subject_registry as _SR  # noqa: E402
-SUBJECT_ALIASES = {k: v for k, v in _SR.ALIASES.items()
-                   if k in ("综合/未改革", "综合类", "综合改革", "未改革")}
+
+SUBJECT_ALIASES = {
+    k: v for k, v in _SR.ALIASES.items() if k in ("综合/未改革", "综合类", "综合改革", "未改革")
+}
 # ranktable 口径含全部落盘别名（理科/文科/选考*/科目组合）
 RANKTABLE_SUBJECT_ALIASES = dict(_SR.ALIASES)
 
@@ -80,7 +83,7 @@ def _load_json(path: str) -> dict:
         return _CACHE[path]
     data = {}
     if os.path.exists(path):
-        with open(path, "r", encoding="utf-8") as f:
+        with open(path, encoding="utf-8") as f:
             data = json.load(f)
     _CACHE[path] = data
     return data
@@ -92,6 +95,7 @@ def invalidate_cache() -> None:
 
 
 # ------------------------------------------------------------ 锚点构建
+
 
 def _anchor(tier, score, rank, source, line=None):
     return {"tier": tier, "score": score, "rank": rank, "data_source": source, "line": line}
@@ -156,8 +160,9 @@ def _anchors_from_rank_tables(province: str, subject: str, year: int):
     if target == "综合" and "综合" in subs:
         blocks = [subs["综合"]]
     else:
-        blocks = [blk for raw, blk in subs.items()
-                  if RANKTABLE_SUBJECT_ALIASES.get(raw, raw) == target]
+        blocks = [
+            blk for raw, blk in subs.items() if RANKTABLE_SUBJECT_ALIASES.get(raw, raw) == target
+        ]
     if not blocks:
         return [], None
     seen, out = set(), []
@@ -191,9 +196,13 @@ def _year_of(path: str, default: int) -> int:
 
 def _clean(anchors: list) -> list:
     """排序（位次升序）+ 去掉无效/重复位次项。同一位次保留分数更高者。"""
-    valid = [a for a in anchors
-             if isinstance(a.get("score"), (int, float)) and isinstance(a.get("rank"), (int, float))
-             and a["rank"] > 0]
+    valid = [
+        a
+        for a in anchors
+        if isinstance(a.get("score"), (int, float))
+        and isinstance(a.get("rank"), (int, float))
+        and a["rank"] > 0
+    ]
     valid.sort(key=lambda a: (a["rank"], -a["score"]))
     out = []
     for a in valid:
@@ -231,8 +240,15 @@ def curve(province: str, subject: str, year: int) -> dict:
     anchors = _clean(anchors)
     if len(anchors) < 2:
         return {"ok": False, "error": f"暂无 {province}/{subject} {year} 年的分数—位次锚点"}
-    return {"ok": True, "year": year, "province": province, "subject": subject,
-            "data_source": source, "cohort_size": cohort, "anchors": anchors}
+    return {
+        "ok": True,
+        "year": year,
+        "province": province,
+        "subject": subject,
+        "data_source": source,
+        "cohort_size": cohort,
+        "anchors": anchors,
+    }
 
 
 def available_years(province: str, subject: str) -> list:
@@ -266,17 +282,25 @@ def available_years(province: str, subject: str) -> list:
             if not d:
                 continue
             subs = d.get("subjects") or {}
-            has = ("综合" in subs) if target == "综合" else any(
-                RANKTABLE_SUBJECT_ALIASES.get(k, k) == target for k in subs)
+            has = (
+                ("综合" in subs)
+                if target == "综合"
+                else any(RANKTABLE_SUBJECT_ALIASES.get(k, k) == target for k in subs)
+            )
             if not has:
                 continue
             c = curve(province, subject, y)
             if c.get("ok"):
-                years[y] = {"year": y, "data_source": c["data_source"], "anchors": len(c["anchors"])}
+                years[y] = {
+                    "year": y,
+                    "data_source": c["data_source"],
+                    "anchors": len(c["anchors"]),
+                }
     return sorted(years.values(), key=lambda x: -x["year"])
 
 
 # ------------------------------------------------------------ 插值
+
 
 def _clamp(v, lo, hi):
     return max(lo, min(hi, v))
@@ -332,8 +356,16 @@ def rank_of_score(cur: dict, score: float) -> tuple:
 
 # ------------------------------------------------------------ 换算入口
 
-def convert(province: str, subject: str, year: int, target_year: int,
-            score: float = None, rank: int = None, method: str = "rank") -> dict:
+
+def convert(
+    province: str,
+    subject: str,
+    year: int,
+    target_year: int,
+    score: float | None = None,
+    rank: int | None = None,
+    method: str = "rank",
+) -> dict:
     """等位分换算主入口。
 
     入参：``score`` 与 ``rank`` 至少给一个（同时给出时以 rank 为准）。
@@ -357,7 +389,8 @@ def convert(province: str, subject: str, year: int, target_year: int,
         caveats.append(
             f"源年锚点为「{_SOURCE_LABEL.get(src.get('data_source'), src.get('data_source'))}」、"
             f"目标年为「{_SOURCE_LABEL.get(dst.get('data_source'), dst.get('data_source'))}」，"
-            "两年口径不同，换算偏差可能较大")
+            "两年口径不同，换算偏差可能较大"
+        )
     # 1) 源年：拿到 (score, rank)
     if rank is not None:
         if not (isinstance(rank, int) and not isinstance(rank, bool)) or rank <= 0:
@@ -387,32 +420,68 @@ def convert(province: str, subject: str, year: int, target_year: int,
             t_score, t_ext = score_of_rank(dst, t_rank)
             if t_ext:
                 caveats.append("目标年换算落在锚点区间之外，为端点斜率外推值")
-            return _pack(province, subject, src, dst, s_score, s_rank, t_score, t_rank,
-                         method_used, pct, caveats, t_ext)
+            return _pack(
+                province,
+                subject,
+                src,
+                dst,
+                s_score,
+                s_rank,
+                t_score,
+                t_rank,
+                method_used,
+                pct,
+                caveats,
+                t_ext,
+            )
 
     t_score, t_ext = score_of_rank(dst, s_rank)
     t_rank = s_rank
     if t_ext:
         caveats.append("目标年换算落在锚点区间之外，为端点斜率外推值")
     pct = (s_rank / cohort_src) if cohort_src else None
-    return _pack(province, subject, src, dst, s_score, s_rank, t_score, t_rank,
-                 method_used, pct, caveats, t_ext)
+    return _pack(
+        province,
+        subject,
+        src,
+        dst,
+        s_score,
+        s_rank,
+        t_score,
+        t_rank,
+        method_used,
+        pct,
+        caveats,
+        t_ext,
+    )
 
 
-def _pack(province, subject, src, dst, s_score, s_rank, t_score, t_rank,
-          method, pct, caveats, t_ext) -> dict:
+def _pack(
+    province, subject, src, dst, s_score, s_rank, t_score, t_rank, method, pct, caveats, t_ext
+) -> dict:
     return {
         "ok": True,
-        "province": province, "subject": subject,
-        "from": {"year": src["year"], "score": s_score, "rank": s_rank,
-                 "data_source": src["data_source"], "anchors": src["anchors"]},
-        "to": {"year": dst["year"], "score": t_score, "rank": t_rank,
-               "data_source": dst["data_source"], "anchors": dst["anchors"]},
+        "province": province,
+        "subject": subject,
+        "from": {
+            "year": src["year"],
+            "score": s_score,
+            "rank": s_rank,
+            "data_source": src["data_source"],
+            "anchors": src["anchors"],
+        },
+        "to": {
+            "year": dst["year"],
+            "score": t_score,
+            "rank": t_rank,
+            "data_source": dst["data_source"],
+            "anchors": dst["anchors"],
+        },
         "delta_score": round(t_score - s_score, 1),
         "percentile": round(pct, 4) if pct is not None else None,
         "method": method,
         "extrapolated": bool(t_ext),
         "caveat": "；".join(caveats),
         "note": "锚点为稀疏批次/层次线，区间内线性插值、区间外斜率外推；仅供学习参考，"
-                "正式填报以各省考试院一分一段表为准。",
+        "正式填报以各省考试院一分一段表为准。",
     }

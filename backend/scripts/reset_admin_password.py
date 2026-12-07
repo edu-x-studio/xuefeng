@@ -30,18 +30,18 @@ db_config.json，再读环境变量），确保改的就是服务实际在用的
 - 脚本只打印新密码一次，请立即保存；
 - 请在能访问生产数据库的机器上执行，并确保连的库正确（启动时会打印库地址）。
 """
+
 from __future__ import annotations
 
 import argparse
 import getpass
-import importlib.util
 import json
 import os
 import re
 import secrets
 import string
 import sys
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 
@@ -85,7 +85,9 @@ def _normalize_driver(url: str) -> str:
     drv = DBC.pick_driver(key)
     if not drv or not drv.get("drivername"):
         meta = DBC._dialect_meta(key)
-        installs = "；".join(d.get("install", "") for d in meta.get("drivers", []) if d.get("install"))
+        installs = "；".join(
+            d.get("install", "") for d in meta.get("drivers", []) if d.get("install")
+        )
         raise SystemExit(
             f"数据库 {backend} 未检测到可用驱动，请先安装其一：{installs or '（见 requirements.txt）'}"
         )
@@ -110,8 +112,12 @@ def _random_password(length: int = 20) -> str:
     alphabet = string.ascii_letters + string.digits + "!@#$%^&*-_=+"
     while True:
         pwd = "".join(secrets.choice(alphabet) for _ in range(length))
-        if (any(c.islower() for c in pwd) and any(c.isupper() for c in pwd)
-                and any(c.isdigit() for c in pwd) and any(c in "!@#$%^&*-_=+" for c in pwd)):
+        if (
+            any(c.islower() for c in pwd)
+            and any(c.isupper() for c in pwd)
+            and any(c.isdigit() for c in pwd)
+            and any(c in "!@#$%^&*-_=+" for c in pwd)
+        ):
             return pwd
 
 
@@ -123,9 +129,11 @@ def list_users() -> list[dict]:
                 "username": u.username,
                 "role": u.role,
                 "must_change_password": bool(u.must_change_password),
-                "password_changed_at": u.password_changed_at.isoformat() if u.password_changed_at else None,
+                "password_changed_at": u.password_changed_at.isoformat()
+                if u.password_changed_at
+                else None,
                 "last_login_at": u.last_login_at.isoformat() if u.last_login_at else None,
-                "locked": bool(u.locked_until and u.locked_until > datetime.now(timezone.utc)),
+                "locked": bool(u.locked_until and u.locked_until > datetime.now(UTC)),
             }
             for u in rows
         ]
@@ -135,7 +143,7 @@ def reset_password(username: str, new_password: str) -> dict:
     if len(new_password) < 8:
         raise SystemExit("错误：新密码至少 8 位")
     pwd_hash, salt = seed_mod.hash_password(new_password)
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     with session_scope() as s:
         user = s.scalar(select(AdminUser).where(AdminUser.username == username))
         if user is None:
@@ -154,9 +162,15 @@ def reset_password(username: str, new_password: str) -> dict:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description="雪峰 · 重置管理员密码")
-    parser.add_argument("--username", default=None, help="管理员账号（默认读取环境变量，缺省 admin）")
-    parser.add_argument("--new-password", default=None, help="新密码（≥8 位；省略则交互式隐藏输入）")
-    parser.add_argument("--generate", action="store_true", help="随机生成强密码（与 --new-password 互斥）")
+    parser.add_argument(
+        "--username", default=None, help="管理员账号（默认读取环境变量，缺省 admin）"
+    )
+    parser.add_argument(
+        "--new-password", default=None, help="新密码（≥8 位；省略则交互式隐藏输入）"
+    )
+    parser.add_argument(
+        "--generate", action="store_true", help="随机生成强密码（与 --new-password 互斥）"
+    )
     parser.add_argument("--list", action="store_true", help="只列出所有管理员账号后退出")
     args = parser.parse_args()
 
@@ -164,7 +178,10 @@ def main() -> int:
         url = _connect()
     except Exception as exc:  # 配置/连接异常时给出可操作的提示
         print(f"连接数据库失败：{type(exc).__name__}: {exc}", file=sys.stderr)
-        print("请在 backend/ 目录执行，并检查 XUEFENG_DATABASE_URL / XUEFENG_DB_PATH。", file=sys.stderr)
+        print(
+            "请在 backend/ 目录执行，并检查 XUEFENG_DATABASE_URL / XUEFENG_DB_PATH。",
+            file=sys.stderr,
+        )
         return 2
 
     print(f"目标数据库：{_safe_url(url)}（来源：{active_url_source()}）")
@@ -200,12 +217,18 @@ def main() -> int:
         print(str(exc), file=sys.stderr)
         return 1
 
-    print(json.dumps({
-        "ok": True,
-        "message": "密码已重置，旧令牌已全部失效",
-        "username": result["username"],
-        **({"new_password": new_password} if generated else {}),
-    }, ensure_ascii=False, indent=2))
+    print(
+        json.dumps(
+            {
+                "ok": True,
+                "message": "密码已重置，旧令牌已全部失效",
+                "username": result["username"],
+                **({"new_password": new_password} if generated else {}),
+            },
+            ensure_ascii=False,
+            indent=2,
+        )
+    )
     if generated:
         print("请妥善保存上面的随机密码，登录后可在「系统设置」改成自己好记的密码。")
     else:

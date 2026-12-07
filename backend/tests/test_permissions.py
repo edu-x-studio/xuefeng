@@ -5,22 +5,26 @@
 - 审计聚合端点复用现有数据（零新表）
 - 撤销端点沿用 /changes/{id}/undo
 """
+
 import os
 
 os.environ.setdefault("XUEFENG_DB_PATH", "/tmp/xf_test.db")
 
 from fastapi.testclient import TestClient
+
 from main import app
-from services import permissions as PERM
 from services import admin_auth as auth
+from services import permissions as PERM
 
 client = TestClient(app)
 
 
 def _headers(role: str) -> dict:
     import time
+
     # 用真实令牌 + 指定 role 需匹配账号 role；这里直接构造与账号一致的 token
-    from tests.helpers import ensure_ready_admin, READY_PWD
+    from tests.helpers import READY_PWD, ensure_ready_admin
+
     username = ensure_ready_admin()
     r = client.post("/api/admin/login", json={"username": username, "password": READY_PWD})
     assert r.status_code == 200, r.text
@@ -29,9 +33,10 @@ def _headers(role: str) -> dict:
 
 # ---------------------------------------------------------------- 权限矩阵
 
+
 def test_roles_defined():
     assert {"admin", "operator", "data_officer", "auditor"} <= set(PERM.ROLES)
-    for role, cfg in PERM.ROLES.items():
+    for _role, cfg in PERM.ROLES.items():
         assert {"menus", "actions", "data"} <= set(cfg)
 
 
@@ -55,6 +60,7 @@ def test_unknown_role_denied():
 
 # ---------------------------------------------------------------- API 权限接线
 
+
 def test_audit_endpoint_requires_auth():
     assert client.get("/api/admin/audit-actions").status_code == 401
 
@@ -69,15 +75,18 @@ def test_audit_endpoint_reuses_existing_data():
 
 def test_write_endpoint_exists_and_guards():
     # 用 ready admin（role=admin，全权限）调用不支持写的实体 → 400（非 403 说明权限已放行）
-    r = client.post("/api/admin/entities/university/4111010001",
-                    json={"payload": {}}, headers=_headers("admin"))
+    r = client.post(
+        "/api/admin/entities/university/4111010001", json={"payload": {}}, headers=_headers("admin")
+    )
     assert r.status_code == 400
     assert "不支持" in r.json()["detail"]
 
 
 def test_undo_endpoint_registered():
     paths = [route.path for route in app.routes]
-    assert any("changes" in p and "undo" in p for p in paths), "撤销端点应沿用既有 /changes/{id}/undo"
+    assert any("changes" in p and "undo" in p for p in paths), (
+        "撤销端点应沿用既有 /changes/{id}/undo"
+    )
 
 
 def test_health_registered():
@@ -95,6 +104,7 @@ def test_draft_action_boundary():
 
 def test_draft_endpoints_registered_with_perm():
     from routers import admin as A
+
     paths = {r.path for r in A.router.routes}
     assert "/api/admin/drafts" in paths
     assert "/api/admin/drafts/{draft_id}/confirm" in paths

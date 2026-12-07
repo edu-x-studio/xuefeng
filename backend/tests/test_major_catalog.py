@@ -6,6 +6,7 @@
 - 合并写法多码、等价判断正确；
 - 代码以教育部本科专业目录为准（抽查已知代码）。
 """
+
 import os
 import sys
 
@@ -64,6 +65,9 @@ def test_equivalence():
 
 def test_all_product_majors_registered():
     import json
-    content = json.load(open(os.path.join(os.path.dirname(__file__), "..", "..", "shared", "content.json")))
+
+    content = json.load(
+        open(os.path.join(os.path.dirname(__file__), "..", "..", "shared", "content.json"))
+    )
     for m in content["MAJORS"]:
         assert M.get(m["name"]), f"专业未登记：{m['name']}"

@@ -8,13 +8,13 @@
 5. 恰落在锚点上的分数/位次被误标为「区间外外推」；
 6. 登录锁定到期后失败计数不清零，一次输错立刻再锁 15 分钟。
 """
-from datetime import datetime, timedelta, timezone
 
+from datetime import UTC, datetime, timedelta, timezone
+
+from fastapi.testclient import TestClient
 from sqlalchemy import select
 
 import main
-from fastapi.testclient import TestClient
-
 from db.database import session_scope
 from db.models import AdminUser
 from db.seed import hash_password
@@ -27,6 +27,7 @@ c = TestClient(main.app)
 
 
 # ---------------------------------------------------------------- 院校池完整性
+
 
 def test_recommend_pool_not_truncated_at_1000():
     """专科池应覆盖全部 1560 所，而不是被 limit=1000 截断。"""
@@ -78,6 +79,7 @@ def test_tier_order_is_batch_order():
 
 # ---------------------------------------------------------------- 官方值年份口径
 
+
 def test_official_source_year_surfaced():
     """广东 985/211 入门投档线仍是沿用 2024 的官方值，接口必须带上 source_year/carried。
 
@@ -95,14 +97,17 @@ def test_official_source_year_surfaced():
 
 
 def test_api_recommend_exposes_carried_flag():
-    r = c.get("/api/recommend/schools", params={
-        "province": "广东", "subject": "物理类", "user_rank": 40000, "limit": 1})
+    r = c.get(
+        "/api/recommend/schools",
+        params={"province": "广东", "subject": "物理类", "user_rank": 40000, "limit": 1},
+    )
     assert r.status_code == 200
     tiers = r.json()["tiers"]
     assert any(t["carried"] and t["source_year"] for t in tiers)
 
 
 # ---------------------------------------------------------------- 等位分
+
 
 def test_available_years_excludes_sample():
     years = E.available_years("河南", "物理类")
@@ -132,14 +137,21 @@ def test_lock_expiry_resets_failed_attempts():
         row = s.scalar(select(AdminUser).where(AdminUser.username == username))
         if row is None:
             h, salt = hash_password(pwd)
-            s.add(AdminUser(username=username, password_hash=h, salt=salt,
-                            role="admin", must_change_password=False))
+            s.add(
+                AdminUser(
+                    username=username,
+                    password_hash=h,
+                    salt=salt,
+                    role="admin",
+                    must_change_password=False,
+                )
+            )
     for _ in range(auth.LOGIN_MAX_FAILS):
         auth.login(username, "wrong-pass", ip="10.0.0.1")
     with session_scope() as s:
         row = s.scalar(select(AdminUser).where(AdminUser.username == username))
         assert row.failed_attempts >= auth.LOGIN_MAX_FAILS
-        row.locked_until = datetime.now(timezone.utc) - timedelta(seconds=1)
+        row.locked_until = datetime.now(UTC) - timedelta(seconds=1)
 
     first = auth.login(username, "wrong-pass", ip="10.0.0.1")
     assert first["reason"] == "bad_credentials", "锁定期已过，单次输错不应立即重新锁定"
@@ -149,21 +161,30 @@ def test_lock_expiry_resets_failed_attempts():
 
 # ---------------------------------------------------------------- 校线导入
 
+
 def _import_csv(text: str, filename: str, mode: str) -> dict:
     return SL.import_table(
-        text.encode("utf-8"), filename,
+        text.encode("utf-8"),
+        filename,
         {"province": "西藏", "subject": "物理类", "source_url": "https://example.edu.cn/xz"},
-        dry_run=False, operator="regression", mode=mode)
+        dry_run=False,
+        operator="regression",
+        mode=mode,
+    )
 
 
 def _cleanup_xz_official():
     """清理本文件校线测试写入的「西藏官方」行，避免污染共享测试库（影响 health 断言）。"""
-    from db.models import DataChange, SchoolLine
     from sqlalchemy import delete
 
+    from db.models import DataChange, SchoolLine
+
     with session_scope() as s:
-        s.execute(delete(SchoolLine).where(
-            SchoolLine.province == "西藏", SchoolLine.data_source == "official"))
+        s.execute(
+            delete(SchoolLine).where(
+                SchoolLine.province == "西藏", SchoolLine.data_source == "official"
+            )
+        )
         s.execute(delete(DataChange).where(DataChange.dataset == "school_lines"))
     SL.invalidate_cache()
 
@@ -171,6 +192,7 @@ def _cleanup_xz_official():
 def test_cli_schema_helper_creates_tables():
     """CLI 在全新库上也要能跑（建表幂等），否则 --coverage/--commit 直接崩。"""
     from scripts.import_school_lines import _ensure_schema
+
     _ensure_schema()
     assert SL.coverage()["total"] >= 0
 
@@ -186,13 +208,17 @@ def test_replace_mode_keeps_are_scoped_per_year():
         "2024,西藏大学,500,10000,01\n"
         "2023,西藏大学,490,11000,01\n"
         "2024,西藏藏医药大学,450,20000,01\n",
-        "seed.csv", "merge")
+        "seed.csv",
+        "merge",
+    )
 
     _import_csv(
         "年份,院校名称,最低分,最低位次,专业组\n"
         "2023,西藏大学,490,11000,01\n"
         "2024,西藏藏医药大学,450,20000,01\n",
-        "replace.csv", "replace")
+        "replace.csv",
+        "replace",
+    )
 
     rows_2024 = SL.lines_for("西藏", "物理类", year=2024)["rows"]
     names_2024 = {r["university"] for r in rows_2024}

@@ -8,6 +8,7 @@
 不依赖真实 PDF 二进制：用最小 ZIP + 伪造的一页表格验证解析契约；
 真实广东原表的端到端落库由 import_province_batch.py 的 dry-run/commit 人工验收。
 """
+
 import io
 import json
 import zipfile
@@ -82,12 +83,16 @@ def test_source_manifest_official_only():
 
 
 def test_to_import_json_carries_provenance():
-    rows = [{"university": "北京大学", "min_score": 662, "min_rank": 32,
-             "group_code": "201"}]
+    rows = [{"university": "北京大学", "min_score": 662, "min_rank": 32, "group_code": "201"}]
     raw = PAP.to_import_json(
-        rows, province="广东", year=2024, subject="历史类", batch="本科批",
+        rows,
+        province="广东",
+        year=2024,
+        subject="历史类",
+        batch="本科批",
         source_url="https://eea.gd.gov.cn/ptgk/content/post_4458330.html",
-        source_org="广东省教育考试院")
+        source_org="广东省教育考试院",
+    )
     doc = json.loads(raw)
     assert doc["meta"]["province"] == "广东"
     assert doc["rows"][0]["university"] == "北京大学"

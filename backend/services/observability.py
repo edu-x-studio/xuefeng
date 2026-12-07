@@ -12,6 +12,7 @@
 - 慢请求（默认 > 800ms）标 `level=warn` 并计入 `slow` 指标；
 - `/admin/vendor/*` 静态资源不记访问日志（噪音大、无诊断价值）。
 """
+
 from __future__ import annotations
 
 import json
@@ -20,7 +21,7 @@ import os
 import time
 import uuid
 from collections import deque
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 SLOW_MS = int(os.environ.get("XUEFENG_SLOW_MS", "800"))
 LOG_ACCESS = os.environ.get("XUEFENG_ACCESS_LOG", "1").strip().lower() not in ("0", "false", "no")
@@ -55,10 +56,14 @@ def _record(method: str, path: str, status: int, ms: float, rid: str, ip: str) -
     if error:
         _STATS["errors"] += 1
     record = {
-        "ts": datetime.now(timezone.utc).isoformat(timespec="milliseconds"),
+        "ts": datetime.now(UTC).isoformat(timespec="milliseconds"),
         "level": "warn" if (slow or error) else "info",
-        "rid": rid, "method": method, "path": path, "status": status,
-        "ms": round(ms, 1), "ip": ip,
+        "rid": rid,
+        "method": method,
+        "path": path,
+        "status": status,
+        "ms": round(ms, 1),
+        "ip": ip,
     }
     _RECENT.append(record)
     if LOG_ACCESS:
@@ -100,5 +105,5 @@ def snapshot(recent: int = 20) -> dict:
         "slow": _STATS["slow"],
         "avg_ms": round(_STATS["total_ms"] / total, 1) if total else 0.0,
         "slow_threshold_ms": SLOW_MS,
-        "recent": list(_RECENT)[-max(1, recent):],
+        "recent": list(_RECENT)[-max(1, recent) :],
     }

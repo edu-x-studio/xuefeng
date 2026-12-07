@@ -4,6 +4,7 @@
 用 import_all(commit=False, only=[单校]) 小样本访问 GitHub API，
 对比跑前后 school_lines 行数必须不变。
 """
+
 import os
 
 import pytest
@@ -12,23 +13,25 @@ pytestmark = pytest.mark.network
 
 
 def _count_lines() -> int:
-    from sqlalchemy import select, func
+    from sqlalchemy import func, select
+
     from db.database import session_scope
     from db.models import SchoolLine
+
     with session_scope() as s:
         return int(s.scalar(select(func.count()).select_from(SchoolLine)) or 0)
 
 
 @pytest.mark.skipif(
     os.environ.get("XUEFENG_NETWORK_TEST") != "1",
-    reason="联网回归默认跳过；设置 XUEFENG_NETWORK_TEST=1 并 -m network 开启")
+    reason="联网回归默认跳过；设置 XUEFENG_NETWORK_TEST=1 并 -m network 开启",
+)
 def test_crawler_validate_only_does_not_write_db():
     import scripts.import_crawler_school_lines as CR
 
     before = _count_lines()
     try:
-        report = CR.import_all(commit=False, max_workers=2,
-                               only=["北京大学", "清华大学"])
+        report = CR.import_all(commit=False, max_workers=2, only=["北京大学", "清华大学"])
     except Exception as exc:  # noqa: BLE001 - 外网 502/不可达属环境抖动，非功能失败
         pytest.skip(f"外网不可达（{type(exc).__name__}: {exc}），跳过本次联网回归")
     after = _count_lines()

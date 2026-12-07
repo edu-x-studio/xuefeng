@@ -1,7 +1,8 @@
 """P4 院校专业组建模测试（服务层 + API）。"""
-import main
+
 from fastapi.testclient import TestClient
 
+import main
 from services import major_groups as G
 
 c = TestClient(main.app)
@@ -33,9 +34,17 @@ def test_subject_req_covers_whole_graph():
 def test_graph_entries_have_governance_fields():
     """扩量不能牺牲治理：每条都要带观点来源 / 证据等级 / 复核与失效日期。"""
     _, majors = G._load()
-    bad = [name for name, m in majors.items()
-           if not (m.get("view_source") and m.get("evidence_grade")
-                   and m.get("expires_at") and m.get("reason") and m.get("bias"))]
+    bad = [
+        name
+        for name, m in majors.items()
+        if not (
+            m.get("view_source")
+            and m.get("evidence_grade")
+            and m.get("expires_at")
+            and m.get("reason")
+            and m.get("bias")
+        )
+    ]
     assert not bad, f"缺治理字段的专业：{bad[:10]}"
 
 
@@ -116,6 +125,7 @@ def test_list_universities_filters():
 
 
 # ---------------------------------------------------------------- API
+
 
 def test_api_major_groups():
     r = c.get("/api/major-groups", params={"university": "北京大学", "subject": "物理类"})

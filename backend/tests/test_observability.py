@@ -1,12 +1,13 @@
 """可观测性与备份测试（D3）：request id、访问指标、健康检查、SQLite 一致性备份。"""
+
 import importlib.util
 import os
 import sqlite3
 import tempfile
 
-import main
 from fastapi.testclient import TestClient
 
+import main
 from services import observability as OBS
 
 c = TestClient(main.app)
@@ -44,7 +45,7 @@ def test_metrics_count_requests_and_errors():
 
 
 def test_slow_requests_are_flagged(monkeypatch):
-    monkeypatch.setattr(OBS, "SLOW_MS", 0)   # 阈值降到 0，任何请求都算慢
+    monkeypatch.setattr(OBS, "SLOW_MS", 0)  # 阈值降到 0，任何请求都算慢
     before = OBS.snapshot()["slow"]
     c.get("/api/health")
     assert OBS.snapshot()["slow"] > before

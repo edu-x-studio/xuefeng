@@ -11,6 +11,7 @@
 - 校验不过（累计链断裂/列错位/非降序）整份拒收，绝不部分落盘；
 - 失败不写「半份」文件：解析在内存完成，只有校验通过才落盘。
 """
+
 from __future__ import annotations
 
 import json
@@ -22,10 +23,37 @@ from .provinces import REGISTRY
 
 # 全国 31 个省级行政区（大陆），用于看板排序
 ALL_PROVINCES = [
-    "北京", "天津", "河北", "山西", "内蒙古", "辽宁", "吉林", "黑龙江",
-    "上海", "江苏", "浙江", "安徽", "福建", "江西", "山东", "河南",
-    "湖北", "湖南", "广东", "广西", "海南", "重庆", "四川", "贵州",
-    "云南", "西藏", "陕西", "甘肃", "青海", "宁夏", "新疆",
+    "北京",
+    "天津",
+    "河北",
+    "山西",
+    "内蒙古",
+    "辽宁",
+    "吉林",
+    "黑龙江",
+    "上海",
+    "江苏",
+    "浙江",
+    "安徽",
+    "福建",
+    "江西",
+    "山东",
+    "河南",
+    "湖北",
+    "湖南",
+    "广东",
+    "广西",
+    "海南",
+    "重庆",
+    "四川",
+    "贵州",
+    "云南",
+    "西藏",
+    "陕西",
+    "甘肃",
+    "青海",
+    "宁夏",
+    "新疆",
 ]
 
 # 已探明硬阻碍：不要在每个批次重复踩，看板直接标 blocked 并写原因。
@@ -34,8 +62,10 @@ ALL_PROVINCES = [
 # 「经核实的第三方文本转录」（gaokao.eol.cn）解封，官方图片源仍不 OCR，
 # 缺口逐年登记在各适配器的 KNOWN_GAPS 里。目前真正无处可用的只剩西藏/新疆。
 BLOCKED = {
-    "西藏": ("西藏教育考试院**历年均不公布一分一段表**（非技术障碍，是官方不发布该数据）；"
-             "第三方转录站亦无西藏条目——不 OCR 不臆造"),
+    "西藏": (
+        "西藏教育考试院**历年均不公布一分一段表**（非技术障碍，是官方不发布该数据）；"
+        "第三方转录站亦无西藏条目——不 OCR 不臆造"
+    ),
 }
 
 STATUS_FILE = common.OUT_DIR / "_sync_status.json"
@@ -74,8 +104,7 @@ def _known_years(mod) -> set[int]:
     （并排多栏版式的独立登记，避免与逐年单栏 PAGES 混淆）。取并集，新形态不必再改编排层。
     """
     out: set[int] = set()
-    for attr in ("NOTICES", "PDFS", "PAGES", "SOURCES",
-                 "BLOCKED_PAGES", "MULTITRACK_PAGES"):
+    for attr in ("NOTICES", "PDFS", "PAGES", "SOURCES", "BLOCKED_PAGES", "MULTITRACK_PAGES"):
         out |= set(getattr(mod, attr, {}) or {})
     return out
 
@@ -101,15 +130,25 @@ def entry(province: str) -> dict:
         }
     if province in BLOCKED:
         return {
-            "province": province, "status": "blocked", "note": BLOCKED[province],
-            "site": "", "scheme": "", "subjects": [], "years": [],
+            "province": province,
+            "status": "blocked",
+            "note": BLOCKED[province],
+            "site": "",
+            "scheme": "",
+            "subjects": [],
+            "years": [],
             "covered_years": sorted(covered),
             "covered": {str(y): v for y, v in sorted(covered.items())},
             "last_sync": last,
         }
     return {
-        "province": province, "status": "planned", "note": "站点可达但尚未写适配器",
-        "site": "", "scheme": "", "subjects": [], "years": [],
+        "province": province,
+        "status": "planned",
+        "note": "站点可达但尚未写适配器",
+        "site": "",
+        "scheme": "",
+        "subjects": [],
+        "years": [],
         "covered_years": sorted(covered),
         "covered": {str(y): v for y, v in sorted(covered.items())},
         "last_sync": last,
@@ -161,8 +200,12 @@ def _record(province: str, report: dict) -> None:
     STATUS_FILE.write_text(json.dumps(doc, ensure_ascii=False, indent=1), encoding="utf-8")
 
 
-def sync(province: str, years: list[int] | None = None, dry_run: bool = False,
-         out_dir: Path | None = None) -> dict:
+def sync(
+    province: str,
+    years: list[int] | None = None,
+    dry_run: bool = False,
+    out_dir: Path | None = None,
+) -> dict:
     """采一个省（可指定年份），逐年解析 → 强校验 → 落盘。
 
     返回逐年的明细，``ok`` 只有全部年份都成功才为 True。
@@ -171,8 +214,15 @@ def sync(province: str, years: list[int] | None = None, dry_run: bool = False,
     t0 = time.time()
     if province not in REGISTRY:
         hint = BLOCKED.get(province, "尚未实现该省适配器")
-        return {"ok": False, "province": province, "error": hint,
-                "years": [], "saved": 0, "failed": 0, "elapsed_ms": 0}
+        return {
+            "ok": False,
+            "province": province,
+            "error": hint,
+            "years": [],
+            "saved": 0,
+            "failed": 0,
+            "elapsed_ms": 0,
+        }
     mod = REGISTRY[province]
     known = _known_years(mod)
     wanted = sorted(years or known, reverse=True)
@@ -181,8 +231,9 @@ def sync(province: str, years: list[int] | None = None, dry_run: bool = False,
     for year in wanted:
         if year not in known:
             gap = getattr(mod, "KNOWN_GAPS", {}).get(year)
-            results.append({"year": year, "ok": False, "skipped": True,
-                            "error": gap or "该年未登记通知页"})
+            results.append(
+                {"year": year, "ok": False, "skipped": True, "error": gap or "该年未登记通知页"}
+            )
             failed += 1
             continue
         try:
@@ -191,20 +242,27 @@ def sync(province: str, years: list[int] | None = None, dry_run: bool = False,
             rows = sum(len(v.get("rows") or []) for v in subs.values())
             if not dry_run:
                 common.save(doc, out_dir)
-            results.append({
-                "year": year, "ok": True, "rows": rows,
-                "subjects": {k: len(v.get("rows") or []) for k, v in subs.items()},
-                "source_url": doc["meta"].get("source_url", ""),
-                "attachment_sha256": doc["meta"].get("attachment_sha256", ""),
-            })
+            results.append(
+                {
+                    "year": year,
+                    "ok": True,
+                    "rows": rows,
+                    "subjects": {k: len(v.get("rows") or []) for k, v in subs.items()},
+                    "source_url": doc["meta"].get("source_url", ""),
+                    "attachment_sha256": doc["meta"].get("attachment_sha256", ""),
+                }
+            )
             saved += 1
         except Exception as exc:  # noqa: BLE001 - 逐年隔离失败
             results.append({"year": year, "ok": False, "error": f"{type(exc).__name__}: {exc}"})
             failed += 1
     report = {
         "ok": failed == 0 and saved > 0,
-        "province": province, "dry_run": dry_run,
-        "years": results, "saved": saved, "failed": failed,
+        "province": province,
+        "dry_run": dry_run,
+        "years": results,
+        "saved": saved,
+        "failed": failed,
         "elapsed_ms": int((time.time() - t0) * 1000),
     }
     if not dry_run:

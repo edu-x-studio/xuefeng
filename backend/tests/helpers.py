@@ -3,6 +3,7 @@
 D2 之后，仍使用初始密码的账号会被 `require_admin_ready` 拒绝写操作，
 所以写接口相关测试需要一个 must_change_password=False 的账号。
 """
+
 from __future__ import annotations
 
 from sqlalchemy import select
@@ -21,8 +22,15 @@ def ensure_ready_admin() -> str:
         row = s.scalar(select(AdminUser).where(AdminUser.username == READY_USER))
         if row is None:
             pwd_hash, salt = hash_password(READY_PWD)
-            s.add(AdminUser(username=READY_USER, password_hash=pwd_hash, salt=salt,
-                            role="admin", must_change_password=False))
+            s.add(
+                AdminUser(
+                    username=READY_USER,
+                    password_hash=pwd_hash,
+                    salt=salt,
+                    role="admin",
+                    must_change_password=False,
+                )
+            )
         else:
             row.must_change_password = False
             row.failed_attempts = 0

@@ -2,6 +2,7 @@
 
 不带省份参数时只打印看板（哪些省 ready / 已落盘哪些年），不发起抓取。
 """
+
 from __future__ import annotations
 
 import argparse

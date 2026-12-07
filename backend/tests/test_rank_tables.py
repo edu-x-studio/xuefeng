@@ -11,6 +11,7 @@
 注意：解析器对真实 PDF 的端到端验证依赖网络与体积，不在单测内做；
 落盘 JSON 本身就是解析结果的快照，其不变量由第 1 组测试守护。
 """
+
 from __future__ import annotations
 
 import importlib
@@ -68,11 +69,21 @@ _LANDED_SOURCES = ("official", "third_party_text")
 # 科类标签白名单。新高考省用 物理类/历史类；老文理省沿用源站标签
 # （文科/理科、文史类/理工类）；山西 2025 起用「历史/物理科目组合」；3+3 省用综合。
 _LANDED_SUBJECTS = (
-    "物理类", "历史类", "综合",
-    "文科", "理科", "文史类", "理工类",
-    "历史科目组合", "物理科目组合",
-    "选考物理", "选考化学", "选考生物",
-    "选考思想政治", "选考历史", "选考地理",
+    "物理类",
+    "历史类",
+    "综合",
+    "文科",
+    "理科",
+    "文史类",
+    "理工类",
+    "历史科目组合",
+    "物理科目组合",
+    "选考物理",
+    "选考化学",
+    "选考生物",
+    "选考思想政治",
+    "选考历史",
+    "选考地理",
 )
 
 
@@ -95,7 +106,8 @@ def test_landed_json_structure_and_invariants():
             # 老适配器只在 meta 级带 source_url（科类级为空），落库时按
             # blk.get("source_url") or meta["source_url"] 取——校验「实际生效的那个」
             assert (blk.get("source_url") or meta["source_url"]).startswith(
-                ("http://", "https://")), f
+                ("http://", "https://")
+            ), f
             rows = blk["rows"]
             assert len(rows) > 100, f  # 一分一段表至少几百行
             width = len(rows[0])
@@ -121,22 +133,35 @@ def test_landed_json_structure_and_invariants():
 def test_rows_from_lines_layouts_and_noise():
     # 版式 A（2025 物理）：列在 x≈68/191/283/375/476
     la = [
-        (68.5, 100.0, "697（含以上）"), (191.1, 100.0, "19"), (283.4, 100.0, "19"),
-        (375.7, 100.0, "19"), (476.6, 100.0, "19"),
-        (96.2, 87.0, "696"), (191.1, 87.0, "13"), (283.4, 87.0, "32"),
-        (375.7, 87.0, "13"), (476.6, 87.0, "32"),
+        (68.5, 100.0, "697（含以上）"),
+        (191.1, 100.0, "19"),
+        (283.4, 100.0, "19"),
+        (375.7, 100.0, "19"),
+        (476.6, 100.0, "19"),
+        (96.2, 87.0, "696"),
+        (191.1, 87.0, "13"),
+        (283.4, 87.0, "32"),
+        (375.7, 87.0, "13"),
+        (476.6, 87.0, "32"),
     ]
     # 版式 B（2025 历史）：整体左移 ~57pt（y 错开，避免与版式 A 撞成一行）
     lb = [
-        (120.7, 60.0, "672（含以上）"), (217.9, 60.0, "19"), (292.4, 60.0, "19"),
-        (367.9, 60.0, "19"), (443.4, 60.0, "19"),
+        (120.7, 60.0, "672（含以上）"),
+        (217.9, 60.0, "19"),
+        (292.4, 60.0, "19"),
+        (367.9, 60.0, "19"),
+        (443.4, 60.0, "19"),
     ]
     # 噪声：标题/表头/页脚/孤立行必须被剔除
     noise = [
         (136.9, 130.0, "广东省2025年高考普通类（历史）分数段统计表"),
-        (129.6, 122.0, "文化总分"), (186.1, 121.0, "分数段人数（含本"), (204.1, 119.0, "科加分）"),
-        (247.8, 115.0, "本科"), (397.8, 115.0, "专科"),
-        (60.0, 90.0, "第 1 页，共 12页"), (50.0, 88.0, "广东省教育考试院"),
+        (129.6, 122.0, "文化总分"),
+        (186.1, 121.0, "分数段人数（含本"),
+        (204.1, 119.0, "科加分）"),
+        (247.8, 115.0, "本科"),
+        (397.8, 115.0, "专科"),
+        (60.0, 90.0, "第 1 页，共 12页"),
+        (50.0, 88.0, "广东省教育考试院"),
         (300.0, 50.0, "孤行"),
     ]
     rows = _rows_from_lines(la + lb + noise)
@@ -151,10 +176,17 @@ def test_rows_from_lines_wide_numbers_keep_columns():
     # 5 位数累计（x 左移）不能把相邻列并进来
     lines = []
     y = 100.0
-    for i, (s, sb, cb, sz, cz) in enumerate([(700, 6, 6, 6, 6), (699, 3, 9, 3, 9), (698, 1, 10, 1, 10)]):
+    for i, (s, sb, cb, sz, cz) in enumerate(
+        [(700, 6, 6, 6, 6), (699, 3, 9, 3, 9), (698, 1, 10, 1, 10)]
+    ):
         yy = y - i * 13
-        lines += [(96.0, yy, str(s)), (211.0, yy, str(sb)), (270.5, yy, str(cb)),
-                  (355.0, yy, str(sz)), (425.0, yy, str(cz))]
+        lines += [
+            (96.0, yy, str(s)),
+            (211.0, yy, str(sb)),
+            (270.5, yy, str(cb)),
+            (355.0, yy, str(sz)),
+            (425.0, yy, str(cz)),
+        ]
     rows = _rows_from_lines(lines)
     assert [r[0] for r in rows] == ["700", "699", "698"]
     assert rows[2] == ["698", 1, 10, 1, 10]
@@ -167,10 +199,10 @@ def test_validate_rows_accepts_good_and_rejects_bad():
     good = [[697, 19, 19, 19, 19], [696, 13, 32, 13, 32], [695, 7, 39, 7, 39]]
     validate_rows(good)
     for bad in (
-        [[697, 19, 10, 19, 19]],                      # 首行累计 < 本段（负数前缀，不可能）
+        [[697, 19, 10, 19, 19]],  # 首行累计 < 本段（负数前缀，不可能）
         [[697, 19, 19, 19, 19], [696, 13, 31, 13, 32]],  # 本科累计断裂
-        [[697, 19, 19, 19, 19], [697, 0, 19, 0, 19]],    # 分数非严格降序
-        [[697, -1, -1, 19, 19]],                      # 负数
+        [[697, 19, 19, 19, 19], [697, 0, 19, 0, 19]],  # 分数非严格降序
+        [[697, -1, -1, 19, 19]],  # 负数
     ):
         try:
             validate_rows(bad)
@@ -227,7 +259,11 @@ def _run_import(db: Path, *args: str) -> subprocess.CompletedProcess:
     env = dict(os.environ, XUEFENG_DB_PATH=str(db), TMPDIR="/tmp")
     return subprocess.run(
         [sys.executable, str(_BACKEND / "scripts" / "import_rank_tables.py"), *args],
-        env=env, cwd=str(_BACKEND), capture_output=True, text=True, timeout=300,
+        env=env,
+        cwd=str(_BACKEND),
+        capture_output=True,
+        text=True,
+        timeout=300,
     )
 
 
@@ -294,7 +330,8 @@ def test_api_rank_tables_endpoints():
     subj = sorted(doc["subjects"])[0]
     score = doc["subjects"][subj]["rows"][10][0]
     r = _client().get(
-        f"/api/rank-tables/lookup?year={y0}&province={p0}&subject={subj}&score={score}")
+        f"/api/rank-tables/lookup?year={y0}&province={p0}&subject={subj}&score={score}"
+    )
     assert r.status_code == 200
     assert r.json()["exact"] is True
 
@@ -333,13 +370,18 @@ def test_lookup_single_track_marks_rank_track(monkeypatch):
     tmpdir = Path(tempfile.mkdtemp(dir=str(base)))
     (tmpdir / "2099").mkdir(parents=True)
     doc = {
-        "meta": {"year": 2099, "province": "测试省", "data_source": "official",
-                 "source_url": "https://example.edu.cn/notice.html"},
+        "meta": {
+            "year": 2099,
+            "province": "测试省",
+            "data_source": "official",
+            "source_url": "https://example.edu.cn/notice.html",
+        },
         # 故意留出 699 的缺口，用于验证「非精确命中取位次上界」
         "subjects": {"综合": {"rows": [[700, 2, 5], [698, 4, 12], [697, 3, 15]]}},
     }
     (tmpdir / "2099" / "测试省.json").write_text(
-        json.dumps(doc, ensure_ascii=False), encoding="utf-8")
+        json.dumps(doc, ensure_ascii=False), encoding="utf-8"
+    )
     monkeypatch.setattr(RT, "DATA", tmpdir)
     RT._load.cache_clear()
     try:
@@ -444,13 +486,21 @@ def test_admin_rank_sync_endpoint_requires_auth_and_delegates(monkeypatch):
 
     def fake_sync(province, years=None, dry_run=False, out_dir=None):
         seen.update(province=province, years=years, dry_run=dry_run)
-        return {"ok": True, "province": province, "dry_run": dry_run,
-                "years": [{"year": 2025, "ok": True, "rows": 3, "subjects": {"综合": 3}}],
-                "saved": 1, "failed": 0}
+        return {
+            "ok": True,
+            "province": province,
+            "dry_run": dry_run,
+            "years": [{"year": 2025, "ok": True, "rows": 3, "subjects": {"综合": 3}}],
+            "saved": 1,
+            "failed": 0,
+        }
 
     monkeypatch.setattr(rank_sync, "sync", fake_sync)
-    r = client.post("/api/admin/rank-tables/sync", headers=headers,
-                    json={"province": "浙江", "dry_run": True, "write_db": False})
+    r = client.post(
+        "/api/admin/rank-tables/sync",
+        headers=headers,
+        json={"province": "浙江", "dry_run": True, "write_db": False},
+    )
     assert r.status_code == 200, r.text
     body = r.json()
     assert body["ok"] is True and body["db"] == []
@@ -465,8 +515,11 @@ def test_admin_rank_sync_blocked_province_is_400():
     headers = ready_headers(client)
     # 四川已解封（第三方文本转录），改用当前真正受阻的省
     blocked_prov = next(iter(BLOCKED))
-    r = client.post("/api/admin/rank-tables/sync", headers=headers,
-                    json={"province": blocked_prov, "dry_run": True, "write_db": False})
+    r = client.post(
+        "/api/admin/rank-tables/sync",
+        headers=headers,
+        json={"province": blocked_prov, "dry_run": True, "write_db": False},
+    )
     assert r.status_code == 400, r.text
 
 
@@ -487,8 +540,10 @@ def test_parse_html_table_dual_track_keeps_both_tracks():
     rows, note, below, alt = RSC.parse_html_table(html, tracks=True)
     # 主轨 = 含全国性加分（投档位次口径），不是地方性加分轨
     assert rows == [[692, 8, 57], [691, 13, 70], [690, 4, 74]]
-    assert alt == {"label": "含全国性和地方性加分",
-                   "rows": [[692, 8, 59], [691, 11, 70], [690, 4, 74]]}
+    assert alt == {
+        "label": "含全国性和地方性加分",
+        "rows": [[692, 8, 59], [691, 11, 70], [690, 4, 74]],
+    }
     assert below == {"score_below": 100, "seg": 1226, "cum": 1300}
     validate_rows(rows)
     validate_rows(alt["rows"])  # 副轨也必须自洽，否则整份都不可信
@@ -499,9 +554,11 @@ def test_parse_html_table_dual_track_keeps_both_tracks():
 def test_parse_html_table_single_track_has_no_alt():
     from rank_sync import common as RSC
 
-    html = ("<table><tr><td>档分</td><td>本段人数</td><td>累计人数</td></tr>"
-            "<tr><td>690</td><td>3</td><td>3</td></tr>"
-            "<tr><td>689</td><td>5</td><td>8</td></tr></table>")
+    html = (
+        "<table><tr><td>档分</td><td>本段人数</td><td>累计人数</td></tr>"
+        "<tr><td>690</td><td>3</td><td>3</td></tr>"
+        "<tr><td>689</td><td>5</td><td>8</td></tr></table>"
+    )
     rows, note, below, alt = RSC.parse_html_table(html, tracks=True)
     assert alt is None and below is None
     assert note == ""  # 首行 累计==本段（顶分单独一行）时不给顶部备注
@@ -520,6 +577,7 @@ def test_fetch_retries_through_error_page(monkeypatch):
         def raise_for_status(self):
             if self.status_code >= 400:
                 import requests
+
                 raise requests.exceptions.HTTPError("boom")
 
     bad = b"<html><head><title>404 Not Found</title></head><body>nginx/1.18.0</body></html>"
@@ -539,6 +597,7 @@ def test_fetch_retries_through_error_page(monkeypatch):
 # ---------------------------------------------------------------------------
 def _sx_parse(html):
     from rank_sync.provinces import shaanxi as SX
+
     return SX.parse_table(html)
 
 
@@ -622,11 +681,11 @@ def test_anhui_clean_lines_splits_merged_cell_and_drops_footer():
     from rank_sync.provinces import anhui as AH
 
     lines = [
-        (62.3, 82.3, 500.0, "分数"),                      # 表头（不参与）
+        (62.3, 82.3, 500.0, "分数"),  # 表头（不参与）
         (51.1, 96.0, 490.0, "637及以上"),
         (136.3, 146.5, 490.0, "22"),
         (187.0, 197.0, 490.0, "22"),
-        (166.7, 246.0, 478.0, "162638 200及以下"),        # 黏连行
+        (166.7, 246.0, 478.0, "162638 200及以下"),  # 黏连行
         (271.1, 296.1, 478.3, "17015"),
         (315.7, 345.8, 478.0, "182811"),
         (384.7, 456.2, 20.0, "第 1 页，共 6 页"),
@@ -666,13 +725,24 @@ def test_anhui_parse_page_below_bucket_with_numbers():
 
     cells = [
         # 组0（列右边界 96/146/197）
-        (81.0, 96.0, 200.0, "300"), (131.0, 146.0, 200.0, "10"), (167.0, 197.0, 200.0, "10"),
-        (81.0, 96.0, 188.0, "299"), (131.0, 146.0, 188.0, "8"), (167.0, 197.0, 188.0, "18"),
-        (81.0, 96.0, 176.0, "298"), (131.0, 146.0, 176.0, "7"), (167.0, 197.0, 176.0, "25"),
+        (81.0, 96.0, 200.0, "300"),
+        (131.0, 146.0, 200.0, "10"),
+        (167.0, 197.0, 200.0, "10"),
+        (81.0, 96.0, 188.0, "299"),
+        (131.0, 146.0, 188.0, "8"),
+        (167.0, 197.0, 188.0, "18"),
+        (81.0, 96.0, 176.0, "298"),
+        (131.0, 146.0, 176.0, "7"),
+        (167.0, 197.0, 176.0, "25"),
         # 组1（列右边界 247/297/347），末行是「200及以下」桶（接得上累计链）
-        (232.0, 247.0, 200.0, "200"), (282.0, 297.0, 200.0, "5"), (317.0, 347.0, 200.0, "30"),
-        (232.0, 247.0, 188.0, "199"), (282.0, 297.0, 188.0, "6"), (317.0, 347.0, 188.0, "36"),
-        (232.0, 247.0, 176.0, "200及以下"), (282.0, 297.0, 176.0, "9"),
+        (232.0, 247.0, 200.0, "200"),
+        (282.0, 297.0, 200.0, "5"),
+        (317.0, 347.0, 200.0, "30"),
+        (232.0, 247.0, 188.0, "199"),
+        (282.0, 297.0, 188.0, "6"),
+        (317.0, 347.0, 188.0, "36"),
+        (232.0, 247.0, 176.0, "200及以下"),
+        (282.0, 297.0, 176.0, "9"),
         (317.0, 347.0, 176.0, "45"),
     ]
     rows, omits, belows, dropped = AH._parse_page(cells)
@@ -688,10 +758,16 @@ def test_anhui_parse_page_floating_note_is_omitted_not_dropped():
     from rank_sync.provinces import anhui as AH
 
     cells = [
-        (81.0, 96.0, 200.0, "300"), (131.0, 146.0, 200.0, "10"), (167.0, 197.0, 200.0, "10"),
-        (81.0, 96.0, 188.0, "299"), (131.0, 146.0, 188.0, "8"), (167.0, 197.0, 188.0, "18"),
-        (81.0, 96.0, 176.0, "298"), (131.0, 146.0, 176.0, "7"), (167.0, 197.0, 176.0, "25"),
-        (211.0, 224.0, 176.0, "200以下"),   # 游离在累计列右侧 13pt，不属于任何列
+        (81.0, 96.0, 200.0, "300"),
+        (131.0, 146.0, 200.0, "10"),
+        (167.0, 197.0, 200.0, "10"),
+        (81.0, 96.0, 188.0, "299"),
+        (131.0, 146.0, 188.0, "8"),
+        (167.0, 197.0, 188.0, "18"),
+        (81.0, 96.0, 176.0, "298"),
+        (131.0, 146.0, 176.0, "7"),
+        (167.0, 197.0, 176.0, "25"),
+        (211.0, 224.0, 176.0, "200以下"),  # 游离在累计列右侧 13pt，不属于任何列
     ]
     rows, omits, belows, dropped = AH._parse_page(cells)
     assert rows == [[300, 10, 10], [299, 8, 18], [298, 7, 25]]
@@ -704,7 +780,9 @@ def test_anhui_parse_page_refuses_unparsable_cells():
     from rank_sync.provinces import anhui as AH
 
     cells = [
-        (81.0, 96.0, 200.0, "300"), (131.0, 146.0, 200.0, "10"), (167.0, 197.0, 200.0, "10"),
+        (81.0, 96.0, 200.0, "300"),
+        (131.0, 146.0, 200.0, "10"),
+        (167.0, 197.0, 200.0, "10"),
         (211.0, 224.0, 188.0, "缺考"),
     ]
     _rows, _omits, _belows, dropped = AH._parse_page(cells)
@@ -734,12 +812,14 @@ def test_anhui_subject_aliases_map_wenli_years():
 
     assert AH.SUBJECT_OF_LABEL["文史"] == "历史类"
     assert AH.SUBJECT_OF_LABEL["理工"] == "物理类"
-    doc = json.loads((_BACKEND / "data" / "rank_tables" / "2022" / "安徽.json")
-                     .read_text(encoding="utf-8"))
+    doc = json.loads(
+        (_BACKEND / "data" / "rank_tables" / "2022" / "安徽.json").read_text(encoding="utf-8")
+    )
     assert doc["meta"]["subject_scheme"] == "文理分科"
     assert doc["meta"]["subject_aliases"] == {"历史类": "文史", "物理类": "理工"}
-    doc = json.loads((_BACKEND / "data" / "rank_tables" / "2025" / "安徽.json")
-                     .read_text(encoding="utf-8"))
+    doc = json.loads(
+        (_BACKEND / "data" / "rank_tables" / "2025" / "安徽.json").read_text(encoding="utf-8")
+    )
     assert doc["meta"]["subject_scheme"] == "3+1+2"
     assert "subject_aliases" not in doc["meta"]
 
@@ -748,9 +828,10 @@ def test_anhui_subject_aliases_map_wenli_years():
 # 11. 重庆：顶部只印人数的截断桶 / 零人数分数段缺口 / 三年三种索引目录
 # ---------------------------------------------------------------------------
 def _cq_table(body: str) -> str:
-    return ("<html><body><table>"
-            "<tr><td>分数段</td><td>人数</td><td>累计人数</td></tr>"
-            + body + "</table></body></html>")
+    return (
+        "<html><body><table>"
+        "<tr><td>分数段</td><td>人数</td><td>累计人数</td></tr>" + body + "</table></body></html>"
+    )
 
 
 def test_chongqing_top_bucket_prints_only_headcount():
@@ -760,7 +841,8 @@ def test_chongqing_top_bucket_prints_only_headcount():
     html = _cq_table(
         "<tr><td>663及以上</td><td>60</td></tr>"
         "<tr><td>662</td><td>8</td><td>68</td></tr>"
-        "<tr><td>661</td><td>10</td><td>78</td></tr>")
+        "<tr><td>661</td><td>10</td><td>78</td></tr>"
+    )
     rows, top_note, below, dropped = CQ.parse_table(html)
     assert rows == [[663, 60, 60], [662, 8, 68], [661, 10, 78]]
     assert top_note == "663↑"
@@ -778,7 +860,8 @@ def test_chongqing_zero_count_gaps_are_recorded_not_dropped():
     html = _cq_table(
         "<tr><td>190</td><td>7</td><td>135591</td></tr>"
         "<tr><td>189</td><td>1</td><td>135592</td></tr>"
-        "<tr><td>187</td><td>2</td><td>135594</td></tr>")
+        "<tr><td>187</td><td>2</td><td>135594</td></tr>"
+    )
     rows, _note, _below, _dropped = CQ.parse_table(html)
     validate_rows(rows)
     assert CQ._gaps(rows) == [188]
@@ -788,14 +871,16 @@ def test_chongqing_below_bucket_and_title_rows():
     """「N 分以下」桶单列返回；WPS 导出页的标题行与空行不算未解析。"""
     from rank_sync.provinces import chongqing as CQ
 
-    html = (_cq_table(
+    html = _cq_table(
         "<tr><td>182</td><td>3</td><td>132322</td></tr>"
         "<tr><td>180</td><td>3</td><td>132325</td></tr>"
-        "<tr><td>180分以下</td><td>9</td><td>132334</td></tr>")
-        .replace("<tr><td>分数段</td><td>人数</td><td>累计人数</td></tr>",
-                 "<tr><td>2022年物理类含加分一分段表[志愿填报]</td></tr>"
-                 "<tr><td>分数段</td><td>人数</td><td>累计人数</td></tr>"
-                 "<tr><td></td></tr>"))
+        "<tr><td>180分以下</td><td>9</td><td>132334</td></tr>"
+    ).replace(
+        "<tr><td>分数段</td><td>人数</td><td>累计人数</td></tr>",
+        "<tr><td>2022年物理类含加分一分段表[志愿填报]</td></tr>"
+        "<tr><td>分数段</td><td>人数</td><td>累计人数</td></tr>"
+        "<tr><td></td></tr>",
+    )
     rows, _note, below, dropped = CQ.parse_table(html)
     assert rows == [[182, 3, 132322], [180, 3, 132325]]
     assert below == {"score_below": 180, "seg": 9, "cum": 132334}
@@ -820,8 +905,11 @@ def test_chongqing_landed_five_years_with_year_specific_dirs():
     assert "/2025/pg/yfd/fdb.htm" in CQ.PAGES[2025]
     assert "/2026/ptgk/yfd/fdb.htm" in CQ.PAGES[2026]
     for year in (2022, 2023, 2024, 2025, 2026):
-        doc = json.loads((_BACKEND / "data" / "rank_tables" / str(year) / "重庆.json")
-                         .read_text(encoding="utf-8"))
+        doc = json.loads(
+            (_BACKEND / "data" / "rank_tables" / str(year) / "重庆.json").read_text(
+                encoding="utf-8"
+            )
+        )
         meta = doc["meta"]
         assert meta["subject_scheme"] == "3+1+2", year
         assert meta["data_source"] == "official"
@@ -842,15 +930,19 @@ def test_chongqing_landed_five_years_with_year_specific_dirs():
 
 def test_chongqing_landed_anchors_match_official_release():
     """2025/2026 与官方通稿逐项对齐（含加分口径、本科线处的累计人数）。"""
+
     def load(year):
-        return json.loads((_BACKEND / "data" / "rank_tables" / str(year) / "重庆.json")
-                          .read_text(encoding="utf-8"))
+        return json.loads(
+            (_BACKEND / "data" / "rank_tables" / str(year) / "重庆.json").read_text(
+                encoding="utf-8"
+            )
+        )
 
     d25 = load(2025)["subjects"]
     hist25 = {r[0]: r for r in d25["历史类"]["rows"]}
     phys25 = {r[0]: r for r in d25["物理类"]["rows"]}
     assert hist25[650][2] == 80 and hist25[600][2] == 1576
-    assert hist25[438][2] == 35253 and hist25[515][1] == 248   # 本科线 / 压线人数
+    assert hist25[438][2] == 35253 and hist25[515][1] == 248  # 本科线 / 压线人数
     assert phys25[680][2] == 176 and phys25[600][2] == 11716
     assert phys25[425][2] == 103219 and phys25[498][1] == 648
 
@@ -886,9 +978,9 @@ def test_beijing_parse_html_unescapes_arrow_and_tolerates_dirty_dash():
     rows, buckets, top_note, dropped = BJ.parse_html(page)
     assert dropped == []
     assert rows == [[700, 5, 5], [699, 3, 8]]
-    assert top_note == "700↑"                 # 截断桶：累计 == 本段
+    assert top_note == "700↑"  # 截断桶：累计 == 本段
     assert buckets == [[120, 129, 10, 18], [110, 119, 4, 22]]
-    BJ._check_buckets(rows, buckets)          # 首档接在逐分表末尾，链自洽
+    BJ._check_buckets(rows, buckets)  # 首档接在逐分表末尾，链自洽
 
 
 def test_beijing_parse_html_skips_title_header_and_footnote_only():
@@ -906,8 +998,7 @@ def test_beijing_parse_html_skips_title_header_and_footnote_only():
     assert dropped == [] and rows == [[700, 2, 2], [699, 1, 3]]
     assert top_note == "700↑"
 
-    bad = _bj_table("<td>700以上</td><td>2</td><td>2</td>",
-                    "<td>缺考</td><td>3</td><td>9</td>")
+    bad = _bj_table("<td>700以上</td><td>2</td><td>2</td>", "<td>缺考</td><td>3</td><td>9</td>")
     _rows, _b, _t, dropped = BJ.parse_html(bad)
     assert dropped == ["缺考 | 3 | 9"]
 
@@ -918,8 +1009,8 @@ def test_beijing_bucket_chain_refuses_broken_cumulative():
 
     rows = [[700, 2, 2], [699, 1, 3]]
     with pytest.raises(ValueError):
-        BJ._check_buckets(rows, [[690, 698, 5, 9]])      # 3+5 != 9
-    BJ._check_buckets(rows, [[690, 698, 5, 8]])          # 3+5 == 8 才放行
+        BJ._check_buckets(rows, [[690, 698, 5, 9]])  # 3+5 != 9
+    BJ._check_buckets(rows, [[690, 698, 5, 8]])  # 3+5 == 8 才放行
 
 
 def test_beijing_parse_falls_back_to_next_candidate(monkeypatch):
@@ -960,8 +1051,11 @@ def test_beijing_landed_five_years_html_then_pdf():
 
     floors = {2022: 390, 2023: 400, 2024: 400, 2025: 380, 2026: 380}
     for year in (2022, 2023, 2024, 2025, 2026):
-        doc = json.loads((_BACKEND / "data" / "rank_tables" / str(year) / "北京.json")
-                         .read_text(encoding="utf-8"))
+        doc = json.loads(
+            (_BACKEND / "data" / "rank_tables" / str(year) / "北京.json").read_text(
+                encoding="utf-8"
+            )
+        )
         meta = doc["meta"]
         assert meta["year"] == year
         assert meta["subject_scheme"] == "3+3"
@@ -977,8 +1071,9 @@ def test_beijing_landed_five_years_html_then_pdf():
         buckets = blk["buckets"]
         assert len(buckets) >= 28, year
         assert all(b["range"][1] - b["range"][0] == 9 for b in buckets), year
-        BJ._check_buckets(rows, [[b["range"][0], b["range"][1], b["seg"], b["cum"]]
-                                 for b in buckets])
+        BJ._check_buckets(
+            rows, [[b["range"][0], b["range"][1], b["seg"], b["cum"]] for b in buckets]
+        )
         assert meta["total"] == buckets[-1]["cum"]
         assert buckets[-1]["range"] == [100, 109], year
         if year <= 2024:
@@ -991,9 +1086,13 @@ def test_beijing_landed_five_years_html_then_pdf():
 
 def test_beijing_landed_anchors_match_official_release():
     """五年公开锚点（通稿逐项）对齐：顶部截断桶、600 分累计、本科线累计。"""
+
     def block(year):
-        doc = json.loads((_BACKEND / "data" / "rank_tables" / str(year) / "北京.json")
-                         .read_text(encoding="utf-8"))
+        doc = json.loads(
+            (_BACKEND / "data" / "rank_tables" / str(year) / "北京.json").read_text(
+                encoding="utf-8"
+            )
+        )
         return {r[0]: r for r in doc["subjects"]["综合"]["rows"]}
 
     b22 = block(2022)
@@ -1066,12 +1165,16 @@ def test_shanghai_discover_stops_after_passing_target_june(monkeypatch):
 
     def fake_get(url, timeout=60):
         if url.endswith("index.html"):
-            return ('<a href="/page/02200/20260623/20375.html">'
-                    "上海市2026年普通高校招生本科阶段考生各类别成绩分布表</a>").encode()
+            return (
+                '<a href="/page/02200/20260623/20375.html">'
+                "上海市2026年普通高校招生本科阶段考生各类别成绩分布表</a>"
+            ).encode()
         if url.endswith("index_2.html"):
-            return ('<a href="/page/02200/20251001/1.html">2025年专科成绩分布表</a>'
-                    "<span class='listTime'>2025-10-01</span>"
-                    "<span class='listTime'>2025-09-30</span>").encode()
+            return (
+                '<a href="/page/02200/20251001/1.html">2025年专科成绩分布表</a>'
+                "<span class='listTime'>2025-10-01</span>"
+                "<span class='listTime'>2025-09-30</span>"
+            ).encode()
         return b"<html></html>"
 
     monkeypatch.setattr(SH, "http_get", fake_get)
@@ -1084,8 +1187,9 @@ def test_shanghai_discover_stops_after_passing_target_june(monkeypatch):
     def fake_get2(url, timeout=60):
         calls.append(url)
         if "/page/08000/index.html" in url:
-            return ('<a href="/page/08000/20240623/18612.html">'
-                    "2024年考生高考各类别成绩分布表</a>").encode()
+            return (
+                '<a href="/page/08000/20240623/18612.html">2024年考生高考各类别成绩分布表</a>'
+            ).encode()
         return b"<span class='listTime'>2024-05-01</span>"
 
     monkeypatch.setattr(SH, "http_get", fake_get2)
@@ -1106,8 +1210,11 @@ def test_shanghai_landed_years_and_2025_gap():
 
     floors = {2022: 280, 2023: 284, 2024: 403, 2026: 403}
     for year in (2022, 2023, 2024, 2026):
-        doc = json.loads((_BACKEND / "data" / "rank_tables" / str(year) / "上海.json")
-                         .read_text(encoding="utf-8"))
+        doc = json.loads(
+            (_BACKEND / "data" / "rank_tables" / str(year) / "上海.json").read_text(
+                encoding="utf-8"
+            )
+        )
         meta = doc["meta"]
         assert meta["subject_scheme"] == "3+3"
         assert meta["data_source"] == "official"
@@ -1127,24 +1234,28 @@ def test_shanghai_landed_years_and_2025_gap():
 
 def test_shanghai_landed_anchors_match_official_release():
     """四年锚点：2022/2023 用当年通稿，2024/2026 用本科线上人数与 600 分累计。"""
+
     def block(year):
-        doc = json.loads((_BACKEND / "data" / "rank_tables" / str(year) / "上海.json")
-                         .read_text(encoding="utf-8"))
+        doc = json.loads(
+            (_BACKEND / "data" / "rank_tables" / str(year) / "上海.json").read_text(
+                encoding="utf-8"
+            )
+        )
         return {r[0]: r for r in doc["subjects"]["综合"]["rows"]}
 
-    b22 = block(2022)          # 通稿：400 分以上 36413 人、619↑ 46、600↑ 628、580↑ 2335
+    b22 = block(2022)  # 通稿：400 分以上 36413 人、619↑ 46、600↑ 628、580↑ 2335
     assert b22[619][2] == 46 and b22[600][2] == 628
     assert b22[580][2] == 2335 and b22[550][2] == 6996
     assert b22[500][2] == 17571 and b22[400][2] == 36413 and b22[280][2] == 44839
 
-    b23 = block(2023)          # 通稿：本科线 405 → 40830 人、619↑ 48、600↑ 591
+    b23 = block(2023)  # 通稿：本科线 405 → 40830 人、619↑ 48、600↑ 591
     assert b23[619][2] == 48 and b23[600][2] == 591
     assert b23[405][2] == 40830 and b23[284][2] == 51560
 
-    b24 = block(2024)          # 通稿：619↑ 52、600↑ 714、403（本科线）41594
+    b24 = block(2024)  # 通稿：619↑ 52、600↑ 714、403（本科线）41594
     assert b24[619][2] == 52 and b24[600][2] == 714 and b24[403][2] == 41594
 
-    b26 = block(2026)          # 通稿：616↑ 58、600 分 626 人、550 分 9637 人
+    b26 = block(2026)  # 通稿：616↑ 58、600 分 626 人、550 分 9637 人
     assert b26[616][2] == 58 and b26[600][2] == 626
     assert b26[590][2] == 1554 and b26[580][2] == 2980
     assert b26[570][2] == 4886 and b26[560][2] == 7131 and b26[550][2] == 9637
@@ -1161,38 +1272,83 @@ def test_liaoning_rows_from_groups_handles_merged_and_split_cells():
     """同一行里，第 3 组是「217   6,245」合并格，第 2 组是两个独立格——都要能读。"""
     from rank_sync.provinces import liaoning as LN
 
-    groups = _ln_groups([
-        [(755.8, 49.6, "分数"), (755.8, 93.7, "人数 累计"),
-         (755.8, 182.6, "分数"), (755.8, 226.8, "人数 累计"),
-         (755.8, 315.7, "分数"), (755.8, 359.9, "人数 累计"),
-         (755.8, 448.8, "分数"), (755.8, 493.0, "人数 累计")],
-        [(736.7, 48.0, "708"), (736.7, 63.7, "及以上"), (736.7, 81.0, "10"),
-         (736.7, 121.8, "10"), (736.7, 181.1, "670"), (736.7, 214.1, "62"),
-         (736.7, 253.6, "861"), (736.7, 314.2, "632"), (736.7, 347.2, "185   6,028"),
-         (736.7, 447.2, "594"), (736.7, 480.2, "290  16,001")],
-        [(717.9, 48.0, "707"), (717.9, 81.0, "4"), (717.9, 121.8, "14"),
-         (717.9, 181.1, "669"), (717.9, 214.1, "57"), (717.9, 253.6, "918"),
-         (717.9, 314.2, "631"), (717.9, 347.2, "217   6,245"),
-         (717.9, 447.2, "593"), (717.9, 480.2, "341  16,342")],
-    ])
+    groups = _ln_groups(
+        [
+            [
+                (755.8, 49.6, "分数"),
+                (755.8, 93.7, "人数 累计"),
+                (755.8, 182.6, "分数"),
+                (755.8, 226.8, "人数 累计"),
+                (755.8, 315.7, "分数"),
+                (755.8, 359.9, "人数 累计"),
+                (755.8, 448.8, "分数"),
+                (755.8, 493.0, "人数 累计"),
+            ],
+            [
+                (736.7, 48.0, "708"),
+                (736.7, 63.7, "及以上"),
+                (736.7, 81.0, "10"),
+                (736.7, 121.8, "10"),
+                (736.7, 181.1, "670"),
+                (736.7, 214.1, "62"),
+                (736.7, 253.6, "861"),
+                (736.7, 314.2, "632"),
+                (736.7, 347.2, "185   6,028"),
+                (736.7, 447.2, "594"),
+                (736.7, 480.2, "290  16,001"),
+            ],
+            [
+                (717.9, 48.0, "707"),
+                (717.9, 81.0, "4"),
+                (717.9, 121.8, "14"),
+                (717.9, 181.1, "669"),
+                (717.9, 214.1, "57"),
+                (717.9, 253.6, "918"),
+                (717.9, 314.2, "631"),
+                (717.9, 347.2, "217   6,245"),
+                (717.9, 447.2, "593"),
+                (717.9, 480.2, "341  16,342"),
+            ],
+        ]
+    )
     rows, anchors, dropped = LN._rows_from_groups(groups)
     assert anchors == [49.6, 182.6, 315.7, 448.8]
     assert dropped == []
-    assert rows == [[708, 10, 10], [670, 62, 861], [632, 185, 6028], [594, 290, 16001],
-                    [707, 4, 14], [669, 57, 918], [631, 217, 6245], [593, 341, 16342]]
+    assert rows == [
+        [708, 10, 10],
+        [670, 62, 861],
+        [632, 185, 6028],
+        [594, 290, 16001],
+        [707, 4, 14],
+        [669, 57, 918],
+        [631, 217, 6245],
+        [593, 341, 16342],
+    ]
 
 
 def test_liaoning_rows_from_groups_skips_title_and_header_and_short_block():
     """表名行/表头行不参与；末页某组提前结束时不能把整行当丢行。"""
     from rank_sync.provinces import liaoning as LN
 
-    groups = _ln_groups([
-        [(770.0, 49.6, "2026年辽宁省普通高校招生考试成绩统计表(物理学科类)")],
-        [(755.8, 49.6, "分数"), (755.8, 93.7, "人数 累计"),
-         (755.8, 182.6, "分数"), (755.8, 226.8, "人数 累计")],
-        [(736.7, 48.0, "152"), (736.7, 81.0, "9"), (736.7, 121.8, "141000"),
-         (736.7, 181.1, "151"), (736.7, 214.1, "7"), (736.7, 253.6, "141007")],
-    ])
+    groups = _ln_groups(
+        [
+            [(770.0, 49.6, "2026年辽宁省普通高校招生考试成绩统计表(物理学科类)")],
+            [
+                (755.8, 49.6, "分数"),
+                (755.8, 93.7, "人数 累计"),
+                (755.8, 182.6, "分数"),
+                (755.8, 226.8, "人数 累计"),
+            ],
+            [
+                (736.7, 48.0, "152"),
+                (736.7, 81.0, "9"),
+                (736.7, 121.8, "141000"),
+                (736.7, 181.1, "151"),
+                (736.7, 214.1, "7"),
+                (736.7, 253.6, "141007"),
+            ],
+        ]
+    )
     rows, _anchors, dropped = LN._rows_from_groups(groups)
     assert dropped == []
     assert rows == [[152, 9, 141000], [151, 7, 141007]]
@@ -1232,8 +1388,11 @@ def test_liaoning_landed_four_years_and_2022_gap():
     assert rank_sync._known_years(LN) == {2023, 2024, 2025, 2026}
 
     for year in (2023, 2024, 2025, 2026):
-        doc = json.loads((_BACKEND / "data" / "rank_tables" / str(year) / "辽宁.json")
-                         .read_text(encoding="utf-8"))
+        doc = json.loads(
+            (_BACKEND / "data" / "rank_tables" / str(year) / "辽宁.json").read_text(
+                encoding="utf-8"
+            )
+        )
         meta = doc["meta"]
         assert meta["subject_scheme"] == "3+1+2"
         assert meta["data_source"] == "official"
@@ -1255,9 +1414,13 @@ def test_liaoning_landed_four_years_and_2022_gap():
 
 def test_liaoning_landed_anchors_match_official_release():
     """2024 用沈阳晚报通稿（本科线/特招线累计），2023/2025/2026 用 600 分累计。"""
+
     def block(year):
-        doc = json.loads((_BACKEND / "data" / "rank_tables" / str(year) / "辽宁.json")
-                         .read_text(encoding="utf-8"))
+        doc = json.loads(
+            (_BACKEND / "data" / "rank_tables" / str(year) / "辽宁.json").read_text(
+                encoding="utf-8"
+            )
+        )
         return {s: {r[0]: r for r in b["rows"]} for s, b in doc["subjects"].items()}
 
     b24 = block(2024)
@@ -1334,8 +1497,11 @@ def test_jiangxi_landed_five_years_two_generations():
     assert rank_sync._known_years(JX) == {2022, 2023, 2024, 2025, 2026}
 
     for year in (2022, 2023, 2024, 2025, 2026):
-        doc = json.loads((_BACKEND / "data" / "rank_tables" / str(year) / "江西.json")
-                         .read_text(encoding="utf-8"))
+        doc = json.loads(
+            (_BACKEND / "data" / "rank_tables" / str(year) / "江西.json").read_text(
+                encoding="utf-8"
+            )
+        )
         meta = doc["meta"]
         assert meta["data_source"] == "official"
         assert meta["source_url"] == JX.SOURCES[year]["notice"]
@@ -1358,15 +1524,19 @@ def test_jiangxi_landed_five_years_two_generations():
 
 def test_jiangxi_landed_anchors_match_official_release():
     """2024 物理本科线上人数与 467/448 累计、2026 历史 600 分累计（均为当年通稿数字）。"""
+
     def block(year):
-        doc = json.loads((_BACKEND / "data" / "rank_tables" / str(year) / "江西.json")
-                         .read_text(encoding="utf-8"))
+        doc = json.loads(
+            (_BACKEND / "data" / "rank_tables" / str(year) / "江西.json").read_text(
+                encoding="utf-8"
+            )
+        )
         return {s: {r[0]: r for r in b["rows"]} for s, b in doc["subjects"].items()}
 
     b24 = block(2024)
     assert b24["物理类"][467][2] == 128319
     assert b24["物理类"][449][2] == 149236
-    assert b24["物理类"][448][2] == 150379     # 本科线（448 分）以上 150379 人
+    assert b24["物理类"][448][2] == 150379  # 本科线（448 分）以上 150379 人
 
     b26 = block(2026)
     assert b26["历史类"][663][2] == 24 and b26["历史类"][600][2] == 2100
@@ -1390,7 +1560,7 @@ def test_jilin_parse_anchors_survives_nested_anchor():
     pairs = JL.parse_anchors(body)
     assert pairs[0] == ("/a.xls", jl.format("理工"))
     assert pairs[1] == ("http://www.jleea.edu.cn/b.xls", ")")
-    assert pairs[2] == ("/c.xls", jl.format("文史"))      # 没被体育表名污染
+    assert pairs[2] == ("/c.xls", jl.format("文史"))  # 没被体育表名污染
     assert pairs[3][0] == "/d.xls" and "体育(理)" in pairs[3][1]
 
 
@@ -1418,10 +1588,9 @@ def test_jilin_bands_to_rows_turns_cumulative_into_segments():
     """格子印的是累计人数：本段 = 本行 − 右邻；首个有值格子即「X 分及以上」。"""
     from rank_sync.provinces import jilin as JL
 
-    bands = [(700, {4: 11, 3: 12, 2: 14, 1: 16, 0: 19}),
-             (690, {9: 23, 8: 25, 0: 76})]
+    bands = [(700, {4: 11, 3: 12, 2: 14, 1: 16, 0: 19}), (690, {9: 23, 8: 25, 0: 76})]
     rows = JL.bands_to_rows(bands)
-    assert rows[0] == [704, 11, 11]        # 顶部截断桶：本段=累计
+    assert rows[0] == [704, 11, 11]  # 顶部截断桶：本段=累计
     assert rows[1] == [703, 1, 12]
     assert rows[4] == [700, 3, 19]
     # 699/698 有值，691..690 之间的空档不臆造分数（未印就是没人）
@@ -1444,7 +1613,7 @@ def test_jilin_columns_of_cross_checks_x_against_column_count():
     """列距均匀时两条判据同解；**中间**留白（跳档）会让两者打架 -> 拒收。"""
     from rank_sync.provinces import jilin as JL
 
-    def row(*idxs):                       # 列距 42pt，列序越大 x 越大（+9 在最左）
+    def row(*idxs):  # 列距 42pt，列序越大 x 越大（+9 在最左）
         return [(42 * i, 7) for i in idxs]
 
     # 左侧留白是正常形态（顶部截断桶），两条判据一致
@@ -1471,7 +1640,7 @@ def test_jilin_parse_table_reads_xls_grid_and_title():
     assert title.startswith("2024年吉林省普通高校招生考试物理-普通")
     assert rows[0] == [691, 113, 113]
     assert rows[1] == [690, 12, 125]
-    assert rows[2] == [689, 14, 139]       # 中间空档（688..683 无人）不臆造
+    assert rows[2] == [689, 14, 139]  # 中间空档（688..683 无人）不臆造
     assert rows[3] == [682, 112, 251]
 
     with pytest.raises(ValueError, match="表头"):
@@ -1487,8 +1656,11 @@ def test_jilin_landed_five_years_two_generations():
     assert rank_sync._known_years(JL) == {2022, 2023, 2024, 2025, 2026}
 
     for year in (2022, 2023, 2024, 2025, 2026):
-        doc = json.loads((_BACKEND / "data" / "rank_tables" / str(year) / "吉林.json")
-                         .read_text(encoding="utf-8"))
+        doc = json.loads(
+            (_BACKEND / "data" / "rank_tables" / str(year) / "吉林.json").read_text(
+                encoding="utf-8"
+            )
+        )
         meta = doc["meta"]
         assert meta["data_source"] == "official"
         assert meta["source_url"] == JL.SOURCES[year]["notice"]
@@ -1514,13 +1686,17 @@ def test_jilin_landed_five_years_two_generations():
 
 def test_jilin_landed_anchors_match_official_release():
     """2025 物理与官方通稿逐格一致（704-750 段 11 人 / 700 分 19 人 / 600 分 5529 人）。"""
+
     def block(year, subj):
-        doc = json.loads((_BACKEND / "data" / "rank_tables" / str(year) / "吉林.json")
-                         .read_text(encoding="utf-8"))
+        doc = json.loads(
+            (_BACKEND / "data" / "rank_tables" / str(year) / "吉林.json").read_text(
+                encoding="utf-8"
+            )
+        )
         return {r[0]: r for r in doc["subjects"][subj]["rows"]}
 
     b25 = block(2025, "物理类")
-    assert b25[704] == [704, 11, 11]       # 官方写作「704-750 | 11 | 11」
+    assert b25[704] == [704, 11, 11]  # 官方写作「704-750 | 11 | 11」
     assert b25[703] == [703, 1, 12]
     assert b25[700] == [700, 3, 19]
     assert b25[690] == [690, 7, 76]
@@ -1568,8 +1744,8 @@ def test_heilongjiang_top_bucket_seg_conflict_is_normalized():
         [692, 10, 49],
     ]
     got = HL.parse_table(table)
-    assert got["rows"][0] == [694, 34, 34]      # 顶行统一 本段=累计
-    assert got["top_seg_printed"] == 3           # 源表印的值留痕
+    assert got["rows"][0] == [694, 34, 34]  # 顶行统一 本段=累计
+    assert got["top_seg_printed"] == 3  # 源表印的值留痕
     assert got["top_note"] == "694↑"
     assert got["rows"][1] == [693, 5, 39]
 
@@ -1583,13 +1759,13 @@ def test_heilongjiang_below_marker_and_zero_count_gaps():
         ["分段", "分段人数", "累计人数"],
         ["694及以上", 3, 34],
         [693, 5, 39],
-        [691, 15, 54],           # 692 无人（不印），691 的本段仍与累计自洽
+        [691, 15, 54],  # 692 无人（不印），691 的本段仍与累计自洽
         [130, 1, 55],
         ["129及以下", "略", ""],
     ]
     got = HL.parse_table(table)
     assert [r[0] for r in got["rows"]] == [694, 693, 691, 130]
-    assert 692 in got["omitted_scores"]          # 0 人不印，但要留痕
+    assert 692 in got["omitted_scores"]  # 0 人不印，但要留痕
     assert 693 not in got["omitted_scores"]
     assert got["omitted_below"] == {"score_below": 129, "note": "略"}
 
@@ -1611,7 +1787,7 @@ def test_heilongjiang_title_guard_and_subject_mapping():
         ("黑龙江省2023年普通高考理科艺术文化课成绩一分段表", 2023),
         ("黑龙江省2024年普通高考美术与设计类综合分一分段统计表", 2024),
         ("黑龙江省2023年普通高考理科体育平行志愿综合分一分段统计表", 2023),
-        ("黑龙江省2024年普通高考物理类文化课一分段统计表", 2025),   # 年份不符
+        ("黑龙江省2024年普通高考物理类文化课一分段统计表", 2025),  # 年份不符
     ):
         assert not HL.title_ok(bad, year), bad
 
@@ -1654,8 +1830,11 @@ def test_heilongjiang_landed_five_years_two_generations():
     floors = {2022: 150, 2023: 130, 2024: 130, 2025: 130, 2026: 150}
 
     for year in (2022, 2023, 2024, 2025, 2026):
-        doc = json.loads((_BACKEND / "data" / "rank_tables" / str(year) / "黑龙江.json")
-                         .read_text(encoding="utf-8"))
+        doc = json.loads(
+            (_BACKEND / "data" / "rank_tables" / str(year) / "黑龙江.json").read_text(
+                encoding="utf-8"
+            )
+        )
         meta = doc["meta"]
         assert meta["data_source"] == "official"
         assert meta["source_url"] == HL.SOURCES[year]["notice"]
@@ -1672,24 +1851,28 @@ def test_heilongjiang_landed_five_years_two_generations():
             assert rows[-1][0] == floors[year] == meta["score_floor"][subj], (year, subj)
             assert blk["total"] == rows[-1][2]
             assert blk["top_note"] == f"{rows[0][0]}↑"
-            assert rows[0][1] == rows[0][2], (year, subj)   # 顶行统一 本段=累计
+            assert rows[0][1] == rows[0][2], (year, subj)  # 顶行统一 本段=累计
             assert meta["attachment_url_map"][subj] == HL.SOURCES[year]["files"][subj]
             assert meta["attachment_sha256_map"][subj]
 
 
 def test_heilongjiang_landed_anchors_match_official_release():
     """2025 物理与官方通稿逐格一致（694-750 段 34 人 / 600 分 5997 / 本科线 360 分 85313）。"""
+
     def block(year, subj):
-        doc = json.loads((_BACKEND / "data" / "rank_tables" / str(year) / "黑龙江.json")
-                         .read_text(encoding="utf-8"))
+        doc = json.loads(
+            (_BACKEND / "data" / "rank_tables" / str(year) / "黑龙江.json").read_text(
+                encoding="utf-8"
+            )
+        )
         return {r[0]: r for r in doc["subjects"][subj]["rows"]}
 
     b25 = block(2025, "物理类")
-    assert b25[694] == [694, 34, 34]        # 官方写作「694-750 | 34 | 34」
+    assert b25[694] == [694, 34, 34]  # 官方写作「694-750 | 34 | 34」
     assert b25[693] == [693, 5, 39]
     assert b25[600] == [600, 154, 5997]
-    assert b25[472][2] == 41927             # 特招线
-    assert b25[360] == [360, 363, 85313]    # 本科线
+    assert b25[472][2] == 41927  # 特招线
+    assert b25[360] == [360, 363, 85313]  # 本科线
 
     assert block(2023, "物理类")[679] == [679, 33, 33]
     assert block(2022, "物理类")[677] == [677, 17, 17]
@@ -1700,8 +1883,9 @@ def test_heilongjiang_landed_anchors_match_official_release():
 # ---------------------------------------------------------------------------
 # 18. 广西：四列表（总分|人数|累计|名次）/ 年度独立子站 / 双加分轨
 # ---------------------------------------------------------------------------
-def _gx_page(rows: list[tuple[int, int, int, int]], *, year: int = 2025,
-             subj: str = "物理类") -> str:
+def _gx_page(
+    rows: list[tuple[int, int, int, int]], *, year: int = 2025, subj: str = "物理类"
+) -> str:
     """拼一张与官方同构的 4 列页面（表头 + 说明行 + 数据行）。"""
     body = "".join(
         f'<tr><td height="24" bgcolor="#FFFFFF"><div align="center">{s}</div></td>'
@@ -1712,16 +1896,16 @@ def _gx_page(rows: list[tuple[int, int, int, int]], *, year: int = 2025,
     )
     return (
         f'<div align="center" class="STYLE4">{year}年{subj}一分一档表'
-        f'（总分=总成绩+全国性加分）</div>'
+        f"（总分=总成绩+全国性加分）</div>"
         '<table width="400" border="0" align="center" cellpadding="0" cellspacing="1">'
         '<tr><td colspan="4" bgcolor="#FFFFFF"><div align="left" class="STYLE5">'
-        '说明：总分=总成绩+全国性加分；人数、累计人数、名次统计均不包含已确定录取的考生。'
-        '</div></td></tr>'
+        "说明：总分=总成绩+全国性加分；人数、累计人数、名次统计均不包含已确定录取的考生。"
+        "</div></td></tr>"
         '<tr><td width="91" height="24" bgcolor="#FFFFFF"><div align="center">总分</div></td>'
         '<td width="123" bgcolor="#FFFFFF"><div align="center">人数</div></td>'
         '<td width="112" bgcolor="#FFFFFF"><div align="center">累计人数</div></td>'
         '<td width="69" bgcolor="#FFFFFF"><div align="center">名次</div></td></tr>'
-        f'{body}</table>'
+        f"{body}</table>"
     )
 
 
@@ -1744,7 +1928,7 @@ def test_guangxi_rank_column_mismatch_rejects_whole_page():
     """名次 ≠ 累计−人数+1 说明这一行列错位了——只信前三列会静默落错数据。"""
     from rank_sync.provinces import guangxi as GX
 
-    html = _gx_page([(687, 2, 14, 13), (686, 4, 18, 99)])   # 名次被写坏
+    html = _gx_page([(687, 2, 14, 13), (686, 4, 18, 99)])  # 名次被写坏
     with pytest.raises(ValueError, match="名次列不自洽"):
         GX.parse_table(html)
     with pytest.raises(ValueError, match="未解析出任何数据行"):
@@ -1755,14 +1939,17 @@ def test_guangxi_parse_anchors_normalizes_backslash():
     """索引页 href 用反斜杠当目录分隔符，直接 urljoin 会拼出不存在的 URL。"""
     from rank_sync.provinces import guangxi as GX
 
-    html = ('<a href="yifenyidang\\2025_yifenyidang_wuli_qg.html">物理类一分一档表</a>'
-            '<a href="..\\x.htm">上级</a>')
+    html = (
+        '<a href="yifenyidang\\2025_yifenyidang_wuli_qg.html">物理类一分一档表</a>'
+        '<a href="..\\x.htm">上级</a>'
+    )
     pairs = GX.parse_anchors(html)
     assert pairs[0] == ("yifenyidang/2025_yifenyidang_wuli_qg.html", "物理类一分一档表")
     assert pairs[1][0] == "../x.htm"
     base = "https://www.gxeea.cn/2025gxyfyd/index.html"
     assert urljoin(base, pairs[0][0]) == (
-        "https://www.gxeea.cn/2025gxyfyd/yifenyidang/2025_yifenyidang_wuli_qg.html")
+        "https://www.gxeea.cn/2025gxyfyd/yifenyidang/2025_yifenyidang_wuli_qg.html"
+    )
 
 
 def test_guangxi_pick_files_uses_suffix_not_link_text():
@@ -1772,7 +1959,10 @@ def test_guangxi_pick_files_uses_suffix_not_link_text():
     pairs = [
         ("yifenyidang/2025_yifenyidang_wuli_qg.html", "物理类一分一档表（总分=总成绩+全国性加分）"),
         ("yifenyidang/2025_yifenyidang_wuli_qn.html", "物理类一分一档表（总分=…地方性加分）"),
-        ("yifenyidang/2025_yifenyidang_lishi_qg.html", "历史类一分一档表（总分=总成绩+全国性加分）"),
+        (
+            "yifenyidang/2025_yifenyidang_lishi_qg.html",
+            "历史类一分一档表（总分=总成绩+全国性加分）",
+        ),
         ("yifenyidang/2025_yifenyidang_lishi_qn.html", "历史类一分一档表（总分=…地方性加分）"),
         ("yifenyidang/2025_yifenyidang_wuli_qg_zx.html", "国家专项计划物理类一分一档表"),
         ("yifenyidang/2025_yifenyidang_lishi_qg_zx.html", "国家专项计划历史类一分一档表"),
@@ -1789,7 +1979,7 @@ def test_guangxi_pick_files_uses_suffix_not_link_text():
         "历史类": "yifenyidang/2025_yifenyidang_lishi_qn.html",
     }
     with pytest.raises(ValueError, match="缺链接"):
-        GX.pick_files(pairs[:3], 2025)     # 缺历史类
+        GX.pick_files(pairs[:3], 2025)  # 缺历史类
 
 
 def test_guangxi_title_guard():
@@ -1807,7 +1997,7 @@ def test_guangxi_title_guard():
         ("2025年国家专项计划物理类一分一档表（总分=总成绩+全国性加分）", 2025),
         ("2025年体育类本科(物理)一分一档表(总分=总成绩+全国性加分)", 2025),
         ("2025年美术与设计类本科(历史)一分一档表(总分=总成绩+全国性加分)", 2025),
-        ("2024年物理类一分一档表（总分=总成绩+全国性加分）", 2025),   # 年份不符
+        ("2024年物理类一分一档表（总分=总成绩+全国性加分）", 2025),  # 年份不符
     ):
         assert not GX.title_ok(bad, year), bad
     with pytest.raises(ValueError, match="无法判定科类"):
@@ -1822,11 +2012,14 @@ def test_guangxi_landed_three_years_with_dual_tracks():
     assert set(GX.SOURCES) == {2024, 2025, 2026}
     assert rank_sync._known_years(GX) == {2024, 2025, 2026}
     assert set(GX.KNOWN_GAPS) == {2022, 2023}
-    floors = {2024: 200, 2025: 200, 2026: 180}     # 2026 起官方印到 180 分
+    floors = {2024: 200, 2025: 200, 2026: 180}  # 2026 起官方印到 180 分
 
     for year in (2024, 2025, 2026):
-        doc = json.loads((_BACKEND / "data" / "rank_tables" / str(year) / "广西.json")
-                         .read_text(encoding="utf-8"))
+        doc = json.loads(
+            (_BACKEND / "data" / "rank_tables" / str(year) / "广西.json").read_text(
+                encoding="utf-8"
+            )
+        )
         meta = doc["meta"]
         assert meta["data_source"] == "official"
         assert meta["source_url"] == GX.SOURCES[year]["index"]
@@ -1842,7 +2035,7 @@ def test_guangxi_landed_three_years_with_dual_tracks():
             assert len(rows) > 450, (year, subj)
             assert rows[-1][0] == floors[year] == meta["score_floor"][subj], (year, subj)
             assert blk["total"] == rows[-1][2]
-            assert blk["top_note"] == f"{rows[0][0]}↑"       # 顶部恒为截断桶
+            assert blk["top_note"] == f"{rows[0][0]}↑"  # 顶部恒为截断桶
             assert rows[0][2] > rows[0][1], (year, subj)
             assert meta["source_url_map"][subj] == GX.SOURCES[year]["files"][subj]
             assert meta["source_sha256_map"][subj]
@@ -1857,21 +2050,25 @@ def test_guangxi_landed_three_years_with_dual_tracks():
 
 def test_guangxi_landed_values_match_pages():
     """逐格核对源页（2025 物理 687→2/14/13、600→238/6442、名次 6205）。"""
+
     def block(year, subj):
-        doc = json.loads((_BACKEND / "data" / "rank_tables" / str(year) / "广西.json")
-                         .read_text(encoding="utf-8"))
+        doc = json.loads(
+            (_BACKEND / "data" / "rank_tables" / str(year) / "广西.json").read_text(
+                encoding="utf-8"
+            )
+        )
         return {r[0]: r for r in doc["subjects"][subj]["rows"]}
 
     b25 = block(2025, "物理类")
-    assert b25[687] == [687, 2, 14]        # 名次列印 13 = 14-2+1
+    assert b25[687] == [687, 2, 14]  # 名次列印 13 = 14-2+1
     assert b25[686] == [686, 4, 18]
-    assert 685 not in b25                  # 0 人不印
-    assert b25[600] == [600, 238, 6442]    # 名次列印 6205
+    assert 685 not in b25  # 0 人不印
+    assert b25[600] == [600, 238, 6442]  # 名次列印 6205
     assert b25[200] == [200, 80, 260429]
 
     assert block(2025, "历史类")[600] == [600, 44, 1291]
     assert block(2024, "物理类")[600] == [600, 242, 7522]
-    assert block(2024, "历史类")[670] == [670, 1, 21]   # 顶上还有 20 人被并进合计
+    assert block(2024, "历史类")[670] == [670, 1, 21]  # 顶上还有 20 人被并进合计
     assert block(2026, "物理类")[698] == [698, 1, 12]
     assert block(2026, "历史类")[500] == [500, 238, 15637]
 
@@ -1879,24 +2076,22 @@ def test_guangxi_landed_values_match_pages():
 # ---------------------------------------------------------------------------
 # 19. 内蒙古：两列表（只有累计人数）/ 一年一个专题页 / 本段靠累计差反算
 # ---------------------------------------------------------------------------
-def _nm_page(pairs: list[tuple[str, int]], *, year: int = 2026,
-             subj: str = "物理类") -> str:
+def _nm_page(pairs: list[tuple[str, int]], *, year: int = 2026, subj: str = "物理类") -> str:
     """拼一张与官方同构的页面：两列 ``分数 | 累计人数`` + 表头注 + 尾注。"""
     body = "".join(
-        f'<tr height="18"><td height="18" x:num="{s}">{s}</td>'
-        f'<td x:num="{c}">{c}</td></tr>'
+        f'<tr height="18"><td height="18" x:num="{s}">{s}</td><td x:num="{c}">{c}</td></tr>'
         for s, c in pairs
     )
     return (
         f'<div class="gailan xiLan"><div class="gailan-xlTit">'
-        f'{year}年内蒙古普通高校招生考试各分数段人数统计表-{subj}</div>'
+        f"{year}年内蒙古普通高校招生考试各分数段人数统计表-{subj}</div>"
         '<table style="BORDER-COLLAPSE:collapse" border="1">'
         '<tr height="19"><td colspan="2" x:str="">注：分数含照顾分</td></tr>'
         '<tr height="19"><td x:str="">分数</td><td x:str="">累计人数</td></tr>'
-        f'{body}'
+        f"{body}"
         '<tr height="18"><td colspan="2" x:str="">仅统计本类考生，即普通类首选科目为'
-        '物理的考生，不包括原民族语言授课考生和艺术类、体育类考生。</td></tr>'
-        '</table></div>'
+        "物理的考生，不包括原民族语言授课考生和艺术类、体育类考生。</td></tr>"
+        "</table></div>"
     )
 
 
@@ -1930,8 +2125,9 @@ def test_neimenggu_accepts_yiji_shang_row_labels():
     """2023 的行标签全部写成「638及以上」（2024 起才改回纯数字），两种都要吃。"""
     from rank_sync.provinces import neimenggu as NM
 
-    got = NM.parse_table(_nm_page([("638及以上", 11), ("637及以上", 12), ("634及以上", 16)],
-                                  year=2023, subj="文科"))
+    got = NM.parse_table(
+        _nm_page([("638及以上", 11), ("637及以上", 12), ("634及以上", 16)], year=2023, subj="文科")
+    )
     assert got["rows"] == [[638, 11, 11], [637, 1, 12], [634, 4, 16]]
     assert got["title"].endswith("-文科")
     assert 636 in NM.omitted_scores(got["rows"]) and 635 in NM.omitted_scores(got["rows"])
@@ -1942,14 +2138,26 @@ def test_neimenggu_pick_files_skips_special_art_and_vocational():
     from rank_sync.provinces import neimenggu as NM
 
     pairs = [
-        ("./202607/t20260701_46573.html", "2026年内蒙古普通高校招生考试各分数段人数统计表-兴边固边专项计划-历史类"),
-        ("./202606/t20260626_46484.html", "2026年内蒙古普通高校招生考试各分数段人数统计表-国家专项计划-历史类"),
+        (
+            "./202607/t20260701_46573.html",
+            "2026年内蒙古普通高校招生考试各分数段人数统计表-兴边固边专项计划-历史类",
+        ),
+        (
+            "./202606/t20260626_46484.html",
+            "2026年内蒙古普通高校招生考试各分数段人数统计表-国家专项计划-历史类",
+        ),
         ("./202606/t20260624_46464.html", "2026年内蒙古普通高校招生考试各分数段人数统计表-历史类"),
         ("./202606/t20260624_46462.html", "2026年内蒙古普通高校招生考试各分数段人数统计表-物理类"),
-        ("./202606/t20260624_46461.html", "2026年内蒙古普通高校招生考试各分数段人数统计表-物理类（专项类）"),
+        (
+            "./202606/t20260624_46461.html",
+            "2026年内蒙古普通高校招生考试各分数段人数统计表-物理类（专项类）",
+        ),
         ("./202606/t20260624_46460.html", "2026年内蒙古普通高校招生考试各分数段人数统计表-体育类"),
         ("./202606/t20260627_46509.html", "2026年内蒙古普通高校招生考试各分数段人数统计表-幼师类"),
-        ("./202606/t20260624_46456.html", "2026年内蒙古普通高校招生考试各分数段人数统计表-艺术-美术与设计类"),
+        (
+            "./202606/t20260624_46456.html",
+            "2026年内蒙古普通高校招生考试各分数段人数统计表-艺术-美术与设计类",
+        ),
     ]
     assert NM.pick_files(pairs, 2026) == {
         "历史类": "./202606/t20260624_46464.html",
@@ -1985,11 +2193,14 @@ def test_neimenggu_landed_four_years_two_generations():
     assert set(NM.SOURCES) == {2023, 2024, 2025, 2026}
     assert rank_sync._known_years(NM) == {2023, 2024, 2025, 2026}
     assert set(NM.KNOWN_GAPS) == {2022}
-    floors = {2023: 280, 2024: 200, 2025: 200, 2026: 200}   # 2023 只印到专科线
+    floors = {2023: 280, 2024: 200, 2025: 200, 2026: 200}  # 2023 只印到专科线
 
     for year in (2023, 2024, 2025, 2026):
-        doc = json.loads((_BACKEND / "data" / "rank_tables" / str(year) / "内蒙古.json")
-                         .read_text(encoding="utf-8"))
+        doc = json.loads(
+            (_BACKEND / "data" / "rank_tables" / str(year) / "内蒙古.json").read_text(
+                encoding="utf-8"
+            )
+        )
         meta = doc["meta"]
         assert meta["data_source"] == "official"
         assert meta["source_columns"] == 2 and meta["columns"] == 3
@@ -2012,28 +2223,39 @@ def test_neimenggu_landed_four_years_two_generations():
             assert meta["source_url_map"][subj] == NM.SOURCES[year]["files"][subj]
             assert meta["source_sha256_map"][subj]
             assert blk["table_title"].endswith(
-                "-" + ("文科" if subj == "历史类" and year <= 2024 else
-                       "理科" if subj == "物理类" and year <= 2024 else subj))
+                "-"
+                + (
+                    "文科"
+                    if subj == "历史类" and year <= 2024
+                    else "理科"
+                    if subj == "物理类" and year <= 2024
+                    else subj
+                )
+            )
 
 
 def test_neimenggu_landed_values_match_official_release():
     """2025 与通稿逐项一致：物理 375（本科线）→68528、历史 418（本科线）→20570。"""
+
     def block(year, subj):
-        doc = json.loads((_BACKEND / "data" / "rank_tables" / str(year) / "内蒙古.json")
-                         .read_text(encoding="utf-8"))
+        doc = json.loads(
+            (_BACKEND / "data" / "rank_tables" / str(year) / "内蒙古.json").read_text(
+                encoding="utf-8"
+            )
+        )
         return {r[0]: r for r in doc["subjects"][subj]["rows"]}
 
     b25p = block(2025, "物理类")
     assert b25p[704] == [704, 11, 11]
-    assert b25p[375][2] == 68528      # 通稿「物理类本科批 375 分，68528 名考生上线」
+    assert b25p[375][2] == 68528  # 通稿「物理类本科批 375 分，68528 名考生上线」
     b25h = block(2025, "历史类")
     assert b25h[675] == [675, 12, 12]
     assert b25h[600] == [600, 40, 1570]
-    assert b25h[523][2] == 7312       # 特招线
-    assert b25h[418] == [418, 127, 20570]   # 本科线，通稿「20570 名考生上线」
+    assert b25h[523][2] == 7312  # 特招线
+    assert b25h[418] == [418, 127, 20570]  # 本科线，通稿「20570 名考生上线」
 
-    assert block(2023, "历史类")[638] == [638, 11, 11]     # 官方标签「638及以上」
-    assert block(2023, "历史类")[280][2] == 28783          # 只印到专科线 280
+    assert block(2023, "历史类")[638] == [638, 11, 11]  # 官方标签「638及以上」
+    assert block(2023, "历史类")[280][2] == 28783  # 只印到专科线 280
     assert block(2024, "物理类")[704] == [704, 12, 12]
     assert block(2026, "物理类")[703] == [703, 11, 11]
     assert block(2026, "历史类")[670] == [670, 12, 12]
@@ -2042,8 +2264,14 @@ def test_neimenggu_landed_values_match_official_release():
 # ---------------------------------------------------------------------------
 # 20. 宁夏：整页并排 6–7 组（两列「分数段|累计人数」）/ 列主序读 / 本段靠累计差反算
 # ---------------------------------------------------------------------------
-def _nx_lines(columns: list[list[str]], *, x0: float = 13.2, dx: float = 81.4,
-              y0: float = 773.1, dy: float = 10.5) -> list[tuple[float, float, str]]:
+def _nx_lines(
+    columns: list[list[str]],
+    *,
+    x0: float = 13.2,
+    dx: float = 81.4,
+    y0: float = 773.1,
+    dy: float = 10.5,
+) -> list[tuple[float, float, str]]:
     """按官方版式拼一页的文本框：每组一列，组内自上而下，组间 x 递增。"""
     out = []
     for ci, col in enumerate(columns):
@@ -2056,17 +2284,25 @@ def test_ningxia_reads_side_by_side_columns_in_column_major_order():
     """同一 y 上的各格分属不同区段：必须先跑完第 1 组再进第 2 组（列主序）。"""
     from rank_sync.provinces import ningxia as NX
 
-    lines = _nx_lines([
-        ["700分以上 5", "699分以上 6", "698分以上 8"],
-        ["697分以上 11", "696分以上 13", "695分以上 20"],
-        ["694分以上 25", "693分以上 30", "692分以上 33"],
-    ])
+    lines = _nx_lines(
+        [
+            ["700分以上 5", "699分以上 6", "698分以上 8"],
+            ["697分以上 11", "696分以上 13", "695分以上 20"],
+            ["694分以上 25", "693分以上 30", "692分以上 33"],
+        ]
+    )
     got = NX.rows_from_lines(lines)
     assert got["groups"] == 3
     assert got["pairs"] == [
-        ("700分以上", 5), ("699分以上", 6), ("698分以上", 8),
-        ("697分以上", 11), ("696分以上", 13), ("695分以上", 20),
-        ("694分以上", 25), ("693分以上", 30), ("692分以上", 33),
+        ("700分以上", 5),
+        ("699分以上", 6),
+        ("698分以上", 8),
+        ("697分以上", 11),
+        ("696分以上", 13),
+        ("695分以上", 20),
+        ("694分以上", 25),
+        ("693分以上", 30),
+        ("692分以上", 33),
     ]
 
 
@@ -2077,7 +2313,7 @@ def test_ningxia_accepts_split_cells_header_and_footer():
 
     lines = [(13.2, 785.0, "分数段 累计人数 分数段 累计人数")]
     lines += [
-        (13.2, 773.1, "616分以上"),      # 首组：分数与人数分开
+        (13.2, 773.1, "616分以上"),  # 首组：分数与人数分开
         (60.0, 773.1, "54"),
         (94.7, 773.1, "547分以上 916"),  # 次组：挤在一个框里
         (13.2, 762.6, "615分以上"),
@@ -2086,8 +2322,12 @@ def test_ningxia_accepts_split_cells_header_and_footer():
         (249.1, 5.1, "第 1页"),
     ]
     got = NX.rows_from_lines(lines)
-    assert got["pairs"] == [("616分以上", 54), ("615分以上", 59),
-                            ("547分以上", 916), ("546分以上", 940)]
+    assert got["pairs"] == [
+        ("616分以上", 54),
+        ("615分以上", 59),
+        ("547分以上", 916),
+        ("546分以上", 940),
+    ]
     assert got["groups"] == 2
 
 
@@ -2129,9 +2369,10 @@ def test_ningxia_pick_files_skips_art_sport_and_year():
         (".files/b_2.pdf", "02.2026年普通高考考生成绩一分段表（物理组）"),
     ]
     assert NX.pick_files(pairs[:4], 2025) == {
-        "历史类": ".files/a_1.pdf", "物理类": ".files/a_2.pdf"}
-    assert NX.pick_files(pairs, 2026) == {
-        "历史类": ".files/b_1.pdf", "物理类": ".files/b_2.pdf"}
+        "历史类": ".files/a_1.pdf",
+        "物理类": ".files/a_2.pdf",
+    }
+    assert NX.pick_files(pairs, 2026) == {"历史类": ".files/b_1.pdf", "物理类": ".files/b_2.pdf"}
     with pytest.raises(ValueError, match="缺普通类附件"):
         NX.pick_files(pairs[:2], 2025)
 
@@ -2147,8 +2388,8 @@ def test_ningxia_title_guard_and_subject_mapping():
     for bad, year, subj in (
         ("2025年体育综合分一分段表（历史组）", 2025, "历史类"),
         ("2025年艺术综合分一分段表（艺术物理组-书法类）", 2025, "物理类"),
-        ("2025年宁夏普通高考考生成绩一分段表（历史组）", 2026, "历史类"),   # 年份不符
-        ("2025年宁夏普通高考考生成绩一分段表（历史组）", 2025, "物理类"),   # 科类不符
+        ("2025年宁夏普通高考考生成绩一分段表（历史组）", 2026, "历史类"),  # 年份不符
+        ("2025年宁夏普通高考考生成绩一分段表（历史组）", 2025, "物理类"),  # 科类不符
         ("2025年宁夏普通高校招生录取控制分数线", 2025, "历史类"),
     ):
         assert not NX.title_ok(bad, year, subj), bad
@@ -2162,14 +2403,22 @@ def test_ningxia_landed_five_years_two_generations():
     assert set(NX.SOURCES) == {2022, 2023, 2024, 2025, 2026}
     assert rank_sync._known_years(NX) == {2022, 2023, 2024, 2025, 2026}
     assert NX.KNOWN_GAPS == {}
-    expect_rows = {2022: (451, 431), 2023: (463, 466), 2024: (485, 471),
-                   2025: (492, 467), 2026: (491, 469)}
+    expect_rows = {
+        2022: (451, 431),
+        2023: (463, 466),
+        2024: (485, 471),
+        2025: (492, 467),
+        2026: (491, 469),
+    }
     floors = {y: {"物理类": 150, "历史类": 150} for y in expect_rows}
-    floors[2026] = {"物理类": 154, "历史类": 150}   # 2026 物理表只印到 154
+    floors[2026] = {"物理类": 154, "历史类": 150}  # 2026 物理表只印到 154
 
     for year in sorted(expect_rows):
-        doc = json.loads((_BACKEND / "data" / "rank_tables" / str(year) / "宁夏.json")
-                         .read_text(encoding="utf-8"))
+        doc = json.loads(
+            (_BACKEND / "data" / "rank_tables" / str(year) / "宁夏.json").read_text(
+                encoding="utf-8"
+            )
+        )
         meta = doc["meta"]
         assert meta["data_source"] == "official" and meta["source_url"]
         assert meta["source_columns"] == 2 and meta["columns"] == 3
@@ -2194,7 +2443,8 @@ def test_ningxia_landed_five_years_two_generations():
             assert blk["top_note"] == (f"{rows[0][0]}分以上" if year <= 2025 else "")
             assert "一分段" in blk["table_title"]
             assert subj[:2] in blk["table_title"] or (
-                year <= 2024 and {"物理类": "理工", "历史类": "文史"}[subj] in blk["table_title"])
+                year <= 2024 and {"物理类": "理工", "历史类": "文史"}[subj] in blk["table_title"]
+            )
 
 
 def test_ningxia_landed_rank_matches_control_lines():
@@ -2203,37 +2453,56 @@ def test_ningxia_landed_rank_matches_control_lines():
     2022–2024 一本/二本、2025 起特控线/本科批；2026 物理表止于 154，
     所以专科线 150 这条在表外（不是缺数据，是官方没印）。
     """
+
     def block(year, subj):
-        doc = json.loads((_BACKEND / "data" / "rank_tables" / str(year) / "宁夏.json")
-                         .read_text(encoding="utf-8"))
+        doc = json.loads(
+            (_BACKEND / "data" / "rank_tables" / str(year) / "宁夏.json").read_text(
+                encoding="utf-8"
+            )
+        )
         return doc, {r[0]: r for r in doc["subjects"][subj]["rows"]}
 
     _, b22h = block(2022, "历史类")
-    assert b22h[487] == [487, 76, 3316]         # 文史一本线 487
-    assert b22h[580] == [580, 119, 119]         # 顶部截断桶
+    assert b22h[487] == [487, 76, 3316]  # 文史一本线 487
+    assert b22h[580] == [580, 119, 119]  # 顶部截断桶
     _, b23l = block(2023, "物理类")
-    assert b23l[340][2] == 26150                 # 理科二本线 340
+    assert b23l[340][2] == 26150  # 理科二本线 340
     _, b24l = block(2024, "物理类")
-    assert b24l[432][2] == 14269                 # 理科一本线 432
+    assert b24l[432][2] == 14269  # 理科一本线 432
     _, b25h = block(2025, "历史类")
-    assert b25h[404] == [404, 121, 9485]         # 本科批 404
+    assert b25h[404] == [404, 121, 9485]  # 本科批 404
     assert b25h[600] == [600, 5, 134]
     _, b25l = block(2025, "物理类")
-    assert b25l[372][2] == 30025                 # 本科批 372
+    assert b25l[372][2] == 30025  # 本科批 372
     doc26l, b26l = block(2026, "物理类")
-    assert b26l[360][2] == 31395                 # 本科批 360
+    assert b26l[360][2] == 31395  # 本科批 360
     assert 150 not in b26l
     assert doc26l["subjects"]["物理类"]["score_floor"] == 154
     assert doc26l["meta"]["score_floor_note"]["物理类"].startswith("官方表止于 154")
     assert doc26l["subjects"]["物理类"]["omitted_scores"] == [
-        183, 181, 179, 178, 177, 176, 167, 166, 163, 162, 159, 157, 156, 155]
+        183,
+        181,
+        179,
+        178,
+        177,
+        176,
+        167,
+        166,
+        163,
+        162,
+        159,
+        157,
+        156,
+        155,
+    ]
 
 
 # ---------------------------------------------------------------------------
 # 21. 青海：五列逐行（科类|投档分类型|总分|人数|累计数）/ 一份 PDF 两个科类
 # ---------------------------------------------------------------------------
-def _qh_page(rows: list[tuple[str, str, str, str, str]], *, y0: float = 659.9,
-             dy: float = 13.6) -> list[tuple[float, float, str]]:
+def _qh_page(
+    rows: list[tuple[str, str, str, str, str]], *, y0: float = 659.9, dy: float = 13.6
+) -> list[tuple[float, float, str]]:
     """按官方五列位置拼一页（科类 85.6 / 类型 153.3 / 总分 283.8 / 人数 384.5 / 累计 477.0）。"""
     xs = (85.6, 153.3, 283.8, 384.5, 477.0)
     out = [(71.2, 752.4, "2026年青海省普通高校招生考试排序成绩一分一段统计表")]
@@ -2249,13 +2518,15 @@ def test_qinghai_reads_five_columns_and_splits_groups():
     """五列逐行：本段与累计都是源表原值，不再反算；科类按行内首列归组。"""
     from rank_sync.provinces import qinghai as QH
 
-    lines = _qh_page([
-        ("历史组", "普通类投档成绩", "≥625", "11", "11"),
-        ("历史组", "普通类投档成绩", "624", "1", "12"),
-        ("历史组", "普通类投档成绩", "623", "1", "13"),
-        ("物理组", "普通类投档成绩", "≥676", "11", "11"),
-        ("物理组", "普通类投档成绩", "675", "1", "12"),
-    ])
+    lines = _qh_page(
+        [
+            ("历史组", "普通类投档成绩", "≥625", "11", "11"),
+            ("历史组", "普通类投档成绩", "624", "1", "12"),
+            ("历史组", "普通类投档成绩", "623", "1", "13"),
+            ("物理组", "普通类投档成绩", "≥676", "11", "11"),
+            ("物理组", "普通类投档成绩", "675", "1", "12"),
+        ]
+    )
     got = QH.parse_rows(lines)
     assert [r["score"] for r in got["历史组"]] == [625, 624, 623]
     assert got["历史组"][0] == {"score": 625, "seg": 11, "cum": 11, "top": True}
@@ -2274,8 +2545,14 @@ def test_qinghai_rejects_broken_rows():
     with pytest.raises(ValueError, match="总分列无法识别"):
         QH.parse_rows(_qh_page([("历史组", "普通类投档成绩", "六百", "1", "13")]))
     # 两位/一位分数要能吃下（表底会印到 5 分）
-    got = QH.parse_rows(_qh_page([("物理组", "普通类投档成绩", "10", "3", "31515"),
-                                  ("物理组", "普通类投档成绩", "5", "45", "31560")]))
+    got = QH.parse_rows(
+        _qh_page(
+            [
+                ("物理组", "普通类投档成绩", "10", "3", "31515"),
+                ("物理组", "普通类投档成绩", "5", "45", "31560"),
+            ]
+        )
+    )
     assert got["物理组"][-1] == {"score": 5, "seg": 45, "cum": 31560, "top": False}
 
 
@@ -2286,8 +2563,14 @@ def test_qinghai_pick_files_skips_aux_tables():
     pairs = [
         ("./docs/a1.pdf", "2.2026年青海省普通高校招生考试排序成绩一分一段统计表（艺考类）"),
         ("./docs/a2.pdf", "3.2026年青海省普通高校招生考试排序成绩一分一段统计表（体育类）"),
-        ("./docs/a3.pdf", "4.2026年青海省普通高校招生考试排序成绩一分一段统计表（国家专项、地方专项、高校专项）"),
-        ("./docs/a4.pdf", "7.2026年青海省普通高校招生考试排序成绩一分一段统计表（高校民族语言授课-藏文）"),
+        (
+            "./docs/a3.pdf",
+            "4.2026年青海省普通高校招生考试排序成绩一分一段统计表（国家专项、地方专项、高校专项）",
+        ),
+        (
+            "./docs/a4.pdf",
+            "7.2026年青海省普通高校招生考试排序成绩一分一段统计表（高校民族语言授课-藏文）",
+        ),
         ("./docs/a5.pdf", "1.2026年青海省普通高校招生考试排序成绩一分一段统计表（普通类）"),
     ]
     assert QH.pick_files(pairs, 2026) == {"普通类": "./docs/a5.pdf"}
@@ -2300,8 +2583,10 @@ def test_qinghai_title_guard_and_known_gaps():
     from rank_sync.provinces import qinghai as QH
 
     assert QH.title_ok("2026年青海省普通高校招生考试排序成绩一分一段统计表", 2026)
-    for bad in ("2026年青海省普通高校招生考试排序成绩一分一段统计表（艺考类）",
-                "2025年青海省普通高校招生考试排序成绩一分一段统计表"):
+    for bad in (
+        "2026年青海省普通高校招生考试排序成绩一分一段统计表（艺考类）",
+        "2025年青海省普通高校招生考试排序成绩一分一段统计表",
+    ):
         assert not QH.title_ok(bad, 2026), bad
     assert set(QH.SOURCES) == {2026}
     assert set(QH.KNOWN_GAPS) == {2022, 2023, 2024, 2025}
@@ -2317,13 +2602,14 @@ def test_qinghai_landed_2026_and_control_lines():
     from rank_sync.provinces import qinghai as QH
 
     assert rank_sync._known_years(QH) == {2026}
-    doc = json.loads((_BACKEND / "data" / "rank_tables" / "2026" / "青海.json")
-                     .read_text(encoding="utf-8"))
+    doc = json.loads(
+        (_BACKEND / "data" / "rank_tables" / "2026" / "青海.json").read_text(encoding="utf-8")
+    )
     meta = doc["meta"]
     assert meta["data_source"] == "official" and meta["source_url"].startswith("https://")
     assert meta["columns"] == 3 and meta["source_columns"] == 5
     assert meta["subject_scheme"] == "3+1+2"
-    assert "derived_seg" not in meta          # 本段是源值，不是反算
+    assert "derived_seg" not in meta  # 本段是源值，不是反算
     assert meta["attachment_sha256_map"]["物理类"] == meta["attachment_sha256_map"]["历史类"]
     assert set(doc["subjects"]) == {"物理类", "历史类"}
     for subj, n in (("物理类", 489), ("历史类", 468)):
@@ -2331,16 +2617,16 @@ def test_qinghai_landed_2026_and_control_lines():
         rows = blk["rows"]
         validate_rows(rows)
         assert len(rows) == n, subj
-        assert rows[-1][0] == 5 and blk["score_floor"] == 5     # 表底印到 5 分
+        assert rows[-1][0] == 5 and blk["score_floor"] == 5  # 表底印到 5 分
         assert blk["total"] == rows[-1][2]
         assert blk["top_note"].endswith("分以上")
     b = {r[0]: r for r in doc["subjects"]["历史类"]["rows"]}
-    assert b[625] == [625, 11, 11]           # 顶部截断桶「≥625」
-    assert b[427][2] == 3139                 # 历史类特控线 427
-    assert b[376] == [376, 71, 6185]         # 历史类本科批 376
+    assert b[625] == [625, 11, 11]  # 顶部截断桶「≥625」
+    assert b[427][2] == 3139  # 历史类特控线 427
+    assert b[376] == [376, 71, 6185]  # 历史类本科批 376
     p = {r[0]: r for r in doc["subjects"]["物理类"]["rows"]}
     assert p[676] == [676, 11, 11]
-    assert p[417][2] == 10682                # 物理类特控线 417
-    assert p[344][2] == 20662                # 物理类本科批 344
+    assert p[417][2] == 10682  # 物理类特控线 417
+    assert p[344][2] == 20662  # 物理类本科批 344
     # 官方只印有人的分数段：150（专科线）在历史类里没人，所以查不到
     assert 150 not in b

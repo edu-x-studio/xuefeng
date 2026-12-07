@@ -19,9 +19,9 @@
 - 第三方镜像（eol.cn / gk100.com）**永不**被 is_official() 认作官方。
 - 只读、无联网、无副作用；解析失败安全返回空，不抛异常打断调用方。
 """
+
 from __future__ import annotations
 
-import json
 import os
 from urllib.parse import urlparse
 
@@ -94,11 +94,9 @@ def is_official(url: str) -> bool:
     if any(host == k or host.endswith("." + k) for k in known):
         return True
     # 后缀兜底：仅对 gov.cn / edu.cn 等机构域名放宽，com.cn/net.cn 需精确命中
-    suffixes = m.get("official_domain_suffixes") or []
+    m.get("official_domain_suffixes") or []
     strict = (".gov.cn", ".edu.cn")
-    if host.endswith(strict):
-        return True
-    return False
+    return bool(host.endswith(strict))
 
 
 def source_for(province: str) -> dict:
@@ -132,23 +130,40 @@ def resolving(province: str, url: str = "") -> dict:
     """
     info = source_for(province)
     if url and is_official(url):
-        return {"source_url": url, "mirror_url": "", "is_official": True,
-                "replaced": False, "province": province}
+        return {
+            "source_url": url,
+            "mirror_url": "",
+            "is_official": True,
+            "replaced": False,
+            "province": province,
+        }
     official = info["official"]
     if official and is_official(official):
-        return {"source_url": official, "mirror_url": url or info["mirror"],
-                "is_official": True, "replaced": bool(url) and url != official,
-                "province": province}
-    return {"source_url": url or info["mirror"], "mirror_url": "",
-            "is_official": False, "replaced": False, "province": province}
+        return {
+            "source_url": official,
+            "mirror_url": url or info["mirror"],
+            "is_official": True,
+            "replaced": bool(url) and url != official,
+            "province": province,
+        }
+    return {
+        "source_url": url or info["mirror"],
+        "mirror_url": "",
+        "is_official": False,
+        "replaced": False,
+        "province": province,
+    }
 
 
 def coverage() -> dict:
     """G0 覆盖概况：31 省全部登记、官方域名合法、第三方镜像标注。"""
     provs = provinces()
     official_ok = sum(1 for p in provs if is_official(home(p)))
-    mirrors = [p for p, v in _load().get("mirror_provinces", {}).items()
-               if isinstance(v, dict) and v.get("third_party_mirror")]
+    mirrors = [
+        p
+        for p, v in _load().get("mirror_provinces", {}).items()
+        if isinstance(v, dict) and v.get("third_party_mirror")
+    ]
     return {
         "ok": True,
         "total": len(provs),

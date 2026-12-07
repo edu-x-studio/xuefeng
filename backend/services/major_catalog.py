@@ -11,9 +11,9 @@
 
 纪律：needs_verification 的专业不臆造代码（code_of 返回空），调用方须保留名称 fallback。
 """
+
 from __future__ import annotations
 
-import json
 import os
 
 _DATA = os.path.join(os.path.dirname(__file__), "..", "data", "major_catalog.json")
@@ -98,19 +98,26 @@ def coverage() -> dict:
 
 # ---------------------------------------------------------------- L0 读库审计路径
 # 不改动上面的 JSON 口径（测试与下游依赖），另提供 DB 副本查询，供后台审计"落库是否完整"。
-def set_codes(name: str, *, codes: list[str], mapping_type: str = "",
-              needs_verification: bool = False, reason: str = "",
-              operator: str = "admin") -> dict:
+def set_codes(
+    name: str,
+    *,
+    codes: list[str],
+    mapping_type: str = "",
+    needs_verification: bool = False,
+    reason: str = "",
+    operator: str = "admin",
+) -> dict:
     """管理端补码/修正专业口径：写权威表 + data_changes 审计，不再写回 JSON。
 
     - codes：官方专业代码列表（4 位专业类码或 6 位专业码，可带 K/T 后缀）；
     - needs_verification：补码后置 False；无码保持 True（不臆造）。
     """
     import re
+
     from services import authoritative as AUTH
 
     valid = []
-    for c in (codes or []):
+    for c in codes or []:
         c = str(c).strip()
         # 校验：4/6 位数字，可带 K/T 后缀（教育部惯例，如 100201K / 100203TK）
         if re.fullmatch(r"\d{4}[KT]{0,2}|\d{6}[KT]{0,2}", c):
@@ -122,54 +129,90 @@ def set_codes(name: str, *, codes: list[str], mapping_type: str = "",
     if not isinstance(doc, dict) or name not in doc.get("majors", {}):
         return {"ok": False, "error": f"未知专业：{name}"}
     entry = doc["majors"][name]
-    old = {"codes": list(entry.get("codes") or []),
-           "mapping_type": entry.get("mapping_type", ""),
-           "needs_verification": bool(entry.get("needs_verification"))}
+    old = {
+        "codes": list(entry.get("codes") or []),
+        "mapping_type": entry.get("mapping_type", ""),
+        "needs_verification": bool(entry.get("needs_verification")),
+    }
     entry["codes"] = valid
     if mapping_type:
         entry["mapping_type"] = mapping_type
     entry["needs_verification"] = bool(needs_verification)
     doc.setdefault("meta", {})["needs_verification"] = sum(
-        1 for e in doc["majors"].values() if e.get("needs_verification"))
-    saved = AUTH.put("major_catalog", doc, operator=operator,
-                     reason=reason or f"专业 {name} 口径补码", action="patch")
+        1 for e in doc["majors"].values() if e.get("needs_verification")
+    )
+    saved = AUTH.put(
+        "major_catalog",
+        doc,
+        operator=operator,
+        reason=reason or f"专业 {name} 口径补码",
+        action="patch",
+    )
     invalidate_cache()
-    return {"ok": True, "name": name, "old": old, "source": "db",
-            "codes": valid, "needs_verification": bool(needs_verification),
-            "sha256": saved.get("sha256", "")}
+    return {
+        "ok": True,
+        "name": name,
+        "old": old,
+        "source": "db",
+        "codes": valid,
+        "needs_verification": bool(needs_verification),
+        "sha256": saved.get("sha256", ""),
+    }
 
 
 def list_majors() -> dict:
     """管理端专业库清单（读权威表）：逐条口径 + 覆盖统计。"""
     doc = _load()
     majors = doc.get("majors", {})
-    rows = [{"name": name, "codes": list(e.get("codes") or []),
-             "mapping_type": e.get("mapping_type", "unmapped"),
-             "needs_verification": bool(e.get("needs_verification")),
-             "note": e.get("note", "")}
-            for name, e in majors.items()]
+    rows = [
+        {
+            "name": name,
+            "codes": list(e.get("codes") or []),
+            "mapping_type": e.get("mapping_type", "unmapped"),
+            "needs_verification": bool(e.get("needs_verification")),
+            "note": e.get("note", ""),
+        }
+        for name, e in majors.items()
+    ]
     rows.sort(key=lambda r: (r["needs_verification"], r["name"]))
-    return {"ok": True, "total": len(rows), "rows": rows, "coverage": coverage(),
-            "source": "db"}
+    return {"ok": True, "total": len(rows), "rows": rows, "coverage": coverage(), "source": "db"}
 
 
 def warehouse_stats() -> dict:
     """DB 副本覆盖统计（读库）。库不可用/未播种时回退 JSON 口径并标注来源。"""
     try:
+        from sqlalchemy import func, select
+
         from db.database import session_scope
         from db.models import Major
-        from sqlalchemy import select, func
+
         with session_scope() as s:
             total = s.scalar(select(func.count()).select_from(Major)) or 0
-            with_code = s.scalar(select(func.count()).select_from(Major)
-                                .where(Major.code != "")) or 0
-            needs = s.scalar(select(func.count()).select_from(Major)
-                             .where(Major.needs_verification.is_(True))) or 0
-        return {"ok": True, "source": "db", "total": total,
-                "with_code": with_code, "needs_verification": needs}
+            with_code = (
+                s.scalar(select(func.count()).select_from(Major).where(Major.code != "")) or 0
+            )
+            needs = (
+                s.scalar(
+                    select(func.count())
+                    .select_from(Major)
+                    .where(Major.needs_verification.is_(True))
+                )
+                or 0
+            )
+        return {
+            "ok": True,
+            "source": "db",
+            "total": total,
+            "with_code": with_code,
+            "needs_verification": needs,
+        }
     except Exception as exc:  # noqa: BLE001 - 离线/未播种兜底
         c = coverage()
-        return {"ok": True, "source": "json_fallback", "total": c["total"],
-                "with_code": c["with_code"],
-                "needs_verification": c["needs_verification"],
-                "fallback_reason": f"{type(exc).__name__}: {exc}"}
+        return {
+            "ok": True,
+            "source": "json_fallback",
+            "total": c["total"],
+            "with_code": c["with_code"],
+            "needs_verification": c["needs_verification"],
+            "fallback_reason": f"{type(exc).__name__}: {exc}",
+        }

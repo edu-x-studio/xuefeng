@@ -10,9 +10,9 @@
 - ``qualification_for(name)``：面向用户的资格提示文案；
 - ``is_special(name)`` / ``in_general_pool(name)``。
 """
+
 from __future__ import annotations
 
-import json
 import os
 
 _DATA = os.path.join(os.path.dirname(__file__), "..", "data", "special_admission_types.json")

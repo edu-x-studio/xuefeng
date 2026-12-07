@@ -9,14 +9,18 @@
 6. health_report 含 core_fields_check
 7. 公开图谱端点 /api/police/graph 可用
 """
+
 import json
 import os
 
 from fastapi.testclient import TestClient
 
 from main import app
-from services import data_contract as DC, data_quality as DQ, unified_universities as UU
-from services import military_graph as MG, police_graph as PG
+from services import data_contract as DC
+from services import data_quality as DQ
+from services import military_graph as MG
+from services import police_graph as PG
+from services import unified_universities as UU
 
 DATA = os.path.join(os.path.dirname(__file__), "..", "data")
 

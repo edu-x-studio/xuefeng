@@ -10,14 +10,15 @@ S7-A 做的是「通道」（目录 / 校验 / 端点），S8-A 补的是**机�
 
 台账用临时路径，避免污染仓库内的 backend/data/official/sources.json。
 """
+
 import json
 import os
 import tempfile
 
-import main
 from fastapi.testclient import TestClient
 from sqlalchemy import delete, select
 
+import main
 from db import session_scope
 from db.models import DataChange, SchoolLine
 from services import school_lines as SL
@@ -25,7 +26,7 @@ from tests.helpers import ready_headers
 
 c = TestClient(main.app)
 
-TEST_YEAR = 2096          # 官方原表测试专用年份
+TEST_YEAR = 2096  # 官方原表测试专用年份
 GD_URL = "https://eea.gd.gov.cn/zwgk/sjfb/tjsj/content/post_4444840.html"
 
 # 省考试院「投档情况表」常见写法：投档最低分 / 投档最低排位 / 院校专业组
@@ -34,7 +35,7 @@ CSV_GD = (
     "中山大学,201,624,8000,本科批\n"
     "华南理工大学,202,610,13000,本科批\n"
     "野鸡大学,999,500,999999,本科批\n"
-).encode("utf-8")
+).encode()
 
 
 def _cleanup():
@@ -57,9 +58,10 @@ def _tmp_registry():
 def test_parse_official_table_reads_exam_authority_headers():
     """省考试院原表的「投档最低分 / 投档最低排位」列名必须能被识别。"""
     parsed = SL.parse_official_table(
-        CSV_GD, "gd_2024.csv",
-        defaults={"year": TEST_YEAR, "province": "广东", "subject": "物理类",
-                  "source_url": GD_URL})
+        CSV_GD,
+        "gd_2024.csv",
+        defaults={"year": TEST_YEAR, "province": "广东", "subject": "物理类", "source_url": GD_URL},
+    )
     assert parsed["ok"] is True and parsed["format"] == "csv"
     assert parsed["parsed"] == 3
     zs = [r for r in parsed["rows"] if r.get("university") == "中山大学"][0]
@@ -69,7 +71,7 @@ def test_parse_official_table_reads_exam_authority_headers():
 
 
 def test_parse_official_table_rejects_unrecognizable_header():
-    parsed = SL.parse_official_table("序号,备注\n1,说明\n".encode("utf-8"), "bad.csv")
+    parsed = SL.parse_official_table("序号,备注\n1,说明\n".encode(), "bad.csv")
     assert parsed["ok"] is False
     assert "表头" in parsed["error"]
 
@@ -77,10 +79,11 @@ def test_parse_official_table_rejects_unrecognizable_header():
 def test_import_official_table_dry_run_does_not_write():
     _cleanup()
     rep = SL.import_official_table(
-        CSV_GD, "gd_2024.csv",
-        defaults={"year": TEST_YEAR, "province": "广东", "subject": "物理类",
-                  "source_url": GD_URL},
-        dry_run=True)
+        CSV_GD,
+        "gd_2024.csv",
+        defaults={"year": TEST_YEAR, "province": "广东", "subject": "物理类", "source_url": GD_URL},
+        dry_run=True,
+    )
     # 3 行里「野鸡大学」匹配不上教育部名单 → 拒收
     assert rep["ok"] is True and rep["parsed"] == 3
     assert rep["accepted"] == 2 and rep["rejected"] == 1
@@ -97,10 +100,18 @@ def test_import_official_table_commit_writes_registry():
     SL.OFFICIAL_REGISTRY = _tmp_registry()
     try:
         rep = SL.import_official_table(
-            CSV_GD, "gd_2024.csv",
-            defaults={"year": TEST_YEAR, "province": "广东", "subject": "物理类",
-                      "source_url": GD_URL, "source_org": "广东省教育考试院"},
-            dry_run=False, operator="tester")
+            CSV_GD,
+            "gd_2024.csv",
+            defaults={
+                "year": TEST_YEAR,
+                "province": "广东",
+                "subject": "物理类",
+                "source_url": GD_URL,
+                "source_org": "广东省教育考试院",
+            },
+            dry_run=False,
+            operator="tester",
+        )
         assert rep["inserted"] == 2 and rep["rejected"] == 1
         with session_scope() as s:
             saved = s.scalars(select(SchoolLine).where(SchoolLine.year == TEST_YEAR)).all()
@@ -118,10 +129,16 @@ def test_import_official_table_commit_writes_registry():
 
         # 重复登记按文件名去重，不产生重复条目
         SL.import_official_table(
-            CSV_GD, "gd_2024.csv",
-            defaults={"year": TEST_YEAR, "province": "广东", "subject": "物理类",
-                      "source_url": GD_URL},
-            dry_run=False)
+            CSV_GD,
+            "gd_2024.csv",
+            defaults={
+                "year": TEST_YEAR,
+                "province": "广东",
+                "subject": "物理类",
+                "source_url": GD_URL,
+            },
+            dry_run=False,
+        )
         assert SL.official_registry()["count"] == 1
     finally:
         SL.OFFICIAL_REGISTRY = original
@@ -132,9 +149,11 @@ def test_import_official_table_without_source_url_rejects_all():
     """没有来源链接的原表：解析得出行，但一行都不落——official 不能来路不明。"""
     _cleanup()
     rep = SL.import_official_table(
-        CSV_GD, "gd_2024.csv",
+        CSV_GD,
+        "gd_2024.csv",
         defaults={"year": TEST_YEAR, "province": "广东", "subject": "物理类"},
-        dry_run=False)
+        dry_run=False,
+    )
     assert rep["accepted"] == 0 and rep["rejected"] == 3
     assert any("source_url" in r for r in rep["rejected_samples"][0]["reasons"])
     with session_scope() as s:
@@ -145,13 +164,15 @@ def test_import_official_table_without_source_url_rejects_all():
 def test_import_official_table_json():
     """JSON 原表：meta 里的默认值（年/省/来源）应被采纳。"""
     _cleanup()
-    doc = {"meta": {"year": TEST_YEAR, "province": "广东", "subject": "物理类",
-                    "source_url": GD_URL},
-           "rows": [{"university": "中山大学", "group_code": "201",
-                     "min_score": 624, "min_rank": 8000}]}
+    doc = {
+        "meta": {"year": TEST_YEAR, "province": "广东", "subject": "物理类", "source_url": GD_URL},
+        "rows": [
+            {"university": "中山大学", "group_code": "201", "min_score": 624, "min_rank": 8000}
+        ],
+    }
     raw = json.dumps(doc, ensure_ascii=False).encode("utf-8")
     original = SL.OFFICIAL_REGISTRY
-    SL.OFFICIAL_REGISTRY = _tmp_registry()   # 别把测试登记写进仓库里的台账
+    SL.OFFICIAL_REGISTRY = _tmp_registry()  # 别把测试登记写进仓库里的台账
     try:
         rep = SL.import_official_table(raw, "gd_2024.json", dry_run=False)
         assert rep["format"] == "json" and rep["accepted"] == 1 and rep["inserted"] == 1
@@ -174,11 +195,18 @@ def test_admin_official_file_import_reports_parsed_rows():
     """上传原表落库后，响应要说明解析了多少行、能否溯源。"""
     _cleanup()
     headers = ready_headers(c)
-    r = c.post("/api/admin/school-lines/import-official-file",
-               headers=headers,
-               files={"file": ("gd.csv", CSV_GD, "text/csv")},
-               data={"year": str(TEST_YEAR), "province": "广东", "subject": "物理类",
-                     "dry_run": "true", "source_url": GD_URL})
+    r = c.post(
+        "/api/admin/school-lines/import-official-file",
+        headers=headers,
+        files={"file": ("gd.csv", CSV_GD, "text/csv")},
+        data={
+            "year": str(TEST_YEAR),
+            "province": "广东",
+            "subject": "物理类",
+            "dry_run": "true",
+            "source_url": GD_URL,
+        },
+    )
     assert r.status_code == 200, r.text
     body = r.json()
     assert body["parsed"] == 3 and body["parsed_rows"] == 3

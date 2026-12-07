@@ -11,6 +11,7 @@
 改用「经核实的第三方文本转录」（gaokao.eol.cn 等）补齐，见 rank_sync/。
 它是真实可核验的文本表，但**不是**省考试院原文，位次仅供参考。
 """
+
 from __future__ import annotations
 
 import json
@@ -42,7 +43,8 @@ def import_doc(doc: dict, *, source: str = "") -> dict:
     total = 0
     with session_scope() as s:
         s.query(RankSegment).filter(
-            RankSegment.year == year, RankSegment.province == prov,
+            RankSegment.year == year,
+            RankSegment.province == prov,
             RankSegment.subject.in_(list(subjects)),
         ).delete(synchronize_session=False)
         for subj, blk in subjects.items():
@@ -58,14 +60,28 @@ def import_doc(doc: dict, *, source: str = "") -> dict:
                     sz, cz = sb, cb
                 else:
                     raise ValueError(f"不支持的行宽 {len(row)}: {row}")
-                s.add(RankSegment(
-                    year=year, province=prov, subject=subj, score=score,
-                    seg_ben=sb, cum_ben=cb, seg_zhuan=sz, cum_zhuan=cz,
-                    data_source=data_source, source_url=row_url,
-                ))
+                s.add(
+                    RankSegment(
+                        year=year,
+                        province=prov,
+                        subject=subj,
+                        score=score,
+                        seg_ben=sb,
+                        cum_ben=cb,
+                        seg_zhuan=sz,
+                        cum_zhuan=cz,
+                        data_source=data_source,
+                        source_url=row_url,
+                    )
+                )
                 total += 1
-    return {"year": year, "province": prov, "rows": total, "subjects": list(subjects),
-            "data_source": data_source}
+    return {
+        "year": year,
+        "province": prov,
+        "rows": total,
+        "subjects": list(subjects),
+        "data_source": data_source,
+    }
 
 
 def import_file(path: Path) -> dict:

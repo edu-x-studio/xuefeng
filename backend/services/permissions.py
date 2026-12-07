@@ -7,6 +7,7 @@
 - 前端按此裁剪菜单（体验），后端 require_perm 校验（安全）。
 - 默认 admin 全权限，`*` 为通配。改权限 = 改代码 + 重新部署（可审计）。
 """
+
 from __future__ import annotations
 
 from fastapi import Depends, HTTPException
@@ -42,8 +43,13 @@ ROLES: dict[str, dict] = {
 
 
 # 调用方用单数 scope（menu/action/data），矩阵键用复数（menus/actions/data），这里做映射
-_SCOPE_KEY = {"menu": "menus", "action": "actions", "data": "data",
-              "menus": "menus", "actions": "actions"}
+_SCOPE_KEY = {
+    "menu": "menus",
+    "action": "actions",
+    "data": "data",
+    "menus": "menus",
+    "actions": "actions",
+}
 
 
 def perm_matrix(role: str) -> dict:
@@ -60,11 +66,13 @@ def allows(role: str, scope: str, code: str) -> bool:
 
 def require_perm(scope: str, code: str):
     """FastAPI 依赖工厂：校验当前角色是否有某权限点。"""
+
     def _dep(admin: dict = Depends(auth.require_admin)) -> dict:
         role = admin.get("role", "admin")
         if not allows(role, scope, code):
             raise HTTPException(status_code=403, detail=f"角色 {role} 无权执行：{scope}.{code}")
         return admin
+
     return _dep
 
 

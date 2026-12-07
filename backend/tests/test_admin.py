@@ -1,10 +1,11 @@
 """管理端 + 数据落库测试（FastAPI TestClient）。"""
+
 import uuid
 
-import main
 from fastapi.testclient import TestClient
 from sqlalchemy import delete, select
 
+import main
 from db import repository as repo
 from db import session_scope
 from db.models import AdminUser, LoginAttempt
@@ -70,7 +71,7 @@ def test_admin_baselines_official_rows():
     rows = r.json()["rows"]
     assert len(rows) == 5
     official = [x for x in rows if x["data_source"] == "official"]
-    assert len(official) == 5     # 河南物理：985/211/一本/二本/专科 均为官方覆盖
+    assert len(official) == 5  # 河南物理：985/211/一本/二本/专科 均为官方覆盖
     yiben = next(x for x in rows if x["tier"] == "普通一本")
     # M13/M14 校准后：官方省控线行分数来自 2026 官方控线（河南物理一本 513），
     # min_rank 保留 estimated 基线位次（不置 0，避免拉垮实时排名）；
@@ -104,15 +105,28 @@ def test_admin_change_password_for_temp_user():
     username = f"pytest_{uuid.uuid4().hex[:8]}"
     pwd_hash, salt = hash_password("init-pass-123")
     with session_scope() as s:
-        s.add(AdminUser(username=username, password_hash=pwd_hash, salt=salt,
-                        role="admin", must_change_password=True))
+        s.add(
+            AdminUser(
+                username=username,
+                password_hash=pwd_hash,
+                salt=salt,
+                role="admin",
+                must_change_password=True,
+            )
+        )
     token = _login(username, "init-pass-123")
     h = {"Authorization": f"Bearer {token}"}
-    bad = c.post("/api/admin/change-password",
-                 json={"old_password": "wrong", "new_password": "new-pass-456"}, headers=h)
+    bad = c.post(
+        "/api/admin/change-password",
+        json={"old_password": "wrong", "new_password": "new-pass-456"},
+        headers=h,
+    )
     assert bad.status_code == 400
-    ok = c.post("/api/admin/change-password",
-                json={"old_password": "init-pass-123", "new_password": "new-pass-456"}, headers=h)
+    ok = c.post(
+        "/api/admin/change-password",
+        json={"old_password": "init-pass-123", "new_password": "new-pass-456"},
+        headers=h,
+    )
     assert ok.status_code == 200
     with session_scope() as s:
         row = s.scalar(select(AdminUser).where(AdminUser.username == username))

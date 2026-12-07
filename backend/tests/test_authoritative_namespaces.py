@@ -3,6 +3,7 @@
 铁律：DB 是唯一权威源；种子文件仅在构建期灌库；目录型大表只入索引，
 明细仍走既有端点，避免 2MB 文档破坏权威表单文档口径。
 """
+
 import os
 import sys
 
@@ -11,6 +12,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
 def test_all_namespaces_registered():
     from services import authoritative as A
+
     need = {"police_registry", "employment_paths", "rank_tables"}
     assert need <= set(A.SEEDS)
     assert len(A.SEEDS) == 17
@@ -20,13 +22,15 @@ def test_all_namespaces_registered():
 
 def test_shared_seed_dirs():
     from services import authoritative as A
+
     # 内容类已删除 blob 种子；shared 种子集合为空
-    assert A.SHARED_SEEDS == set()
+    assert set() == A.SHARED_SEEDS
     assert "rank_tables" in A.DIR_SEEDS
 
 
 def test_dir_index_is_summary_not_raw():
     from services import authoritative as A
+
     idx = A._dir_index("rank_tables/")
     assert idx["years"] == [2022, 2023, 2024, 2025, 2026]
     assert len(idx["provinces"]) >= 30
@@ -38,6 +42,7 @@ def test_dir_index_is_summary_not_raw():
 def test_seed_into_is_idempotent():
     from db.database import session_scope
     from services import authoritative as A
+
     with session_scope() as s:
         A.seed_into(s)  # 首轮（已有库则 skip）
         before = set(A.namespaces())
@@ -54,6 +59,7 @@ def test_purge_legacy_content_namespaces():
     from db.database import session_scope
     from db.models import AuthoritativeDoc
     from services import authoritative as A
+
     with session_scope() as s:
         # 人为插入一条历史 blob
         s.merge(AuthoritativeDoc(namespace="content", payload="{}", sha256="x"))

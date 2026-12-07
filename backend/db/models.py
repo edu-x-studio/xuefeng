@@ -1,5 +1,6 @@
 """ORM 模型：院校、录取基线、精英院校、内容、运营数据。"""
-from datetime import datetime, timezone
+
+from datetime import UTC, datetime
 
 from sqlalchemy import Boolean, DateTime, Index, Integer, String, Text, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column
@@ -8,7 +9,7 @@ from .database import Base
 
 
 def _now() -> datetime:
-    return datetime.now(timezone.utc)
+    return datetime.now(UTC)
 
 
 class University(Base):
@@ -20,17 +21,19 @@ class University(Base):
     name: Mapped[str] = mapped_column(String(128), unique=True, index=True)
     province: Mapped[str] = mapped_column(String(32), index=True, default="")
     city: Mapped[str] = mapped_column(String(64), default="")
-    level: Mapped[str] = mapped_column(String(16), index=True, default="")       # 本科 / 专科
-    nature: Mapped[str] = mapped_column(String(32), default="")                  # 公办/民办/中外合作
-    supervisor: Mapped[str] = mapped_column(String(128), default="")              # 主管部门
-    code: Mapped[str] = mapped_column(String(32), default="")                     # 标识码
-    category: Mapped[str] = mapped_column(String(32), index=True, default="")     # 门类（部分院校）
+    level: Mapped[str] = mapped_column(String(16), index=True, default="")  # 本科 / 专科
+    nature: Mapped[str] = mapped_column(String(32), default="")  # 公办/民办/中外合作
+    supervisor: Mapped[str] = mapped_column(String(128), default="")  # 主管部门
+    code: Mapped[str] = mapped_column(String(32), default="")  # 标识码
+    category: Mapped[str] = mapped_column(String(32), index=True, default="")  # 门类（部分院校）
     is_985: Mapped[bool] = mapped_column(Boolean, default=False, index=True)
     is_211: Mapped[bool] = mapped_column(Boolean, default=False, index=True)
     is_dfc: Mapped[bool] = mapped_column(Boolean, default=False, index=True)
     website: Mapped[str] = mapped_column(String(255), default="")
     source: Mapped[str] = mapped_column(String(64), default="moe")
-    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now, onupdate=_now)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=_now, onupdate=_now
+    )
 
     __table_args__ = (Index("ix_uni_province_level", "province", "level"),)
 
@@ -52,22 +55,29 @@ class SchoolLine(Base):
     subject: Mapped[str] = mapped_column(String(16), index=True, default="")
     batch: Mapped[str] = mapped_column(String(32), default="")
     university: Mapped[str] = mapped_column(String(128), index=True, default="")
-    university_code: Mapped[str] = mapped_column(String(32), index=True, default="")  # G1 统一院校主键（教育部标识码/MIL_*）
+    university_code: Mapped[str] = mapped_column(
+        String(32), index=True, default=""
+    )  # G1 统一院校主键（教育部标识码/MIL_*）
     university_input: Mapped[str] = mapped_column(String(128), default="")
-    group_code: Mapped[str] = mapped_column(String(32), default="")     # 院校专业组/专业代码
+    group_code: Mapped[str] = mapped_column(String(32), default="")  # 院校专业组/专业代码
     min_score: Mapped[int] = mapped_column(Integer, default=0)
     min_rank: Mapped[int] = mapped_column(Integer, default=0)
     data_source: Mapped[str] = mapped_column(String(16), default="official")
-    match_method: Mapped[str] = mapped_column(String(16), default="exact")  # exact/normalized/contains/fuzzy
+    match_method: Mapped[str] = mapped_column(
+        String(16), default="exact"
+    )  # exact/normalized/contains/fuzzy
     source_url: Mapped[str] = mapped_column(String(512), default="")
     note: Mapped[str] = mapped_column(Text, default="")
     operator: Mapped[str] = mapped_column(String(64), default="system")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
-    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now, onupdate=_now)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=_now, onupdate=_now
+    )
 
     __table_args__ = (
-        UniqueConstraint("year", "province", "subject", "university", "group_code",
-                         name="uq_school_line_key"),
+        UniqueConstraint(
+            "year", "province", "subject", "university", "group_code", name="uq_school_line_key"
+        ),
         Index("ix_school_line_scope", "year", "province", "subject", "min_rank"),
     )
 
@@ -99,22 +109,30 @@ class AdmissionBaseline(Base):
     __tablename__ = "admission_baselines"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
-    year: Mapped[int] = mapped_column(Integer, default=0, index=True)          # 所属数据版本年份
-    source_year: Mapped[int] = mapped_column(Integer, default=0)               # 数值实际出处年份（官方线常滞后一年）
+    year: Mapped[int] = mapped_column(Integer, default=0, index=True)  # 所属数据版本年份
+    source_year: Mapped[int] = mapped_column(
+        Integer, default=0
+    )  # 数值实际出处年份（官方线常滞后一年）
     province: Mapped[str] = mapped_column(String(32), index=True)
     subject: Mapped[str] = mapped_column(String(16), index=True)
     tier: Mapped[str] = mapped_column(String(16))
     min_score: Mapped[int] = mapped_column(Integer, default=0)
     min_rank: Mapped[int] = mapped_column(Integer, default=0)
-    data_source: Mapped[str] = mapped_column(String(16), default="estimated")   # official / estimated
-    line: Mapped[str] = mapped_column(String(64), default="")                   # 官方线名称
-    school: Mapped[str] = mapped_column(String(128), default="")                # 入门院校（学校层级）
-    carried: Mapped[bool] = mapped_column(Boolean, default=False)               # 沿用上一年（待官方更新）
+    data_source: Mapped[str] = mapped_column(
+        String(16), default="estimated"
+    )  # official / estimated
+    line: Mapped[str] = mapped_column(String(64), default="")  # 官方线名称
+    school: Mapped[str] = mapped_column(String(128), default="")  # 入门院校（学校层级）
+    carried: Mapped[bool] = mapped_column(Boolean, default=False)  # 沿用上一年（待官方更新）
     source_url: Mapped[str] = mapped_column(String(512), default="")
-    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now, onupdate=_now)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=_now, onupdate=_now
+    )
 
     __table_args__ = (
-        UniqueConstraint("year", "province", "subject", "tier", name="uq_baseline_year_province_subject_tier"),
+        UniqueConstraint(
+            "year", "province", "subject", "tier", name="uq_baseline_year_province_subject_tier"
+        ),
         Index("ix_baseline_year_province_subject", "year", "province", "subject"),
     )
 
@@ -125,21 +143,27 @@ class DataVersion(Base):
     __tablename__ = "data_versions"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
-    dataset: Mapped[str] = mapped_column(String(32), index=True)     # admission / universities / content
+    dataset: Mapped[str] = mapped_column(
+        String(32), index=True
+    )  # admission / universities / content
     year: Mapped[int] = mapped_column(Integer, index=True)
-    status: Mapped[str] = mapped_column(String(16), default="draft")  # draft/validated/published/archived
-    revision: Mapped[int] = mapped_column(Integer, default=1)         # 每次补丁 +1
+    status: Mapped[str] = mapped_column(
+        String(16), default="draft"
+    )  # draft/validated/published/archived
+    revision: Mapped[int] = mapped_column(Integer, default=1)  # 每次补丁 +1
     parent_year: Mapped[int | None] = mapped_column(Integer, nullable=True)
     row_count: Mapped[int] = mapped_column(Integer, default=0)
     official_rows: Mapped[int] = mapped_column(Integer, default=0)
     carried_rows: Mapped[int] = mapped_column(Integer, default=0)
-    coverage: Mapped[str] = mapped_column(Text, default="[]")        # JSON：已覆盖省份
-    checksum: Mapped[str] = mapped_column(String(64), default="")    # 内容指纹，用于判断是否有改动
-    check_result: Mapped[str] = mapped_column(Text, default="{}")    # JSON：最近一次校验结果
+    coverage: Mapped[str] = mapped_column(Text, default="[]")  # JSON：已覆盖省份
+    checksum: Mapped[str] = mapped_column(String(64), default="")  # 内容指纹，用于判断是否有改动
+    check_result: Mapped[str] = mapped_column(Text, default="{}")  # JSON：最近一次校验结果
     note: Mapped[str] = mapped_column(Text, default="")
     operator: Mapped[str] = mapped_column(String(64), default="system")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now, index=True)
-    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now, onupdate=_now)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=_now, onupdate=_now
+    )
     published_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
     __table_args__ = (UniqueConstraint("dataset", "year", name="uq_version_dataset_year"),)
@@ -153,9 +177,11 @@ class DataChange(Base):
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     dataset: Mapped[str] = mapped_column(String(32), index=True)
     year: Mapped[int] = mapped_column(Integer, index=True)
-    action: Mapped[str] = mapped_column(String(16), index=True)   # clone/patch/create/publish/rollback/import
+    action: Mapped[str] = mapped_column(
+        String(16), index=True
+    )  # clone/patch/create/publish/rollback/import
     entity: Mapped[str] = mapped_column(String(128), default="")  # 基线主键描述："河南/物理类/一本"
-    field: Mapped[str] = mapped_column(String(32), default="")    # min_score/min_rank/data_source/…
+    field: Mapped[str] = mapped_column(String(32), default="")  # min_score/min_rank/data_source/…
     old_value: Mapped[str] = mapped_column(Text, default="")
     new_value: Mapped[str] = mapped_column(Text, default="")
     reason: Mapped[str] = mapped_column(Text, default="")
@@ -174,12 +200,14 @@ class Major(Base):
     view: Mapped[str] = mapped_column(String(16), default="recommend")  # recommend/caution/avoid
     reason: Mapped[str] = mapped_column(Text, default="")
     bias: Mapped[str] = mapped_column(Text, default="")
-    tags: Mapped[str] = mapped_column(Text, default="[]")               # JSON 数组
+    tags: Mapped[str] = mapped_column(Text, default="[]")  # JSON 数组
     verify: Mapped[str] = mapped_column(Text, default="")
     # G3b 专业口径：教育部官方代码映射（来自 major_catalog.json，读库优先）
-    code: Mapped[str] = mapped_column(String(16), default="", index=True)          # 主代码
-    codes: Mapped[str] = mapped_column(Text, default="[]")                         # 全部官方代码 JSON
-    mapping_type: Mapped[str] = mapped_column(String(16), default="unmapped")      # standard/category/...
+    code: Mapped[str] = mapped_column(String(16), default="", index=True)  # 主代码
+    codes: Mapped[str] = mapped_column(Text, default="[]")  # 全部官方代码 JSON
+    mapping_type: Mapped[str] = mapped_column(
+        String(16), default="unmapped"
+    )  # standard/category/...
     needs_verification: Mapped[bool] = mapped_column(Boolean, default=False, index=True)
     # 内容治理字段（原 content.json::MAJORS 的差异化资产，落库后可逐条核验/复核）
     source_year: Mapped[int] = mapped_column(Integer, default=0)
@@ -189,7 +217,9 @@ class Major(Base):
     source_url: Mapped[str] = mapped_column(String(255), default="")
     reviewed_at: Mapped[str] = mapped_column(String(32), default="")
     expires_at: Mapped[str] = mapped_column(String(32), default="")
-    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now, onupdate=_now)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=_now, onupdate=_now
+    )
 
 
 class EmploymentPath(Base):
@@ -200,11 +230,13 @@ class EmploymentPath(Base):
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     major: Mapped[str] = mapped_column(String(64), index=True)
     family: Mapped[str] = mapped_column(String(64), index=True)
-    jobs: Mapped[str] = mapped_column(Text, default="[]")               # JSON 数组
+    jobs: Mapped[str] = mapped_column(Text, default="[]")  # JSON 数组
     evidence: Mapped[str] = mapped_column(String(255), default="")
     source_year: Mapped[int] = mapped_column(Integer, default=0)
     data_source: Mapped[str] = mapped_column(String(16), default="estimated")
-    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now, onupdate=_now)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=_now, onupdate=_now
+    )
     __table_args__ = (UniqueConstraint("major", "family", name="uq_employment_path"),)
 
 
@@ -215,25 +247,29 @@ class EmploymentReport(Base):
     每条带 source_url（高校官网报告页）+ source_org，data_source=official。
     唯一键 (university, major, family) —— 同一专业可有多所高校的官方报告佐证。
     """
+
     __tablename__ = "employment_reports"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     university: Mapped[str] = mapped_column(String(128), index=True)
     major: Mapped[str] = mapped_column(String(64), index=True)
     family: Mapped[str] = mapped_column(String(64), index=True)
-    jobs: Mapped[str] = mapped_column(Text, default="[]")               # JSON 数组
-    evidence: Mapped[str] = mapped_column(Text, default="")             # 报告原文摘录（不截断）
-    metric: Mapped[str] = mapped_column(String(32), default="")         # 行业流向/职业流向/全校去向分布
+    jobs: Mapped[str] = mapped_column(Text, default="[]")  # JSON 数组
+    evidence: Mapped[str] = mapped_column(Text, default="")  # 报告原文摘录（不截断）
+    metric: Mapped[str] = mapped_column(String(32), default="")  # 行业流向/职业流向/全校去向分布
     report_title: Mapped[str] = mapped_column(String(255), default="")
     source_url: Mapped[str] = mapped_column(String(512), default="")
     source_org: Mapped[str] = mapped_column(String(128), default="")
     report_year: Mapped[int] = mapped_column(Integer, default=0)
-    sha256: Mapped[str] = mapped_column(String(64), default="")          # U6：官网原件留档校验和
-    archive_path: Mapped[str] = mapped_column(String(512), default="")   # U6：留档相对路径
+    sha256: Mapped[str] = mapped_column(String(64), default="")  # U6：官网原件留档校验和
+    archive_path: Mapped[str] = mapped_column(String(512), default="")  # U6：留档相对路径
     data_source: Mapped[str] = mapped_column(String(32), default="official")
-    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now, onupdate=_now)
-    __table_args__ = (UniqueConstraint("university", "major", "family",
-                                       name="uq_employment_report"),)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=_now, onupdate=_now
+    )
+    __table_args__ = (
+        UniqueConstraint("university", "major", "family", name="uq_employment_report"),
+    )
 
 
 class CivilServiceStat(Base):
@@ -242,20 +278,22 @@ class CivilServiceStat(Base):
     __tablename__ = "civil_service_stats"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
-    exam: Mapped[str] = mapped_column(String(16), index=True)                 # 国考 / 省考
+    exam: Mapped[str] = mapped_column(String(16), index=True)  # 国考 / 省考
     year: Mapped[int] = mapped_column(Integer, index=True)
-    scope: Mapped[str] = mapped_column(String(16), default="major")           # summary / major / position
-    key: Mapped[str] = mapped_column(String(64), index=True)                  # 专业大类/"ALL"/职位标识
+    scope: Mapped[str] = mapped_column(String(16), default="major")  # summary / major / position
+    key: Mapped[str] = mapped_column(String(64), index=True)  # 专业大类/"ALL"/职位标识
     positions: Mapped[int] = mapped_column(Integer, default=0)
     recruits: Mapped[int] = mapped_column(Integer, default=0)
     applicants: Mapped[int] = mapped_column(Integer, default=0)
-    ratio: Mapped[int] = mapped_column(Integer, default=0)                    # 报录比（倍）
+    ratio: Mapped[int] = mapped_column(Integer, default=0)  # 报录比（倍）
     ease: Mapped[str] = mapped_column(String(16), default="")
     data_source: Mapped[str] = mapped_column(String(16), default="official")
     source_year: Mapped[int] = mapped_column(Integer, default=0)
     source_url: Mapped[str] = mapped_column(String(512), default="")
     note: Mapped[str] = mapped_column(Text, default="")
-    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now, onupdate=_now)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=_now, onupdate=_now
+    )
     __table_args__ = (UniqueConstraint("exam", "year", "scope", "key", name="uq_cs_stat"),)
 
 
@@ -270,8 +308,10 @@ class Resource(Base):
     lic: Mapped[str] = mapped_column(String(32), default="")
     meta: Mapped[str] = mapped_column(String(64), default="")
     desc: Mapped[str] = mapped_column(Text, default="")
-    links: Mapped[str] = mapped_column(Text, default="[]")              # JSON 数组
-    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now, onupdate=_now)
+    links: Mapped[str] = mapped_column(Text, default="[]")  # JSON 数组
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=_now, onupdate=_now
+    )
 
 
 class QueryEvent(Base):
@@ -280,7 +320,7 @@ class QueryEvent(Base):
     __tablename__ = "query_events"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
-    kind: Mapped[str] = mapped_column(String(16), index=True)            # verify / search
+    kind: Mapped[str] = mapped_column(String(16), index=True)  # verify / search
     province: Mapped[str] = mapped_column(String(32), index=True, default="")
     subject: Mapped[str] = mapped_column(String(16), default="")
     user_rank: Mapped[int] = mapped_column(Integer, default=0)
@@ -297,7 +337,7 @@ class SyncJob(Base):
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     kind: Mapped[str] = mapped_column(String(32), index=True)
-    status: Mapped[str] = mapped_column(String(16), default="running")   # running/success/failed
+    status: Mapped[str] = mapped_column(String(16), default="running")  # running/success/failed
     total: Mapped[int] = mapped_column(Integer, default=0)
     inserted: Mapped[int] = mapped_column(Integer, default=0)
     updated: Mapped[int] = mapped_column(Integer, default=0)
@@ -319,9 +359,11 @@ class AdminUser(Base):
     salt: Mapped[str] = mapped_column(String(64))
     role: Mapped[str] = mapped_column(String(16), default="admin")
     must_change_password: Mapped[bool] = mapped_column(Boolean, default=True)
-    failed_attempts: Mapped[int] = mapped_column(Integer, default=0)             # 连续失败次数
+    failed_attempts: Mapped[int] = mapped_column(Integer, default=0)  # 连续失败次数
     locked_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
-    password_changed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    password_changed_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
     last_login_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
@@ -335,7 +377,9 @@ class LoginAttempt(Base):
     username: Mapped[str] = mapped_column(String(64), index=True, default="")
     ip: Mapped[str] = mapped_column(String(64), index=True, default="")
     success: Mapped[bool] = mapped_column(Boolean, default=False, index=True)
-    reason: Mapped[str] = mapped_column(String(32), default="")   # bad_credentials/locked/ok/password_changed
+    reason: Mapped[str] = mapped_column(
+        String(32), default=""
+    )  # bad_credentials/locked/ok/password_changed
     user_agent: Mapped[str] = mapped_column(String(255), default="")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now, index=True)
 
@@ -347,7 +391,9 @@ class Setting(Base):
 
     key: Mapped[str] = mapped_column(String(64), primary_key=True)
     value: Mapped[str] = mapped_column(Text, default="")
-    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now, onupdate=_now)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=_now, onupdate=_now
+    )
 
 
 class SourceArtifact(Base):
@@ -390,11 +436,14 @@ class SourceArtifact(Base):
     operator: Mapped[str] = mapped_column(String(64), default="system")
     fetched_at: Mapped[str] = mapped_column(String(32), default="")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now, index=True)
-    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now, onupdate=_now)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=_now, onupdate=_now
+    )
 
     __table_args__ = (
-        UniqueConstraint("year", "province", "category", "attachment_url", "file_name",
-                         name="uq_source_artifact"),
+        UniqueConstraint(
+            "year", "province", "category", "attachment_url", "file_name", name="uq_source_artifact"
+        ),
         Index("ix_source_artifact_scope", "year", "province", "status"),
     )
 
@@ -413,15 +462,17 @@ class RankSegment(Base):
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     year: Mapped[int] = mapped_column(Integer, index=True)
     province: Mapped[str] = mapped_column(String(32), index=True)
-    subject: Mapped[str] = mapped_column(String(16), index=True)      # 物理类 / 历史类
+    subject: Mapped[str] = mapped_column(String(16), index=True)  # 物理类 / 历史类
     score: Mapped[int] = mapped_column(Integer, index=True)
-    seg_ben: Mapped[int] = mapped_column(Integer, default=0)          # 本科档本段人数
-    cum_ben: Mapped[int] = mapped_column(Integer, default=0)          # 本科档累计人数
-    seg_zhuan: Mapped[int] = mapped_column(Integer, default=0)        # 专科档本段人数
-    cum_zhuan: Mapped[int] = mapped_column(Integer, default=0)        # 专科档累计人数
+    seg_ben: Mapped[int] = mapped_column(Integer, default=0)  # 本科档本段人数
+    cum_ben: Mapped[int] = mapped_column(Integer, default=0)  # 本科档累计人数
+    seg_zhuan: Mapped[int] = mapped_column(Integer, default=0)  # 专科档本段人数
+    cum_zhuan: Mapped[int] = mapped_column(Integer, default=0)  # 专科档累计人数
     data_source: Mapped[str] = mapped_column(String(32), default="official")
     source_url: Mapped[str] = mapped_column(String(512), default="")
-    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now, onupdate=_now)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=_now, onupdate=_now
+    )
 
     __table_args__ = (
         UniqueConstraint("year", "province", "subject", "score", name="uq_rank_segment"),
@@ -436,6 +487,7 @@ class UniversityIdentity(Base):
     含军校/公安/官网核心字段。JSON 仍是权威真源，DB 为可审计副本；服务层读库优先、
     缺库回退 JSON，保证离线可用。code 为主键（教育部标识码 / MIL_* 虚拟码）。
     """
+
     __tablename__ = "university_identities"
 
     code: Mapped[str] = mapped_column(String(32), primary_key=True)
@@ -458,18 +510,21 @@ class UniversityIdentity(Base):
     supervisor_category: Mapped[str] = mapped_column(String(32), default="", index=True)
     is_police: Mapped[bool] = mapped_column(Boolean, default=False, index=True)
     police_type: Mapped[str] = mapped_column(String(16), default="", index=True)
-    aliases: Mapped[str] = mapped_column(Text, default="[]")             # JSON 数组
-    links: Mapped[str] = mapped_column(Text, default="[]")               # JSON 数组
+    aliases: Mapped[str] = mapped_column(Text, default="[]")  # JSON 数组
+    links: Mapped[str] = mapped_column(Text, default="[]")  # JSON 数组
     website: Mapped[str] = mapped_column(String(255), default="")
     website_source: Mapped[str] = mapped_column(String(255), default="")
     website_sha256: Mapped[str] = mapped_column(String(64), default="")
     website_verified_at: Mapped[str] = mapped_column(String(32), default="")
     source_url: Mapped[str] = mapped_column(String(512), default="")
-    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now, onupdate=_now)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=_now, onupdate=_now
+    )
 
 
 class MilitarySource(Base):
     """军校三源（roster/policy/bulletin）真源实例落库镜像。"""
+
     __tablename__ = "military_sources"
 
     id: Mapped[str] = mapped_column(String(32), primary_key=True)
@@ -481,11 +536,14 @@ class MilitarySource(Base):
     observed_date: Mapped[str] = mapped_column(String(32), default="")
     status: Mapped[str] = mapped_column(String(16), default="active")
     note: Mapped[str] = mapped_column(Text, default="")
-    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now, onupdate=_now)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=_now, onupdate=_now
+    )
 
 
 class MilitaryClaim(Base):
     """军校逐校字段级证据（claims + resolution + links）落库镜像。"""
+
     __tablename__ = "military_claims"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
@@ -494,15 +552,18 @@ class MilitaryClaim(Base):
     value: Mapped[str] = mapped_column(String(255), default="")
     source_id: Mapped[str] = mapped_column(String(32), default="", index=True)
     tier: Mapped[str] = mapped_column(String(16), default="")
-    resolution: Mapped[str] = mapped_column(Text, default="")           # 裁决说明
-    links: Mapped[str] = mapped_column(Text, default="[]")              # JSON 数组
+    resolution: Mapped[str] = mapped_column(Text, default="")  # 裁决说明
+    links: Mapped[str] = mapped_column(Text, default="[]")  # JSON 数组
     evidence_complete: Mapped[bool] = mapped_column(Boolean, default=False)
-    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now, onupdate=_now)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=_now, onupdate=_now
+    )
     __table_args__ = (UniqueConstraint("code", "field", name="uq_military_claim"),)
 
 
 class MilitaryScore(Base):
     """军校录取分（生长军官学员）逐条落库，来源 URL 必填（无源不入库）。"""
+
     __tablename__ = "military_scores"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
@@ -519,9 +580,12 @@ class MilitaryScore(Base):
     source_url: Mapped[str] = mapped_column(String(512), default="")
     artifact_sha256: Mapped[str] = mapped_column(String(64), default="")
     note: Mapped[str] = mapped_column(Text, default="")
-    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now, onupdate=_now)
-    __table_args__ = (UniqueConstraint("code", "province", "year", "subject_combo",
-                                       name="uq_military_score"),)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=_now, onupdate=_now
+    )
+    __table_args__ = (
+        UniqueConstraint("code", "province", "year", "subject_combo", name="uq_military_score"),
+    )
 
 
 class FoundationKv(Base):
@@ -530,14 +594,17 @@ class FoundationKv(Base):
     这些口径结构各异但体量小，按 (category, key) 存 JSON payload，
     避免为每类建一张表；JSON 真源仍可回退，DB 提供可审计副本。
     """
+
     __tablename__ = "foundation_kv"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     category: Mapped[str] = mapped_column(String(32), index=True)
     key: Mapped[str] = mapped_column(String(64), index=True)
-    payload: Mapped[str] = mapped_column(Text, default="{}")            # JSON
+    payload: Mapped[str] = mapped_column(Text, default="{}")  # JSON
     source: Mapped[str] = mapped_column(String(128), default="")
-    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now, onupdate=_now)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=_now, onupdate=_now
+    )
     __table_args__ = (UniqueConstraint("category", "key", name="uq_foundation_kv"),)
 
 
@@ -553,13 +620,16 @@ class AuthoritativeDoc(Base):
     volunteer_limits / control_lines / university_websites / province_admission_sources /
     civil_service_official / employment_reports。
     """
+
     __tablename__ = "authoritative_docs"
 
     namespace: Mapped[str] = mapped_column(String(64), primary_key=True)
-    payload: Mapped[str] = mapped_column(Text, default="{}")            # 完整 JSON 文档
-    source_file: Mapped[str] = mapped_column(String(128), default="")   # 构建期种子文件名（溯源）
+    payload: Mapped[str] = mapped_column(Text, default="{}")  # 完整 JSON 文档
+    source_file: Mapped[str] = mapped_column(String(128), default="")  # 构建期种子文件名（溯源）
     sha256: Mapped[str] = mapped_column(String(64), default="")
-    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now, onupdate=_now)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=_now, onupdate=_now
+    )
 
 
 class DraftRelation(Base):
@@ -568,6 +638,7 @@ class DraftRelation(Base):
     草稿与正式关系物理隔离：正式数据仍在权威源/业务表，草稿在此单独存，
     只有 confirm() 校验血统通过后才写入正式表，避免无来源数据污染权威源。
     """
+
     __tablename__ = "draft_relations"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
@@ -582,8 +653,10 @@ class DraftRelation(Base):
     source_url: Mapped[str] = mapped_column(Text, default="")
     source_sha256: Mapped[str] = mapped_column(String(64), default="")
     source_tier: Mapped[str] = mapped_column(String(32), default="")
-    status: Mapped[str] = mapped_column(String(16), default="draft", index=True)  # draft/confirmed/rejected
-    raw_row: Mapped[str] = mapped_column(Text, default="")            # 原始行 JSON，可回溯
+    status: Mapped[str] = mapped_column(
+        String(16), default="draft", index=True
+    )  # draft/confirmed/rejected
+    raw_row: Mapped[str] = mapped_column(Text, default="")  # 原始行 JSON，可回溯
     operator: Mapped[str] = mapped_column(String(64), default="system")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now, index=True)
     decided_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=True)
@@ -603,10 +676,12 @@ class Question(Base):
     id: Mapped[str] = mapped_column(String(64), primary_key=True)
     label: Mapped[str] = mapped_column(String(255), default="")
     type: Mapped[str] = mapped_column(String(32), default="")
-    options: Mapped[str] = mapped_column(Text, default="[]")             # JSON 数组
+    options: Mapped[str] = mapped_column(Text, default="[]")  # JSON 数组
     hint: Mapped[str] = mapped_column(Text, default="")
-    sort_order: Mapped[int] = mapped_column(Integer, default=0)          # 种子原始顺序
-    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now, onupdate=_now)
+    sort_order: Mapped[int] = mapped_column(Integer, default=0)  # 种子原始顺序
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=_now, onupdate=_now
+    )
 
 
 class ContentSource(Base):
@@ -630,8 +705,10 @@ class SchoolGraphNode(Base):
     kind: Mapped[str] = mapped_column(String(16), index=True)
     name: Mapped[str] = mapped_column(String(128), default="", index=True)
     payload: Mapped[str] = mapped_column(Text, default="{}")
-    sort_order: Mapped[int] = mapped_column(Integer, default=0)          # kind 内原始顺序
-    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now, onupdate=_now)
+    sort_order: Mapped[int] = mapped_column(Integer, default=0)  # kind 内原始顺序
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=_now, onupdate=_now
+    )
 
 
 class GlossaryNode(Base):
@@ -643,8 +720,10 @@ class GlossaryNode(Base):
     term: Mapped[str] = mapped_column(String(128), default="", index=True)
     category: Mapped[str] = mapped_column(String(32), default="", index=True)
     payload: Mapped[str] = mapped_column(Text, default="{}")
-    sort_order: Mapped[int] = mapped_column(Integer, default=0)          # 种子原始顺序
-    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now, onupdate=_now)
+    sort_order: Mapped[int] = mapped_column(Integer, default=0)  # 种子原始顺序
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=_now, onupdate=_now
+    )
 
 
 class GlossaryEdge(Base):
@@ -656,5 +735,5 @@ class GlossaryEdge(Base):
     source: Mapped[str] = mapped_column(String(64), index=True)
     target: Mapped[str] = mapped_column(String(64), index=True)
     relation: Mapped[str] = mapped_column(String(32), default="")
-    sort_order: Mapped[int] = mapped_column(Integer, default=0)          # 种子原始顺序
+    sort_order: Mapped[int] = mapped_column(Integer, default=0)  # 种子原始顺序
     __table_args__ = (UniqueConstraint("source", "target", "relation", name="uq_glossary_edge"),)

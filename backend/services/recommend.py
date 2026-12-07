@@ -15,6 +15,7 @@
   （可按省份/办学性质/门类进一步过滤），必须对照往年投档线人工筛选。
 因此每条推荐都带 ``basis`` 说明，前端需原样展示，避免把「院校池」误读成「能上」。
 """
+
 from . import admission as A
 from . import data_contract as DC
 from . import school_lines as SL
@@ -45,10 +46,13 @@ def _major_of(name: str):
     if not name:
         return None
     from .content import MAJORS
+
     return next((m for m in MAJORS if m["name"] == name), None)
 
 
-def _load_unis(nature: str = None, category: str = None, q: str = None) -> list:
+def _load_unis(
+    nature: str | None = None, category: str | None = None, q: str | None = None
+) -> list:
     """一次性取全量院校（2868 所），供各档在内存里分组。
 
     注意：**不能按考生省份过滤** —— 推荐池是全国院校，本省只用于排序偏好。
@@ -94,10 +98,17 @@ def _expand_rank(meta: dict) -> tuple:
     return (meta["level"] != "不可及", -meta["min_rank"])
 
 
-def recommend_schools(province: str, subject: str, user_rank: int,
-                      major_name: str = None, limit: int = 12,
-                      nature: str = None, category: str = None,
-                      q: str = None, prefer_local: bool = True) -> dict:
+def recommend_schools(
+    province: str,
+    subject: str,
+    user_rank: int,
+    major_name: str | None = None,
+    limit: int = 12,
+    nature: str | None = None,
+    category: str | None = None,
+    q: str | None = None,
+    prefer_local: bool = True,
+) -> dict:
     """按位次推荐 冲/稳/保 院校。
 
     - ``major_name``：可选。给出后按该专业的难度系数调整各层次门槛。
@@ -126,14 +137,20 @@ def recommend_schools(province: str, subject: str, user_rank: int,
         tier = t["tier"]
         pool = _filter_pool(unis, tier)
         pool.sort(key=lambda u: _sort_key(u, province if prefer_local else None))
-        metas.append({
-            "tier": tier, "level": A.classify(user_rank, t["min_rank"]),
-            "min_score": t["min_score"], "min_rank": t["min_rank"],
-            "data_source": t.get("data_source", "estimated"),
-            "source_year": t.get("source_year"), "carried": bool(t.get("carried")),
-            "line": t.get("line"), "pool": pool,
-            "pool_key": POOL_KEY.get(tier, tier),
-        })
+        metas.append(
+            {
+                "tier": tier,
+                "level": A.classify(user_rank, t["min_rank"]),
+                "min_score": t["min_score"],
+                "min_rank": t["min_rank"],
+                "data_source": t.get("data_source", "estimated"),
+                "source_year": t.get("source_year"),
+                "carried": bool(t.get("carried")),
+                "line": t.get("line"),
+                "pool": pool,
+                "pool_key": POOL_KEY.get(tier, tier),
+            }
+        )
 
     expand_for: dict[str, dict] = {}
     for m in metas:
@@ -145,35 +162,50 @@ def recommend_schools(province: str, subject: str, user_rank: int,
     for m in metas:
         pool = m["pool"]
         shared = expand_for.get(m["pool_key"]) is not m
-        schools = [] if shared else [{
-            "name": u["name"], "province": u.get("province"), "city": u.get("city"),
-            "level": u.get("level"), "nature": u.get("nature"), "category": u.get("category"),
-            "is_985": u.get("is_985", False), "is_211": u.get("is_211", False),
-            "is_dfc": u.get("is_dfc", False), "website": u.get("website"),
-            "supervisor_category": u.get("supervisor_category", ""),
-            "is_police": u.get("is_police", False), "police_type": u.get("police_type", ""),
-        } for u in pool[:limit]]
-        tiers.append({
-            "tier": m["tier"],
-            "level": m["level"],
-            "min_score": m["min_score"],
-            "min_rank": m["min_rank"],
-            "data_source": m["data_source"],
-            "source_year": m["source_year"],
-            "carried": m["carried"],
-            "line": m["line"],
-            "pool_key": m["pool_key"],
-            "pool_label": TIER_POOL.get(m["tier"], {}).get("label", m["tier"]),
-            "pool_total": len(pool),
-            "pool_shared_with": expand_for[m["pool_key"]]["tier"] if shared else None,
-            "schools": schools,
-            "basis": _basis(m["tier"]),
-        })
+        schools = (
+            []
+            if shared
+            else [
+                {
+                    "name": u["name"],
+                    "province": u.get("province"),
+                    "city": u.get("city"),
+                    "level": u.get("level"),
+                    "nature": u.get("nature"),
+                    "category": u.get("category"),
+                    "is_985": u.get("is_985", False),
+                    "is_211": u.get("is_211", False),
+                    "is_dfc": u.get("is_dfc", False),
+                    "website": u.get("website"),
+                    "supervisor_category": u.get("supervisor_category", ""),
+                    "is_police": u.get("is_police", False),
+                    "police_type": u.get("police_type", ""),
+                }
+                for u in pool[:limit]
+            ]
+        )
+        tiers.append(
+            {
+                "tier": m["tier"],
+                "level": m["level"],
+                "min_score": m["min_score"],
+                "min_rank": m["min_rank"],
+                "data_source": m["data_source"],
+                "source_year": m["source_year"],
+                "carried": m["carried"],
+                "line": m["line"],
+                "pool_key": m["pool_key"],
+                "pool_label": TIER_POOL.get(m["tier"], {}).get("label", m["tier"]),
+                "pool_total": len(pool),
+                "pool_shared_with": expand_for[m["pool_key"]]["tier"] if shared else None,
+                "schools": schools,
+                "basis": _basis(m["tier"]),
+            }
+        )
 
     # M03 修正：排序主键是 冲→稳→保 层级（LEVEL_ORDER），同层内再按 985→211→一本→二本→专科（TIER_INDEX）。
     # 原注释写成「固定批次顺序」与实现相反，已纠正。
-    tiers.sort(key=lambda x: (LEVEL_ORDER.get(x["level"], 9),
-                              TIER_INDEX.get(x["tier"], 99)))
+    tiers.sort(key=lambda x: (LEVEL_ORDER.get(x["level"], 9), TIER_INDEX.get(x["tier"], 99)))
 
     # D1：如果该省已导入院校级投档线，给每条院校挂上真实最低分/位次；
     # 未导入则保持空值，前端继续按层次提示，不假装精确。
@@ -198,7 +230,7 @@ def recommend_schools(province: str, subject: str, user_rank: int,
             s["min_rank"] = rec["min_rank"]
             s["line_year"] = rec["year"]
             s["group_code"] = rec.get("group_code") or ""
-            s["batch"] = rec.get("batch") or ""   # S9-B：批次随校线透传，供位次余量跨批次可比性判断
+            s["batch"] = rec.get("batch") or ""  # S9-B：批次随校线透传，供位次余量跨批次可比性判断
             # 数据来源透传：official（考试院原表）优先于估算口径，前端按此展示权威性
             ds = rec.get("data_source") or "school_line"
             s["data_source"] = ds
@@ -208,7 +240,7 @@ def recommend_schools(province: str, subject: str, user_rank: int,
             if ds == "official":
                 official_hits += 1
         t["school_line_hits"] = hits
-        t["official_hits"] = official_hits          # P3：区分 official 与 estimated_real
+        t["official_hits"] = official_hits  # P3：区分 official 与 estimated_real
         t["basis"] = _basis(t["tier"], hits, t["pool_shared_with"])
 
     summary = {"reach": 0, "match": 0, "safe": 0, "unreachable": 0}
@@ -226,35 +258,50 @@ def recommend_schools(province: str, subject: str, user_rank: int,
     ]
     shared_tiers = [t["tier"] for t in tiers if t.get("pool_shared_with")]
     if shared_tiers:
-        notes.insert(1, "「普通一本」与「普通二本」共用同一个本科院校池，"
-                        "院校只在其中一档展开，避免同一所学校在志愿表里重复出现。")
+        notes.insert(
+            1,
+            "「普通一本」与「普通二本」共用同一个本科院校池，"
+            "院校只在其中一档展开，避免同一所学校在志愿表里重复出现。",
+        )
     if total_hits:
-        hit_note = f"本次展开的 {len(all_names)} 所院校中，{total_hits} 所已匹配到院校级投档线" \
-                   "（行内标注「去年最低」），其余仍为层次估算。"
+        hit_note = (
+            f"本次展开的 {len(all_names)} 所院校中，{total_hits} 所已匹配到院校级投档线"
+            "（行内标注「去年最低」），其余仍为层次估算。"
+        )
         if official_hits:
             hit_note += f"其中 {official_hits} 所为省考试院官方投档表（可点来源核实）。"
         notes.insert(0, hit_note)
     else:
-        notes.insert(0, "该省尚未导入院校级投档线，院校行不含「去年最低分」；"
-                        "可在管理端「校线导入」上传本省投档表后重新生成。")
+        notes.insert(
+            0,
+            "该省尚未导入院校级投档线，院校行不含「去年最低分」；"
+            "可在管理端「校线导入」上传本省投档表后重新生成。",
+        )
 
     out = {
-        "ok": True, "province": province, "subject": subject, "user_rank": user_rank,
+        "ok": True,
+        "province": province,
+        "subject": subject,
+        "user_rank": user_rank,
         "major": major["name"] if major else None,
         "data_source": th.get("data_source", "estimated"),
         "official_provinces": A.official_coverage(),
-        "tiers": tiers, "summary": summary, "limit": limit,
+        "tiers": tiers,
+        "summary": summary,
+        "limit": limit,
         "school_line_hits": total_hits,
-        "official_hits": official_hits,          # P3：official 占比供前端徽章/看板
+        "official_hits": official_hits,  # P3：official 占比供前端徽章/看板
         "notes": notes,
     }
     # P6：层次判定/院校排序为算法派生；门槛与校线保留各自来源，顶层 data_source 不变。
     return DC.mark_field_derived(
-        out, ["tiers", "summary"],
-        note="冲/稳/保层次与院校排序按位次算法派生；门槛/校线保留各自 data_source。")
+        out,
+        ["tiers", "summary"],
+        note="冲/稳/保层次与院校排序按位次算法派生；门槛/校线保留各自 data_source。",
+    )
 
 
-def _basis(tier: str, school_line_hits: int = 0, shared_with: str = None) -> str:
+def _basis(tier: str, school_line_hits: int = 0, shared_with: str | None = None) -> str:
     """每档的诚实口径；有校线数据时明确说明「部分院校为真实投档线」。"""
     if tier == "985":
         base = "985 高校官方名单；门槛为该省 985 入门投档位次"

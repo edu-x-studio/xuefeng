@@ -16,9 +16,11 @@
 2. `official_transcribed` 可标官方，但必须同时带 source_url 与 sha256 才算数。
 3. `mark_derived()` 给派生字段打标，杜绝派生指标冒充采集事实。
 """
+
 from __future__ import annotations
 
-from typing import Any, Iterable
+from collections.abc import Iterable
+from typing import Any
 
 # 五档规范 tier（唯一真源；前端 credGrade 与本表逐字对齐）
 SOURCE_TIERS = ("official", "official_transcribed", "derived", "estimated", "demo")
@@ -36,7 +38,7 @@ _ALIASES = {
     "official": "official",
     "official_table": "official",
     "official_overlay": "official",
-    "static_official_moe": "official",   # 教育部名单静态官方源
+    "static_official_moe": "official",  # 教育部名单静态官方源
     "moe_official": "official",
     # 官方转录（人工从 PDF 转录，合规时算官方）
     "official_transcribed": "official_transcribed",
@@ -46,7 +48,7 @@ _ALIASES = {
     "estimate": "estimated",
     # 估算 / 第三方 / 真实抓取（一律非官方）
     "estimated": "estimated",
-    "estimated_real": "estimated",       # 真实抓取校线但按估算处理，永不标官方
+    "estimated_real": "estimated",  # 真实抓取校线但按估算处理，永不标官方
     "real": "estimated",
     "third_party": "estimated",
     "third_party_text": "estimated",
@@ -180,6 +182,7 @@ POLICE_TYPES = ("公安", "司法")
 # 官网落库分层：L1 重点院校逐所核实，L2 精英半自动，L3 普通留空待核
 WEBSITE_TIERS = ("L1", "L2", "L3", "pending")
 
+
 # 官网字段合法性：官网必须可点 http(s)，且带一条 official 来源才可标"官方"
 def website_is_clickable(url: Any) -> bool:
     return str(url or "").startswith(("http://", "https://"))
@@ -200,7 +203,12 @@ def supervisor_category(belong: Any) -> str:
         return "司法部"
     if b == "教育部" or "教育部直属" in b:
         return "教育部"
-    if "地方" in b or any(b.endswith(s) for s in ("省", "市", "自治区", "教育厅")) or "省属" in b or "市属" in b:
+    if (
+        "地方" in b
+        or any(b.endswith(s) for s in ("省", "市", "自治区", "教育厅"))
+        or "省属" in b
+        or "市属" in b
+    ):
         return "地方"
     if "部" in b:
         return "其他部委"

@@ -10,6 +10,7 @@
     python scripts/discover_employment_reports.py --domains job.example.edu.cn,xxgk.example.edu.cn
     python scripts/discover_employment_reports.py --domains ... --commit    # 写候选清单 JSON
 """
+
 from __future__ import annotations
 
 import argparse
@@ -19,7 +20,7 @@ import re
 import sys
 import urllib.parse
 import urllib.request
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
@@ -36,8 +37,9 @@ TAG_RE = re.compile(r"<[^>]+>")
 def enrolled_universities() -> list[str]:
     with open(REPORTS_JSON, encoding="utf-8") as f:
         doc = json.load(f)
-    return sorted({(r.get("university") or "").strip()
-                   for r in doc.get("reports", []) if r.get("university")})
+    return sorted(
+        {(r.get("university") or "").strip() for r in doc.get("reports", []) if r.get("university")}
+    )
 
 
 def candidate_entry_urls(domain: str) -> list[str]:
@@ -96,10 +98,12 @@ def discover(domains: list[str], timeout: int = 15) -> dict:
                 candidates.append({**link, "domain": domain, "entry": entry})
     return {
         "ok": True,
-        "generated_at": datetime.now(timezone.utc).isoformat(),
+        "generated_at": datetime.now(UTC).isoformat(),
         "disclaimer": "仅候选链接，需人工逐条核验后按 employment_reports.json schema 转录；不自动转录。",
-        "domains": domains, "candidates": candidates,
-        "errors": errors[:20], "error_count": len(errors),
+        "domains": domains,
+        "candidates": candidates,
+        "errors": errors[:20],
+        "error_count": len(errors),
     }
 
 

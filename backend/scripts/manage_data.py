@@ -14,6 +14,7 @@
     python scripts/manage_data.py pending   --year 2027 --json   # --json 单行输出，便于 CI 消费
     python scripts/manage_data.py changes   --limit 20
 """
+
 from __future__ import annotations
 
 import argparse
@@ -23,8 +24,8 @@ import sys
 
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 
-from db import repository as repo            # noqa: E402
-from services import data_versions as DV     # noqa: E402
+from db import repository as repo  # noqa: E402
+from services import data_versions as DV  # noqa: E402
 
 
 def _print(data, compact: bool = False) -> None:
@@ -45,8 +46,12 @@ def cmd_status(args) -> None:
 
 def cmd_new_year(args) -> None:
     src = args.from_year or repo.active_year(args.dataset)
-    _print(DV.clone_year(src, args.to_year, dataset=args.dataset,
-                         operator=args.operator, note=args.note or ""), _compact(args))
+    _print(
+        DV.clone_year(
+            src, args.to_year, dataset=args.dataset, operator=args.operator, note=args.note or ""
+        ),
+        _compact(args),
+    )
 
 
 def cmd_validate(args) -> None:
@@ -56,8 +61,9 @@ def cmd_validate(args) -> None:
 
 
 def cmd_publish(args) -> None:
-    result = DV.publish_year(args.year, dataset=args.dataset, operator=args.operator,
-                             force=args.force)
+    result = DV.publish_year(
+        args.year, dataset=args.dataset, operator=args.operator, force=args.force
+    )
     _print(result)
     sys.exit(0 if result.get("ok") else 1)
 
@@ -81,20 +87,31 @@ def cmd_patch(args) -> None:
     rows = repo.baseline_rows(province=args.province, subject=args.subject, year=args.year)
     row = next((r for r in rows if r["tier"] == args.tier), None)
     if row is None:
-        print(json.dumps({"ok": False, "error": f"未找到 {args.year}/{args.province}/"
-                                                f"{args.subject}/{args.tier}"}, ensure_ascii=False))
+        print(
+            json.dumps(
+                {
+                    "ok": False,
+                    "error": f"未找到 {args.year}/{args.province}/{args.subject}/{args.tier}",
+                },
+                ensure_ascii=False,
+            )
+        )
         sys.exit(1)
     payload = {
-        "min_score": args.min_score, "min_rank": args.min_rank,
-        "data_source": args.data_source, "source_url": args.source_url,
-        "line": args.line, "source_year": args.source_year,
+        "min_score": args.min_score,
+        "min_rank": args.min_rank,
+        "data_source": args.data_source,
+        "source_url": args.source_url,
+        "line": args.line,
+        "source_year": args.source_year,
     }
     payload = {k: v for k, v in payload.items() if v is not None}
     if not payload:
         print(json.dumps({"ok": False, "error": "没有提供任何待修改字段"}, ensure_ascii=False))
         sys.exit(1)
-    result = DV.patch_baseline(row["id"], payload, operator=args.operator, reason=args.reason or "",
-                               publish=False)
+    result = DV.patch_baseline(
+        row["id"], payload, operator=args.operator, reason=args.reason or "", publish=False
+    )
     _print(result)
     sys.exit(0 if result.get("ok") else 1)
 

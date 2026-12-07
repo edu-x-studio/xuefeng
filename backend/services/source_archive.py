@@ -21,11 +21,11 @@
 - 官方行必须可溯源；缺口行也必须有可点链接（source_url 或 attachment_url 至少其一）。
 - 联网抓取按需加载、单条失败不拖垮整批；不 OCR、不绕过任何反爬。
 """
+
 from __future__ import annotations
 
-import os
 import re
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 from sqlalchemy import select
@@ -50,14 +50,20 @@ REASONS = {
     "source_not_published": "源站当年未发布/未采集",
     "parse_failed": "版式变化/解析失败",
 }
-CATEGORIES = {"rank_table": "一分一段表", "school_lines": "逐校投档", "control_lines": "省控线", "website": "院校官网核验", "military": "军校三源存证"}
+CATEGORIES = {
+    "rank_table": "一分一段表",
+    "school_lines": "逐校投档",
+    "control_lines": "省控线",
+    "website": "院校官网核验",
+    "military": "军校三源存证",
+}
 
 _URL_PAT = re.compile(r'https?://[^\s"\'<>）)]+')
-_EXT_PAT = re.compile(r'\.([A-Za-z0-9]{1,5})(?:$|[?#])')
+_EXT_PAT = re.compile(r"\.([A-Za-z0-9]{1,5})(?:$|[?#])")
 
 
 def _now() -> str:
-    return datetime.now(timezone.utc).isoformat(timespec="seconds")
+    return datetime.now(UTC).isoformat(timespec="seconds")
 
 
 def _classify_reason(text: str) -> str:
@@ -103,8 +109,15 @@ def _links_for_year(mod, year: int) -> tuple[str, str]:
     """
     notice = ""
     attachment = ""
-    for attr in ("NOTICES", "PAGES", "SOURCES", "ATTACHMENTS", "PDFS",
-                 "BLOCKED_PAGES", "MULTITRACK_PAGES"):
+    for attr in (
+        "NOTICES",
+        "PAGES",
+        "SOURCES",
+        "ATTACHMENTS",
+        "PDFS",
+        "BLOCKED_PAGES",
+        "MULTITRACK_PAGES",
+    ):
         reg = getattr(mod, attr, None)
         if not isinstance(reg, dict) or year not in reg:
             continue
@@ -134,7 +147,7 @@ def _links_for_year(mod, year: int) -> tuple[str, str]:
         notice = notice or next(iter(inline), "")
         if not notice and origin:
             # 相对路径（/page/xxx.html）拼到考试院域名，人工可直接点开
-            rel = re.search(r'(/(?:page|art|newsinfo|info)/[^\s，。）)]+\.html?)', text)
+            rel = re.search(r"(/(?:page|art|newsinfo|info)/[^\s，。）)]+\.html?)", text)
             if rel:
                 notice = origin + rel.group(1)
     return notice, attachment
@@ -150,6 +163,7 @@ def scan_gaps() -> dict:
     """
     try:
         from rank_sync import overview as rank_overview
+
         ov = rank_overview()
         by_prov = {r["province"]: r for r in ov.get("provinces", [])}
     except Exception:
@@ -168,8 +182,15 @@ def scan_gaps() -> dict:
         site = getattr(mod, "SITE", "") or ""
         # 候选年：适配器已登记的年份 + KNOWN_GAPS 年份
         years = set()
-        for attr in ("NOTICES", "PDFS", "PAGES", "SOURCES", "ATTACHMENTS",
-                     "BLOCKED_PAGES", "MULTITRACK_PAGES"):
+        for attr in (
+            "NOTICES",
+            "PDFS",
+            "PAGES",
+            "SOURCES",
+            "ATTACHMENTS",
+            "BLOCKED_PAGES",
+            "MULTITRACK_PAGES",
+        ):
             years |= set(getattr(mod, attr, {}) or {})
         years |= set(known_gaps)
         for year in sorted(years, reverse=True):
@@ -182,15 +203,22 @@ def scan_gaps() -> dict:
             # 原第三方链接降级为 mirror_url 留痕，永不标官方。
             try:
                 from services import exam_authorities as EA
+
                 resolved = EA.resolving(prov, source_url)
                 source_url = resolved["source_url"]
-                if resolved.get("mirror_url") and resolved["mirror_url"] != source_url:
-                    # 附件直链若是第三方，也一并换为官方入口（不臆造具体附件页）
-                    if attachment and not EA.is_official(attachment):
-                        attachment = ""
+                # 附件直链若是第三方，也一并换为官方入口（不臆造具体附件页）
+                if (
+                    resolved.get("mirror_url")
+                    and resolved["mirror_url"] != source_url
+                    and attachment
+                    and not EA.is_official(attachment)
+                ):
+                    attachment = ""
             except Exception:
                 pass
-            reason_text = str(known_gaps.get(year, "")) if year in known_gaps else "源站当年未发布/尚未采集"
+            reason_text = (
+                str(known_gaps.get(year, "")) if year in known_gaps else "源站当年未发布/尚未采集"
+            )
             reason = _classify_reason(reason_text)
             # 幂等键：与 ORM 唯一约束一致（省年类 + 附件URL + 文件名）
             key = (year, prov, "rank_table", attachment, "")
@@ -198,42 +226,70 @@ def scan_gaps() -> dict:
                 continue
             seen.add(key)
             rec = upsert(
-                year=year, province=prov, category="rank_table",
-                source_url=source_url, attachment_url=attachment,
-                reason=reason, reason_detail=reason_text,
-                status="pending_manual", source="scan",
+                year=year,
+                province=prov,
+                category="rank_table",
+                source_url=source_url,
+                attachment_url=attachment,
+                reason=reason,
+                reason_detail=reason_text,
+                status="pending_manual",
+                source="scan",
             )
             if rec.get("created"):
                 created += 1
-    return {"ok": True, "scanned": len(seen), "created": created,
-            "statuses": STATUSES, "reasons": REASONS}
+    return {
+        "ok": True,
+        "scanned": len(seen),
+        "created": created,
+        "statuses": STATUSES,
+        "reasons": REASONS,
+    }
 
 
-def upsert(*, year: int, province: str, category: str = "rank_table",
-           source_url: str = "", attachment_url: str = "",
-           file_name: str = "", rel_path: str = "", file_type: str = "",
-           size_bytes: int = 0, sha256: str = "", status: str = "pending_manual",
-           reason: str = "image_only_no_ocr", reason_detail: str = "",
-           note: str = "", operator: str = "system", fetched_at: str = "",
-           source: str = "api") -> dict:
+def upsert(
+    *,
+    year: int,
+    province: str,
+    category: str = "rank_table",
+    source_url: str = "",
+    attachment_url: str = "",
+    file_name: str = "",
+    rel_path: str = "",
+    file_type: str = "",
+    size_bytes: int = 0,
+    sha256: str = "",
+    status: str = "pending_manual",
+    reason: str = "image_only_no_ocr",
+    reason_detail: str = "",
+    note: str = "",
+    operator: str = "system",
+    fetched_at: str = "",
+    source: str = "api",
+) -> dict:
     """登记/更新一条存证（按唯一键幂等）。file_name 为空表示「仅链接待抓文件」。"""
     if status not in STATUSES:
         return {"ok": False, "error": f"未知状态：{status}"}
     if not source_url and not attachment_url:
         return {"ok": False, "error": "源文件待办必须带可点击链接（公告页或附件直链）"}
     with session_scope() as s:
-        row = s.scalar(select(SourceArtifact).where(
-            SourceArtifact.year == int(year),
-            SourceArtifact.province == province,
-            SourceArtifact.category == category,
-            SourceArtifact.attachment_url == (attachment_url or ""),
-            SourceArtifact.file_name == (file_name or ""),
-        ))
+        row = s.scalar(
+            select(SourceArtifact).where(
+                SourceArtifact.year == int(year),
+                SourceArtifact.province == province,
+                SourceArtifact.category == category,
+                SourceArtifact.attachment_url == (attachment_url or ""),
+                SourceArtifact.file_name == (file_name or ""),
+            )
+        )
         created = row is None
         if row is None:
             row = SourceArtifact(
-                year=int(year), province=province, category=category,
-                attachment_url=attachment_url or "", file_name=file_name or "",
+                year=int(year),
+                province=province,
+                category=category,
+                attachment_url=attachment_url or "",
+                file_name=file_name or "",
             )
             s.add(row)
         # 只在提供新值时覆盖，避免扫描（无文件）抹掉已抓到的文件元数据
@@ -261,10 +317,19 @@ def upsert(*, year: int, province: str, category: str = "rank_table",
     return {"ok": True, "id": rid, "created": created, "source": source}
 
 
-def archive_bytes(*, blob: bytes, year: int, province: str, category: str = "rank_table",
-                  source_url: str = "", attachment_url: str = "", file_name: str = "",
-                  reason: str = "image_only_no_ocr", reason_detail: str = "",
-                  operator: str = "system") -> dict:
+def archive_bytes(
+    *,
+    blob: bytes,
+    year: int,
+    province: str,
+    category: str = "rank_table",
+    source_url: str = "",
+    attachment_url: str = "",
+    file_name: str = "",
+    reason: str = "image_only_no_ocr",
+    reason_detail: str = "",
+    operator: str = "system",
+) -> dict:
     """把抓到的原始文件落盘存证 + 入库元数据（原子：先写盘成功再登记）。
 
     文件按 ``source_archive/<年>/<省>/<原文件名>`` 组织；同名用 sha256 前 8 位去重。
@@ -277,26 +342,37 @@ def archive_bytes(*, blob: bytes, year: int, province: str, category: str = "ran
     if m:
         ext = "." + m.group(1).lower()
     # 文件名清洗：只保留安全字符，防止路径注入
-    stem = re.sub(r'[^0-9A-Za-z\u4e00-\u9fff._-]', "_", Path(file_name or "source").stem)[:80]
+    stem = re.sub(r"[^0-9A-Za-z\u4e00-\u9fff._-]", "_", Path(file_name or "source").stem)[:80]
     safe_name = f"{stem}-{digest[:8]}{ext or '.bin'}"
-    folder = ARCHIVE_DIR / str(int(year)) / re.sub(r'[^\w\u4e00-\u9fff]', "", province)
+    folder = ARCHIVE_DIR / str(int(year)) / re.sub(r"[^\w\u4e00-\u9fff]", "", province)
     folder.mkdir(parents=True, exist_ok=True)
     target = folder / safe_name
     target.write_bytes(blob)
     rel = str(target.relative_to(ARCHIVE_DIR))
     res = upsert(
-        year=year, province=province, category=category,
-        source_url=source_url, attachment_url=attachment_url,
-        file_name=safe_name, rel_path=rel,
-        file_type=(ext.lstrip(".") or "bin"), size_bytes=len(blob), sha256=digest,
-        status="pending_manual", reason=reason, reason_detail=reason_detail,
-        operator=operator, fetched_at=_now(), source="archive",
+        year=year,
+        province=province,
+        category=category,
+        source_url=source_url,
+        attachment_url=attachment_url,
+        file_name=safe_name,
+        rel_path=rel,
+        file_type=(ext.lstrip(".") or "bin"),
+        size_bytes=len(blob),
+        sha256=digest,
+        status="pending_manual",
+        reason=reason,
+        reason_detail=reason_detail,
+        operator=operator,
+        fetched_at=_now(),
+        source="archive",
     )
     return {**res, "rel_path": rel, "sha256": digest, "size_bytes": len(blob)}
 
 
-def list_artifacts(*, province: str = "", year: int | None = None,
-                   status: str = "", category: str = "") -> dict:
+def list_artifacts(
+    *, province: str = "", year: int | None = None, status: str = "", category: str = ""
+) -> dict:
     """列出待办，可按省/年/状态/数据类筛选；链接原样带出供前端直接点击。"""
     with session_scope() as s:
         q = select(SourceArtifact)
@@ -308,27 +384,44 @@ def list_artifacts(*, province: str = "", year: int | None = None,
             q = q.where(SourceArtifact.status == status)
         if category:
             q = q.where(SourceArtifact.category == category)
-        q = q.order_by(SourceArtifact.year.desc(), SourceArtifact.province,
-                       SourceArtifact.id)
+        q = q.order_by(SourceArtifact.year.desc(), SourceArtifact.province, SourceArtifact.id)
         rows = s.scalars(q).all()
-        items = [{
-            "id": r.id, "year": r.year, "province": r.province, "category": r.category,
-            "source_url": r.source_url, "attachment_url": r.attachment_url,
-            "file_name": r.file_name, "file_type": r.file_type,
-            "size_bytes": r.size_bytes, "sha256": r.sha256,
-            "has_file": bool(r.rel_path),
-            "status": r.status, "reason": r.reason, "reason_detail": r.reason_detail,
-            "note": r.note, "operator": r.operator, "fetched_at": r.fetched_at,
-            "updated_at": r.updated_at.isoformat() if r.updated_at else "",
-        } for r in rows]
+        items = [
+            {
+                "id": r.id,
+                "year": r.year,
+                "province": r.province,
+                "category": r.category,
+                "source_url": r.source_url,
+                "attachment_url": r.attachment_url,
+                "file_name": r.file_name,
+                "file_type": r.file_type,
+                "size_bytes": r.size_bytes,
+                "sha256": r.sha256,
+                "has_file": bool(r.rel_path),
+                "status": r.status,
+                "reason": r.reason,
+                "reason_detail": r.reason_detail,
+                "note": r.note,
+                "operator": r.operator,
+                "fetched_at": r.fetched_at,
+                "updated_at": r.updated_at.isoformat() if r.updated_at else "",
+            }
+            for r in rows
+        ]
     by_status = {k: sum(1 for i in items if i["status"] == k) for k in STATUSES}
-    return {"ok": True, "items": items, "total": len(items),
-            "by_status": by_status, "statuses": STATUSES, "reasons": REASONS,
-            "categories": CATEGORIES}
+    return {
+        "ok": True,
+        "items": items,
+        "total": len(items),
+        "by_status": by_status,
+        "statuses": STATUSES,
+        "reasons": REASONS,
+        "categories": CATEGORIES,
+    }
 
 
-def mark(artifact_id: int, *, status: str, note: str = "",
-         operator: str = "system") -> dict:
+def mark(artifact_id: int, *, status: str, note: str = "", operator: str = "system") -> dict:
     """人工回写处理状态与备注。"""
     if status not in STATUSES:
         return {"ok": False, "error": f"未知状态：{status}"}
@@ -376,12 +469,14 @@ def fetch_and_archive(artifact_id: int) -> dict:
         return {"ok": False, "error": "该待办无可抓取链接"}
     # 判断是否是文件直链：有明确扩展名，或 URL 含 download/attach/pdf 特征
     path_part = url.split("?", 1)[0].lower()
-    is_file = bool(re.search(r'\.(pdf|png|jpe?g|xlsx?|docx?|zip|txt)$', path_part)) \
-        or bool(re.search(r'(download|attach|\.pdf|/pdf)', path_part))
+    is_file = bool(re.search(r"\.(pdf|png|jpe?g|xlsx?|docx?|zip|txt)$", path_part)) or bool(
+        re.search(r"(download|attach|\.pdf|/pdf)", path_part)
+    )
     if not is_file:
         return {"ok": False, "error": "该链接是公告页而非文件直链；请人工打开登记附件地址后再抓取"}
     try:
         from rank_sync.common import http_get
+
         blob = http_get(url, timeout=120)
     except Exception as exc:  # noqa: BLE001 - 单条抓取失败带回给人，不拖垮队列
         return {"ok": False, "error": f"{type(exc).__name__}: {exc}"}
@@ -389,9 +484,15 @@ def fetch_and_archive(artifact_id: int) -> dict:
         return {"ok": False, "error": "抓取到空文件"}
     file_name = path_part.rstrip("/").split("/")[-1] or "source.bin"
     res = archive_bytes(
-        blob=blob, year=year, province=prov, category=cat,
-        source_url=src, attachment_url=ann or url, file_name=file_name,
-        reason=reason, reason_detail=detail,
+        blob=blob,
+        year=year,
+        province=prov,
+        category=cat,
+        source_url=src,
+        attachment_url=ann or url,
+        file_name=file_name,
+        reason=reason,
+        reason_detail=detail,
     )
     return {"ok": True, **res}
 
@@ -401,12 +502,17 @@ def summary() -> dict:
     with session_scope() as s:
         total = s.scalar(select(SourceArtifact.id).limit(1)) is not None
         rows = s.execute(select(SourceArtifact.status, SourceArtifact.rel_path)).all()
-    by_status = {k: 0 for k in STATUSES}
+    by_status = dict.fromkeys(STATUSES, 0)
     with_file = 0
     for status, rel in rows:
         by_status[status] = by_status.get(status, 0) + 1
         if rel:
             with_file += 1
-    return {"ok": True, "total": len(rows), "by_status": by_status,
-            "with_file": with_file, "pending": by_status.get("pending_manual", 0),
-            "has_any": bool(total)}
+    return {
+        "ok": True,
+        "total": len(rows),
+        "by_status": by_status,
+        "with_file": with_file,
+        "pending": by_status.get("pending_manual", 0),
+        "has_any": bool(total),
+    }

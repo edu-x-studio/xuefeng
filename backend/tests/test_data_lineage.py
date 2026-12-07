@@ -1,12 +1,13 @@
 """A2 数据溯源聚合测试：复用 health 现成字段、不在客户端外发明细 samples、
 estimated_real 永不升格官方、按省诚实标注缺官方投档表。"""
-import sys
+
 import os
+import sys
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
-from services import data_lineage as DL
 from services import content as C
+from services import data_lineage as DL
 
 
 def test_lineage_shape():
@@ -69,7 +70,7 @@ def test_coverage_matrix_shape():
     # 每个省年槽都明确标注了两个数据集是否覆盖
     for row in r["matrix"]:
         assert len(row["provinces"]) == 31
-        for prov, cell in row["provinces"].items():
+        for _prov, cell in row["provinces"].items():
             assert isinstance(cell["rank_table"], bool)
             assert isinstance(cell["control_line"], bool)
             if not cell["rank_table"]:

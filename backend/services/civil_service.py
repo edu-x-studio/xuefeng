@@ -11,6 +11,7 @@
   明确返回「暂无」，绝不假装精确。
 - **不编造**：无数据返回 {"ok": False, "error": "暂无..."}。
 """
+
 from __future__ import annotations
 
 import json
@@ -28,20 +29,25 @@ def _row(r: CivilServiceStat) -> dict:
     # 前端 credGrade 对 estimated 恒不标官方；ease 是派生代理指标，恒标 derived。
     source = r.data_source or "official"
     out = {
-        "exam": r.exam, "year": int(r.year or 0), "scope": r.scope, "key": r.key,
-        "positions": int(r.positions or 0), "recruits": int(r.recruits or 0),
-        "applicants": int(r.applicants or 0), "ratio": int(r.ratio or 0),
+        "exam": r.exam,
+        "year": int(r.year or 0),
+        "scope": r.scope,
+        "key": r.key,
+        "positions": int(r.positions or 0),
+        "recruits": int(r.recruits or 0),
+        "applicants": int(r.applicants or 0),
+        "ratio": int(r.ratio or 0),
         "ease": r.ease or "",
         "data_source": DC.normalize(source),
         "source_tier": source,  # 保留原始 tier 供审计
         "is_fact": DC.is_fact(source),
         "ease_is_derived": True,  # 兼容旧字段；P6 统一由 _derived_fields 表达
-        "source_year": int(r.source_year or 0), "source_url": r.source_url or "",
+        "source_year": int(r.source_year or 0),
+        "source_url": r.source_url or "",
         "note": r.note or "",
     }
     # P6：易考度是岗位充裕度代理，统一走契约标记，不改顶层 data_source。
-    return DC.mark_field_derived(
-        out, ["ease"], note="易考度为岗位充裕度代理指标，非真实录取概率。")
+    return DC.mark_field_derived(out, ["ease"], note="易考度为岗位充裕度代理指标，非真实录取概率。")
 
 
 def _major_map() -> dict[str, str]:
@@ -73,11 +79,15 @@ def _meta() -> dict:
 def overview(exam: str = "国考") -> dict:
     """总览：各年度招录/报名/报录比，附来源与口径。"""
     with session_scope() as s:
-        rows = s.execute(
-            select(CivilServiceStat)
-            .where(CivilServiceStat.scope == "summary", CivilServiceStat.exam == exam)
-            .order_by(CivilServiceStat.year.desc())
-        ).scalars().all()
+        rows = (
+            s.execute(
+                select(CivilServiceStat)
+                .where(CivilServiceStat.scope == "summary", CivilServiceStat.exam == exam)
+                .order_by(CivilServiceStat.year.desc())
+            )
+            .scalars()
+            .all()
+        )
     if not rows:
         return {"ok": False, "error": f"暂无 {exam} 的招录总览数据"}
     meta = _meta()
@@ -102,37 +112,52 @@ def by_major(major: str) -> dict:
 
     with session_scope() as s:
         # 1) 精确匹配专业大类
-        exact = s.execute(
-            select(CivilServiceStat)
-            .where(CivilServiceStat.scope == "major", CivilServiceStat.key == major)
-            .order_by(CivilServiceStat.year.desc())
-        ).scalars().first()
+        exact = (
+            s.execute(
+                select(CivilServiceStat)
+                .where(CivilServiceStat.scope == "major", CivilServiceStat.key == major)
+                .order_by(CivilServiceStat.year.desc())
+            )
+            .scalars()
+            .first()
+        )
         if exact is not None:
             return {
-                "ok": True, "major": major, "matched_category": exact.key,
-                "stats": [_row(exact)], "match_type": "exact",
+                "ok": True,
+                "major": major,
+                "matched_category": exact.key,
+                "stats": [_row(exact)],
+                "match_type": "exact",
                 "notes": _notes(),
             }
         # 2) 通过映射表关联到招录大类
-        cat_rows = s.execute(
-            select(CivilServiceStat).where(CivilServiceStat.scope == "major")
-        ).scalars().all()
+        cat_rows = (
+            s.execute(select(CivilServiceStat).where(CivilServiceStat.scope == "major"))
+            .scalars()
+            .all()
+        )
     mp = _major_map()
     category = mp.get(major)
     if category:
         hits = [_row(r) for r in cat_rows if r.key == category]
         if hits:
             return {
-                "ok": True, "major": major, "matched_category": category,
-                "stats": hits, "match_type": "category",
+                "ok": True,
+                "major": major,
+                "matched_category": category,
+                "stats": hits,
+                "match_type": "category",
                 "notes": _notes(),
             }
     # 3) 模糊：专业名包含大类关键字（如「应用经济学」→ 经济学类）
     fuzzy = [r for r in cat_rows if r.key and r.key.rstrip("类") in major]
     if fuzzy:
         return {
-            "ok": True, "major": major, "matched_category": fuzzy[0].key,
-            "stats": [_row(fuzzy[0])], "match_type": "fuzzy",
+            "ok": True,
+            "major": major,
+            "matched_category": fuzzy[0].key,
+            "stats": [_row(fuzzy[0])],
+            "match_type": "fuzzy",
             "notes": _notes(),
         }
     return {
@@ -160,16 +185,23 @@ def ranking(scope: str = "major", year: int = 2026, limit: int = 20) -> dict:
         return {"ok": False, "error": "scope 须为 major / position / summary"}
     limit = max(1, min(int(limit), 100))
     with session_scope() as s:
-        rows = s.execute(
-            select(CivilServiceStat)
-            .where(CivilServiceStat.scope == scope, CivilServiceStat.year == year)
-            .order_by(CivilServiceStat.recruits.desc())
-            .limit(limit)
-        ).scalars().all()
+        rows = (
+            s.execute(
+                select(CivilServiceStat)
+                .where(CivilServiceStat.scope == scope, CivilServiceStat.year == year)
+                .order_by(CivilServiceStat.recruits.desc())
+                .limit(limit)
+            )
+            .scalars()
+            .all()
+        )
     if not rows:
         return {"ok": False, "error": f"暂无 {year} 年 {scope} 的招录排行数据"}
     return {
-        "ok": True, "scope": scope, "year": year,
-        "count": len(rows), "rows": [_row(r) for r in rows],
+        "ok": True,
+        "scope": scope,
+        "year": year,
+        "count": len(rows),
+        "rows": [_row(r) for r in rows],
         "note": "按招录人数降序；口径见每行 data_source / source_url。",
     }

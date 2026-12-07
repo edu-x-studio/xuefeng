@@ -8,7 +8,7 @@
     （省控线主表不含一分一段位次，min_rank 留空，避免与位次混用误导）。
   - 实时排名仍由 admission_baselines 当前生效年份的估算/官方行驱动；本模块只按年查询。
 """
-import json
+
 import os
 
 _DATA_DIR = os.path.join(os.path.dirname(__file__), "..", "data")
@@ -88,10 +88,7 @@ def get_control_lines(year: int, province: str | None = None) -> dict:
             "data": {},
         }
     batch = blk.get("batch_lines", {})
-    if province:
-        data = {province: batch.get(province, {})}
-    else:
-        data = batch
+    data = {province: batch.get(province, {})} if province else batch
     return {
         "year": int(year),
         "source_url": m.get("sources", {}).get(str(year), ""),

@@ -13,26 +13,28 @@
   PYENV_VERSION=3.11.1 python scripts/audit_data.py            # 人类可读摘要
   PYENV_VERSION=3.11.1 python scripts/audit_data.py --json     # 完整 JSON
 """
+
 from __future__ import annotations
 
 import argparse
 import json
 import os
 import sys
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta, timezone
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 # 数据目录基于脚本位置解析，不依赖运行时 cwd（测试从仓库根执行也能找到）
 DATA_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data")
 
-from services import content as C
-from services import admission as A
-from services import school_lines as SL
-from services import control_lines as CL
-from services import rank_tables as RT
+import contextlib
+
 from services import acquisition as AC
-from services import data_versions as DV
+from services import content as C
+from services import control_lines as CL
 from services import data_quality as DQ
+from services import data_versions as DV
+from services import rank_tables as RT
+from services import school_lines as SL
 
 # 与项目其余模块（admin_todos 等）统一用北京时间口径，避免午夜边界
 # 本地日期(date.today) 与 UTC 日期相差一天导致新鲜度计算与测试不一致。
@@ -54,12 +56,18 @@ def section_dataset_version() -> dict:
     try:
         for ds in ("admission", "school_lines", "rank_tables"):
             for v in DV.list_versions(ds):
-                versions.append({
-                    "dataset": ds, "year": v.get("year"), "status": v.get("status"),
-                    "row_count": v.get("row_count", 0), "official_rows": v.get("official_rows", 0),
-                    "coverage_count": v.get("coverage_count", 0),
-                    "is_active": v.get("is_active", False), "created_at": v.get("created_at"),
-                })
+                versions.append(
+                    {
+                        "dataset": ds,
+                        "year": v.get("year"),
+                        "status": v.get("status"),
+                        "row_count": v.get("row_count", 0),
+                        "official_rows": v.get("official_rows", 0),
+                        "coverage_count": v.get("coverage_count", 0),
+                        "is_active": v.get("is_active", False),
+                        "created_at": v.get("created_at"),
+                    }
+                )
     except Exception as e:
         versions = [{"error": str(e)}]
     return {
@@ -79,10 +87,12 @@ def section_completeness() -> dict:
 
     # 院校库
     from db import repository as repo
+
     try:
         uc = repo.university_counts()
         out["universities"] = {
-            "total": uc.get("total", 0), "985": uc.get("count_985", 0),
+            "total": uc.get("total", 0),
+            "985": uc.get("count_985", 0),
             "211": uc.get("count_211", 0),
         }
     except Exception as e:
@@ -91,7 +101,8 @@ def section_completeness() -> dict:
     # 专业 / 观点资源
     _pending = C.pending_reviews()
     out["majors"] = {
-        "count": len(C.MAJORS), "resources": len(C.RESOURCES),
+        "count": len(C.MAJORS),
+        "resources": len(C.RESOURCES),
         "missing_view_source": _pending if isinstance(_pending, int) else len(_pending),
     }
 
@@ -122,8 +133,10 @@ def section_completeness() -> dict:
             "coverage_count": av.get("coverage_count", 0),
             "source_name": av.get("source_name"),
             "by_year": {
-                str(y): {"province_count": b.get("province_count", 0),
-                         "source_url": bool(b.get("source_url"))}
+                str(y): {
+                    "province_count": b.get("province_count", 0),
+                    "source_url": bool(b.get("source_url")),
+                }
                 for y, b in av.get("by_year", {}).items()
             },
         }
@@ -143,7 +156,9 @@ def section_completeness() -> dict:
             rows = sum(int(p.get("rows") or 0) for p in provs)
             urls = sum(1 for p in provs if p.get("source_url"))
             per_year[str(y["year"])] = {
-                "provinces": len(provs), "rows": rows, "with_source_url": urls,
+                "provinces": len(provs),
+                "rows": rows,
+                "with_source_url": urls,
             }
             rows_total += rows
             url_total += urls
@@ -164,27 +179,35 @@ def section_completeness() -> dict:
     # 就业 / 考公 / 志愿配额
     try:
         ep = json.load(open(os.path.join(DATA_DIR, "employment_paths.json"), encoding="utf-8"))
-        out["employment"] = {"paths": len(ep.get("paths", [])),
-                             "meta_keys": list(ep.get("meta", {}).keys())}
+        out["employment"] = {
+            "paths": len(ep.get("paths", [])),
+            "meta_keys": list(ep.get("meta", {}).keys()),
+        }
         # P5：高校官方就业质量报告覆盖（事实层），与通用推导分列统计
         erp = os.path.join(DATA_DIR, "employment_reports.json")
         if os.path.exists(erp):
             er = json.load(open(erp, encoding="utf-8"))
             reports = er.get("reports", [])
             off_paths = sum(len(r.get("paths", [])) for r in reports)
-            out["employment"].update({
-                "official_reports": len(reports),
-                "official_universities": len({r.get("university") for r in reports}),
-                "official_report_paths": off_paths,
-                "all_official_have_url": all(r.get("source_url") for r in reports),
-                "source_tier": er.get("meta", {}).get("source_tier", ""),
-            })
+            out["employment"].update(
+                {
+                    "official_reports": len(reports),
+                    "official_universities": len({r.get("university") for r in reports}),
+                    "official_report_paths": off_paths,
+                    "all_official_have_url": all(r.get("source_url") for r in reports),
+                    "source_tier": er.get("meta", {}).get("source_tier", ""),
+                }
+            )
     except Exception as e:
         out["employment"] = {"error": str(e)}
     try:
         cs = json.load(open(os.path.join(DATA_DIR, "civil_service.json"), encoding="utf-8"))
         official_path = os.path.join(DATA_DIR, "civil_service_official.json")
-        cso = json.load(open(official_path, encoding="utf-8")) if os.path.exists(official_path) else {}
+        cso = (
+            json.load(open(official_path, encoding="utf-8"))
+            if os.path.exists(official_path)
+            else {}
+        )
         # P1：官方公告 summary + 第三方转录 by_major 的来源构成
         summ = cso.get("summaries") or cs.get("summaries", [])
         majors = cso.get("by_major") or cs.get("by_major", [])
@@ -194,8 +217,7 @@ def section_completeness() -> dict:
             "positions": len(cs.get("positions", [])),
             "summaries_official": sum(1 for r in summ if r.get("data_source") == "official"),
             "by_major_official": sum(1 for r in majors if r.get("data_source") == "official"),
-            "by_major_non_official": sum(1 for r in majors
-                                          if r.get("data_source") != "official"),
+            "by_major_non_official": sum(1 for r in majors if r.get("data_source") != "official"),
             "official_summary_file": bool(cso),
             "all_with_source_url": all(r.get("source_url") for r in summ + majors),
         }
@@ -212,8 +234,9 @@ def section_completeness() -> dict:
             "provinces": len(provs),
             "presets": len(vl.get("split_presets", {})),
             "official": vl.get("meta", {}).get("source_type") == "provincial_exam_authority",
-            "with_official_url": sum(1 for v in provs.values()
-                                      if v.get("source_is_official") and v.get("source_url")),
+            "with_official_url": sum(
+                1 for v in provs.values() if v.get("source_is_official") and v.get("source_url")
+            ),
         }
     except Exception as e:
         out["volunteer_limits"] = {"error": str(e)}
@@ -223,9 +246,11 @@ def section_completeness() -> dict:
         m = AC.matrix()
         out["acquisition_ledger"] = {
             "cells": len(m.get("cells", [])),
-            "years": m.get("years"), "provinces": len(m.get("provinces", [])),
+            "years": m.get("years"),
+            "provinces": len(m.get("provinces", [])),
             "categories": m.get("categories"),
-            "counts": m.get("counts", {}), "updated_at": m.get("updated_at"),
+            "counts": m.get("counts", {}),
+            "updated_at": m.get("updated_at"),
         }
     except Exception as e:
         out["acquisition_ledger"] = {"error": str(e)}
@@ -241,9 +266,12 @@ def section_freshness() -> dict:
         p = os.path.join(data_dir, name)
         if not os.path.isfile(p):
             continue
-        mt = datetime.fromtimestamp(os.path.getmtime(p), timezone.utc).date()
-        files[name] = {"mtime": str(mt), "age_days": (TODAY - mt).days,
-                       "size_kb": round(os.path.getsize(p) / 1024, 1)}
+        mt = datetime.fromtimestamp(os.path.getmtime(p), UTC).date()
+        files[name] = {
+            "mtime": str(mt),
+            "age_days": (TODAY - mt).days,
+            "size_kb": round(os.path.getsize(p) / 1024, 1),
+        }
 
     # 一分一段表最新源年份（从 source_url 内嵌年份粗判）
     newest_rank_year = None
@@ -253,10 +281,8 @@ def section_freshness() -> dict:
     except Exception:
         pass
     control_years = []
-    try:
+    with contextlib.suppress(Exception):
         control_years = CL.years()
-    except Exception:
-        pass
 
     # 体检告警（陈旧/缺失信号）
     alerts = {}
@@ -286,7 +312,7 @@ def main() -> None:
     args = ap.parse_args()
 
     report = {
-        "generated_at": datetime.now(timezone.utc).isoformat(),
+        "generated_at": datetime.now(UTC).isoformat(),
         "dataset_version": section_dataset_version(),
         "completeness": section_completeness(),
         "freshness": section_freshness(),
@@ -299,7 +325,9 @@ def main() -> None:
     cp = report["completeness"]
     fr = report["freshness"]
     print("=" * 60)
-    print(f"数据审计  {fr['today']}  |  app {dv['app_version']}  |  DATA_DATE {dv['data_date']}（{dv['data_age_days']} 天前）")
+    print(
+        f"数据审计  {fr['today']}  |  app {dv['app_version']}  |  DATA_DATE {dv['data_date']}（{dv['data_age_days']} 天前）"
+    )
     print("=" * 60)
     print("【完整度】")
     print(f"  院校库      : {cp['universities']}")
@@ -311,7 +339,9 @@ def main() -> None:
     print(f"  志愿配额    : {cp['volunteer_limits']}")
     print(f"  采集台账    : {cp['acquisition_ledger']}")
     print("【时效性】")
-    print(f"  最新一分段年: {fr['newest_rank_table_year']}  最新省控线年: {fr['newest_control_line_year']}")
+    print(
+        f"  最新一分段年: {fr['newest_rank_table_year']}  最新省控线年: {fr['newest_control_line_year']}"
+    )
     print(f"  体检告警    : {fr['alerts']}")
     print("  数据文件 mtime:")
     for name, meta in fr["files"].items():

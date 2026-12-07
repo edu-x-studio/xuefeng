@@ -5,6 +5,7 @@
   - 同一 (省, 科类, 批次) 只保留一行，官方值覆盖估算值并标注 data_source；
   - 所有写入可重复执行（upsert），不会产生重复数据。
 """
+
 from __future__ import annotations
 
 import hashlib
@@ -12,26 +13,58 @@ import json
 import os
 import secrets
 import time
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from sqlalchemy import select
 
 from .database import session_scope
-from .models import (AdminUser, AdmissionBaseline, CivilServiceStat,
-                     ContentSource, EliteUniversity, EmploymentPath, EmploymentReport,
-                     GlossaryEdge, GlossaryNode, Major, Question, Resource, SchoolGraphNode,
-                     Setting, University, UniversityIdentity,
-                     MilitarySource, MilitaryClaim, MilitaryScore, FoundationKv,
-                     RankSegment)
+from .models import (
+    AdminUser,
+    AdmissionBaseline,
+    CivilServiceStat,
+    ContentSource,
+    EliteUniversity,
+    EmploymentPath,
+    EmploymentReport,
+    FoundationKv,
+    GlossaryEdge,
+    GlossaryNode,
+    Major,
+    MilitaryClaim,
+    MilitaryScore,
+    MilitarySource,
+    Question,
+    RankSegment,
+    Resource,
+    SchoolGraphNode,
+    Setting,
+    University,
+    UniversityIdentity,
+)
 
 DATA_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "data"))
 SHARED_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "shared"))
-TARGETS = ("authoritative",  # D0：功能数据权威源文档（须最先灌库，其余服务读此表）
-           "universities", "admission", "content", "employment", "civil_service", "admin",
-           # L0–L4 新增地基真源落库目标
-           "identity", "major_catalog", "military", "military_scores", "foundation_kv", "rank_segments",
-           # L2：内容行级表（原前端 shared/*.json 落库，替代 blob）
-           "questions", "content_source", "school_graph", "glossary")
+TARGETS = (
+    "authoritative",  # D0：功能数据权威源文档（须最先灌库，其余服务读此表）
+    "universities",
+    "admission",
+    "content",
+    "employment",
+    "civil_service",
+    "admin",
+    # L0–L4 新增地基真源落库目标
+    "identity",
+    "major_catalog",
+    "military",
+    "military_scores",
+    "foundation_kv",
+    "rank_segments",
+    # L2：内容行级表（原前端 shared/*.json 落库，替代 blob）
+    "questions",
+    "content_source",
+    "school_graph",
+    "glossary",
+)
 
 DEFAULT_ADMIN_USER = os.environ.get("XUEFENG_ADMIN_USER", "admin")
 DEFAULT_ADMIN_PASSWORD = os.environ.get("XUEFENG_ADMIN_PASSWORD", "xuefeng@2026")
@@ -39,8 +72,9 @@ DEFAULT_ADMIN_PASSWORD = os.environ.get("XUEFENG_ADMIN_PASSWORD", "xuefeng@2026"
 
 # ---------------------------------------------------------------- 工具函数
 
+
 def _read_json(path: str) -> dict:
-    with open(path, "r", encoding="utf-8") as f:
+    with open(path, encoding="utf-8") as f:
         return json.load(f)
 
 
@@ -109,6 +143,7 @@ def _empty_stat() -> dict:
 
 
 # ---------------------------------------------------------------- 各目标同步
+
 
 def sync_universities(session) -> dict:
     """教育部全国普通高校名单 → universities 表。"""
@@ -218,22 +253,26 @@ def sync_admission(session, year: int | None = None) -> dict:
 
     tier_order = baseline.get("tier_order", [])
     base_year = int(baseline.get("meta", {}).get("year") or 0)
-    version_year = int(year or base_year or datetime.now(timezone.utc).year)
+    version_year = int(year or base_year or datetime.now(UTC).year)
     # 选官方省控线年份：优先 version_year，否则取 JSON 中最大可用年并标 carried
     by_year = control.get("by_year", {})
     _avail = sorted(int(y) for y in by_year)
-    _pick = str(version_year) if str(version_year) in by_year else (str(_avail[-1]) if _avail else None)
+    _pick = (
+        str(version_year) if str(version_year) in by_year else (str(_avail[-1]) if _avail else None)
+    )
     off_year = int(_pick) if _pick else 0
     carried_year = bool(off_year and off_year < version_year)
-    batch_lines = (by_year.get(_pick, {}).get("batch_lines", {}) if _pick else {})
+    batch_lines = by_year.get(_pick, {}).get("batch_lines", {}) if _pick else {}
     ctrl_sources = control.get("meta", {}).get("sources", {})
-    ctrl_url = ctrl_sources.get(str(off_year), "")            # 当年阳光高考总表 URL，31 省共用
-    school_lines = legacy.get("school_tier_lines", {})         # 985/211 校线（旧文件，带位次）
+    ctrl_url = ctrl_sources.get(str(off_year), "")  # 当年阳光高考总表 URL，31 省共用
+    school_lines = legacy.get("school_tier_lines", {})  # 985/211 校线（旧文件，带位次）
     legacy_year = int(legacy.get("meta", {}).get("year") or 0)
     legacy_sources = legacy.get("meta", {}).get("sources", {})  # 旧文件：省→URL
 
-    existing = {(r.year, r.province, r.subject, r.tier): r
-                for r in session.scalars(select(AdmissionBaseline)).all()}
+    existing = {
+        (r.year, r.province, r.subject, r.tier): r
+        for r in session.scalars(select(AdmissionBaseline)).all()
+    }
     stat = _empty_stat()
     seen = set()
 
@@ -254,32 +293,42 @@ def sync_admission(session, year: int | None = None) -> dict:
                     "source_url": "",
                 }
                 ov = _official_ctrl_line(batch_lines, province, subject, tier)
-                sv = school_lines.get(province, {}).get(subject, {}).get(tier) if tier in ("985", "211") else None
+                sv = (
+                    school_lines.get(province, {}).get(subject, {}).get(tier)
+                    if tier in ("985", "211")
+                    else None
+                )
                 if ov:
-                    payload.update({
-                        "min_score": int(ov.get("score") or 0),
-                        # 省控线主表不含位次：保留 estimated 基线算出的 min_rank（来自一分一段表），
-                        # 避免把生效年份的官方行 min_rank 置 0 拉垮冲稳保实时排名。
-                        "data_source": "official",
-                        "line": ov.get("line") or "",
-                        "source_year": off_year or base_year or version_year,
-                        "carried": carried_year,
-                        "source_url": ctrl_url,
-                    })
+                    payload.update(
+                        {
+                            "min_score": int(ov.get("score") or 0),
+                            # 省控线主表不含位次：保留 estimated 基线算出的 min_rank（来自一分一段表），
+                            # 避免把生效年份的官方行 min_rank 置 0 拉垮冲稳保实时排名。
+                            "data_source": "official",
+                            "line": ov.get("line") or "",
+                            "source_year": off_year or base_year or version_year,
+                            "carried": carried_year,
+                            "source_url": ctrl_url,
+                        }
+                    )
                 elif sv:
-                    payload.update({
-                        "min_score": int(sv.get("score") or 0),
-                        "min_rank": int(sv.get("rank") or 0),
-                        "data_source": "official",
-                        "line": sv.get("line") or "",
-                        "school": sv.get("school") or "",
-                        "source_year": legacy_year or base_year or version_year,
-                        "carried": bool(legacy_year and legacy_year < version_year),
-                        "source_url": legacy_sources.get(province, ""),
-                    })
+                    payload.update(
+                        {
+                            "min_score": int(sv.get("score") or 0),
+                            "min_rank": int(sv.get("rank") or 0),
+                            "data_source": "official",
+                            "line": sv.get("line") or "",
+                            "school": sv.get("school") or "",
+                            "source_year": legacy_year or base_year or version_year,
+                            "carried": bool(legacy_year and legacy_year < version_year),
+                            "source_url": legacy_sources.get(province, ""),
+                        }
+                    )
                 row = existing.get(key)
                 if row is None:
-                    session.add(AdmissionBaseline(province=province, subject=subject, tier=tier, **payload))
+                    session.add(
+                        AdmissionBaseline(province=province, subject=subject, tier=tier, **payload)
+                    )
                     stat["inserted"] += 1
                 else:
                     changed = any(getattr(row, k) != v for k, v in payload.items())
@@ -297,9 +346,15 @@ def sync_admission(session, year: int | None = None) -> dict:
             session.delete(row)
 
     _set_setting(session, "tier_order", json.dumps(tier_order, ensure_ascii=False))
-    _set_setting(session, "admission_meta", json.dumps(baseline.get("meta", {}), ensure_ascii=False))
+    _set_setting(
+        session, "admission_meta", json.dumps(baseline.get("meta", {}), ensure_ascii=False)
+    )
     _set_setting(session, "official_meta", json.dumps(control.get("meta", {}), ensure_ascii=False))
-    _set_setting(session, "official_coverage", json.dumps(control.get("meta", {}).get("coverage", []), ensure_ascii=False))
+    _set_setting(
+        session,
+        "official_coverage",
+        json.dumps(control.get("meta", {}).get("coverage", []), ensure_ascii=False),
+    )
     session.flush()
 
     stat["year"] = version_year
@@ -312,34 +367,43 @@ def register_version(session, dataset: str, year: int, status: str | None = None
     from .models import DataVersion
 
     rows = [r for r in session.scalars(select(AdmissionBaseline)).all() if r.year == int(year)]
-    version = session.scalar(select(DataVersion).where(DataVersion.dataset == dataset,
-                                                       DataVersion.year == int(year)))
+    version = session.scalar(
+        select(DataVersion).where(DataVersion.dataset == dataset, DataVersion.year == int(year))
+    )
     official_rows = sum(1 for r in rows if r.data_source == "official")
     carried_rows = sum(1 for r in rows if r.carried)
     provinces = sorted({r.province for r in rows})
     checksum = _rows_checksum(rows)
     created = version is None
     if version is None:
-        version = DataVersion(dataset=dataset, year=int(year), created_at=datetime.now(timezone.utc))
+        version = DataVersion(dataset=dataset, year=int(year), created_at=datetime.now(UTC))
         session.add(version)
     version.row_count = len(rows)
     version.official_rows = official_rows
     version.carried_rows = carried_rows
     version.coverage = json.dumps(provinces, ensure_ascii=False)
     version.checksum = checksum
-    version.updated_at = datetime.now(timezone.utc)
+    version.updated_at = datetime.now(UTC)
     if created:
         version.status = status or "published"
-        version.published_at = datetime.now(timezone.utc)
+        version.published_at = datetime.now(UTC)
     elif status:
         version.status = status
     session.flush()
     if version.status == "published":
         # 同一事务内写入，避免嵌套会话导致 SQLite 写锁
         _set_setting(session, f"data_active_year:{dataset}", str(int(year)))
-    return {"version": {"dataset": dataset, "year": int(year), "status": version.status,
-                        "rows": len(rows), "official_rows": official_rows,
-                        "carried_rows": carried_rows, "checksum": checksum[:12]}}
+    return {
+        "version": {
+            "dataset": dataset,
+            "year": int(year),
+            "status": version.status,
+            "rows": len(rows),
+            "official_rows": official_rows,
+            "carried_rows": carried_rows,
+            "checksum": checksum[:12],
+        }
+    }
 
 
 def _rows_checksum(rows) -> str:
@@ -435,16 +499,24 @@ def sync_content(session) -> dict:
                 stat["skipped"] += 1
         stat["total"] += 1
 
-    _set_setting(session, "content_meta", json.dumps({
-        "APP_VERSION": data.get("APP_VERSION", ""),
-        "DATA_DATE": data.get("DATA_DATE", ""),
-        "NOTE": data.get("NOTE", ""),
-    }, ensure_ascii=False))
+    _set_setting(
+        session,
+        "content_meta",
+        json.dumps(
+            {
+                "APP_VERSION": data.get("APP_VERSION", ""),
+                "DATA_DATE": data.get("DATA_DATE", ""),
+                "NOTE": data.get("NOTE", ""),
+            },
+            ensure_ascii=False,
+        ),
+    )
     session.flush()
     return stat
 
 
 # ---------------------------------------------------------------- L2 内容行级表同步（替代 blob）
+
 
 def sync_questions(session) -> dict:
     """QUESTIONS → questions 表（八连问问卷，行级可编辑）。"""
@@ -520,8 +592,11 @@ def sync_school_graph(session) -> dict:
             payload = json.dumps(it.get("_value", it), ensure_ascii=False)
             row = existing.get(node_key)
             if row is None:
-                session.add(SchoolGraphNode(node_key=node_key, kind=kind, name=name,
-                                            payload=payload, sort_order=idx))
+                session.add(
+                    SchoolGraphNode(
+                        node_key=node_key, kind=kind, name=name, payload=payload, sort_order=idx
+                    )
+                )
                 stat["inserted"] += 1
             else:
                 if row.payload != payload or row.sort_order != idx:
@@ -554,21 +629,31 @@ def sync_glossary(session) -> dict:
         payload = json.dumps(it, ensure_ascii=False)
         row = existing.get(str(it.get("id", "")))
         if row is None:
-            session.add(GlossaryNode(id=str(it.get("id", "")),
-                                     term=it.get("term", ""),
-                                     category=it.get("category", ""),
-                                     payload=payload, sort_order=idx))
+            session.add(
+                GlossaryNode(
+                    id=str(it.get("id", "")),
+                    term=it.get("term", ""),
+                    category=it.get("category", ""),
+                    payload=payload,
+                    sort_order=idx,
+                )
+            )
             stat["inserted"] += 1
         else:
             if row.payload != payload or row.sort_order != idx:
                 row.payload, row.term, row.category, row.sort_order = (
-                    payload, it.get("term", ""), it.get("category", ""), idx)
+                    payload,
+                    it.get("term", ""),
+                    it.get("category", ""),
+                    idx,
+                )
                 stat["updated"] += 1
             else:
                 stat["skipped"] += 1
         stat["total"] += 1
-    existing_edges = {(e.source, e.target, e.relation)
-                      for e in session.scalars(select(GlossaryEdge)).all()}
+    existing_edges = {
+        (e.source, e.target, e.relation) for e in session.scalars(select(GlossaryEdge)).all()
+    }
     for idx, it in enumerate(data.get("edges", [])):
         key = (str(it.get("source", "")), str(it.get("target", "")), str(it.get("relation", "")))
         if key not in existing_edges:
@@ -581,6 +666,7 @@ def sync_glossary(session) -> dict:
 
 
 # ---------------------------------------------------------------- L0–L4 新增地基真源落库
+
 
 def sync_major_catalog(session) -> dict:
     """L0：专业口径目录（major_catalog.json）独立可重灌（主写入也在 sync_content 内）。"""
@@ -631,18 +717,24 @@ def sync_identity(session) -> dict:
         code = u.get("code", "")
         if not code:
             continue
+
         # JSON 中大量字段为显式 null（如 website 2863 行），NOT NULL 列必须归一为 ""
         def _s(v):
             return "" if v is None else str(v)
 
         payload = {
-            "name": _s(u.get("name")), "short": _s(u.get("short")),
-            "province": _s(u.get("province")), "city": _s(u.get("city")),
-            "level": _s(u.get("level")), "nature": _s(u.get("nature")),
-            "category": _s(u.get("category")), "belong": _s(u.get("belong")),
+            "name": _s(u.get("name")),
+            "short": _s(u.get("short")),
+            "province": _s(u.get("province")),
+            "city": _s(u.get("city")),
+            "level": _s(u.get("level")),
+            "nature": _s(u.get("nature")),
+            "category": _s(u.get("category")),
+            "belong": _s(u.get("belong")),
             "in_national_list": _bool(u.get("in_national_list", True)),
             "in_elite_list": _bool(u.get("in_elite_list")),
-            "is_985": _bool(u.get("is_985")), "is_211": _bool(u.get("is_211")),
+            "is_985": _bool(u.get("is_985")),
+            "is_211": _bool(u.get("is_211")),
             "is_dfc": _bool(u.get("is_dfc")),
             "is_military": _bool(u.get("is_military")),
             "identity_type": _s(u.get("identity_type")),
@@ -652,7 +744,8 @@ def sync_identity(session) -> dict:
             "police_type": _s(u.get("police_type")),
             "aliases": json.dumps(u.get("aliases") or [], ensure_ascii=False),
             "links": json.dumps(u.get("links") or [], ensure_ascii=False),
-            "website": _s(u.get("website")), "website_source": _s(u.get("website_source")),
+            "website": _s(u.get("website")),
+            "website_source": _s(u.get("website_source")),
             "website_sha256": _s(u.get("website_sha256")),
             "website_verified_at": _s(u.get("website_verified_at")),
             "source_url": _s(u.get("source_url")),
@@ -687,18 +780,23 @@ def sync_military(session) -> dict:
         if not sid:
             continue
         payload = {
-            "role": s.get("role", ""), "org": s.get("org", ""), "url": s.get("url", ""),
+            "role": s.get("role", ""),
+            "org": s.get("org", ""),
+            "url": s.get("url", ""),
             "source_tier": s.get("source_tier", ""),
             "artifact_sha256": s.get("artifact_sha256", ""),
             "observed_date": s.get("observed_date", ""),
-            "status": s.get("status", "active"), "note": s.get("note", ""),
+            "status": s.get("status", "active"),
+            "note": s.get("note", ""),
         }
         row = ex_s.get(sid)
         if row is None:
-            session.add(MilitarySource(id=sid, **payload)); stat["inserted"] += 1
+            session.add(MilitarySource(id=sid, **payload))
+            stat["inserted"] += 1
         else:
             if any(getattr(row, k) != v for k, v in payload.items()):
-                for k, v in payload.items(): setattr(row, k, v)
+                for k, v in payload.items():
+                    setattr(row, k, v)
                 stat["updated"] += 1
             else:
                 stat["skipped"] += 1
@@ -715,17 +813,22 @@ def sync_military(session) -> dict:
             if not code or not field:
                 continue
             payload = {
-                "value": str(c.get("value", "")), "source_id": c.get("source_id", ""),
-                "tier": c.get("tier", ""), "resolution": resolution,
-                "links": links, "evidence_complete": complete,
+                "value": str(c.get("value", "")),
+                "source_id": c.get("source_id", ""),
+                "tier": c.get("tier", ""),
+                "resolution": resolution,
+                "links": links,
+                "evidence_complete": complete,
             }
             key = (code, field)
             row = ex_c.get(key)
             if row is None:
-                session.add(MilitaryClaim(code=code, field=field, **payload)); stat["inserted"] += 1
+                session.add(MilitaryClaim(code=code, field=field, **payload))
+                stat["inserted"] += 1
             else:
                 if any(getattr(row, k) != v for k, v in payload.items()):
-                    for k, v in payload.items(): setattr(row, k, v)
+                    for k, v in payload.items():
+                        setattr(row, k, v)
                     stat["updated"] += 1
                 else:
                     stat["skipped"] += 1
@@ -741,30 +844,44 @@ def sync_military_scores(session) -> dict:
         return stat
     rows = _read_json(path).get("scores", [])
     from sqlalchemy import select as _sel
-    existing = {(r.code, r.province, r.year, r.subject_combo): r
-                for r in session.scalars(_sel(MilitaryScore)).all()}
+
+    existing = {
+        (r.code, r.province, r.year, r.subject_combo): r
+        for r in session.scalars(_sel(MilitaryScore)).all()
+    }
     for s in rows:
         if not str(s.get("source_url", "")).startswith("http"):
             continue  # 无官方来源不入库（纪律）
-        key = (s.get("code", ""), s.get("province", ""),
-               int(s.get("year") or 0), s.get("subject_combo", ""))
+        key = (
+            s.get("code", ""),
+            s.get("province", ""),
+            int(s.get("year") or 0),
+            s.get("subject_combo", ""),
+        )
         payload = {
             "name": s.get("name", ""),
             "candidate_type": s.get("candidate_type") or "生长军官学员",
-            "max_score": int(s.get("max_score") or 0), "avg_score": int(s.get("avg_score") or 0),
-            "min_score": int(s.get("min_score") or 0), "control_line": int(s.get("control_line") or 0),
-            "source_url": s["source_url"], "artifact_sha256": s.get("artifact_sha256", ""),
+            "max_score": int(s.get("max_score") or 0),
+            "avg_score": int(s.get("avg_score") or 0),
+            "min_score": int(s.get("min_score") or 0),
+            "control_line": int(s.get("control_line") or 0),
+            "source_url": s["source_url"],
+            "artifact_sha256": s.get("artifact_sha256", ""),
             "note": s.get("note", ""),
         }
         row = existing.get(key)
         if row is None:
-            session.add(MilitaryScore(code=key[0], province=key[1], year=key[2],
-                                      subject_combo=key[3], **payload))
+            session.add(
+                MilitaryScore(
+                    code=key[0], province=key[1], year=key[2], subject_combo=key[3], **payload
+                )
+            )
             stat["inserted"] += 1
         else:
             changed = any(getattr(row, k) != v for k, v in payload.items())
             if changed:
-                for k, v in payload.items(): setattr(row, k, v)
+                for k, v in payload.items():
+                    setattr(row, k, v)
                 stat["updated"] += 1
             else:
                 stat["skipped"] += 1
@@ -815,10 +932,14 @@ def sync_foundation_kv(session) -> dict:
 def sync_rank_segments(session) -> dict:
     """L2：把 data/rank_tables/*.json 的官方一分一段落库到 rank_segments（幂等）。"""
     stat = _empty_stat()
-    from .migrate import _default_year  # noqa: F401  保持口径一致
     import glob as _glob
-    existing = {(r.year, r.province, r.subject, r.score): r
-                for r in session.scalars(select(RankSegment)).all()}
+
+    from .migrate import _default_year  # noqa: F401  保持口径一致
+
+    existing = {
+        (r.year, r.province, r.subject, r.score): r
+        for r in session.scalars(select(RankSegment)).all()
+    }
     for path in sorted(_glob.glob(os.path.join(DATA_DIR, "rank_tables", "*", "*.json"))):
         try:
             doc = _read_json(path)
@@ -836,7 +957,8 @@ def sync_rank_segments(session) -> dict:
                 score = int(row[0] or 0)
                 key = (year, province, subject, score)
                 payload = {
-                    "seg_ben": int(row[1] or 0), "cum_ben": int(row[2] or 0),
+                    "seg_ben": int(row[1] or 0),
+                    "cum_ben": int(row[2] or 0),
                     "seg_zhuan": int(row[3] or 0) if len(row) > 3 else 0,
                     "cum_zhuan": int(row[4] or 0) if len(row) > 4 else 0,
                     "data_source": meta.get("data_source") or "official",
@@ -844,13 +966,17 @@ def sync_rank_segments(session) -> dict:
                 }
                 ex = existing.get(key)
                 if ex is None:
-                    session.add(RankSegment(year=year, province=province,
-                                            subject=subject, score=score, **payload))
+                    session.add(
+                        RankSegment(
+                            year=year, province=province, subject=subject, score=score, **payload
+                        )
+                    )
                     stat["inserted"] += 1
                 else:
                     changed = any(getattr(ex, k) != v for k, v in payload.items())
                     if changed:
-                        for k, v in payload.items(): setattr(ex, k, v)
+                        for k, v in payload.items():
+                            setattr(ex, k, v)
                         stat["updated"] += 1
                     else:
                         stat["skipped"] += 1
@@ -928,8 +1054,10 @@ def _sync_employment_reports(session) -> dict:
     reports = data.get("reports", [])
     stat = {"reports": 0, "inserted": 0, "updated": 0, "skipped": 0}
 
-    existing = {(e.university, e.major, e.family): e
-                for e in session.scalars(select(EmploymentReport)).all()}
+    existing = {
+        (e.university, e.major, e.family): e
+        for e in session.scalars(select(EmploymentReport)).all()
+    }
     seen: set[tuple[str, str, str]] = set()
     for rep in reports:
         university = (rep.get("university") or "").strip()
@@ -959,13 +1087,14 @@ def _sync_employment_reports(session) -> dict:
                 "source_org": (rep.get("source_org") or "")[:128],
                 "report_year": int(rep.get("report_year") or 0),
                 "data_source": "official",
-                "sha256": (rep.get("sha256") or "")[:64],          # U6 原件留档
+                "sha256": (rep.get("sha256") or "")[:64],  # U6 原件留档
                 "archive_path": (rep.get("archive_path") or "")[:512],
             }
             row = existing.get(key)
             if row is None:
-                session.add(EmploymentReport(university=university, major=major,
-                                             family=family, **payload))
+                session.add(
+                    EmploymentReport(university=university, major=major, family=family, **payload)
+                )
                 stat["inserted"] += 1
             else:
                 changed = any(getattr(row, k) != v for k, v in payload.items())
@@ -975,8 +1104,9 @@ def _sync_employment_reports(session) -> dict:
                     stat["updated"] += 1
                 else:
                     stat["skipped"] += 1
-    _set_setting(session, "employment_reports_meta",
-                 json.dumps(data.get("meta", {}), ensure_ascii=False))
+    _set_setting(
+        session, "employment_reports_meta", json.dumps(data.get("meta", {}), ensure_ascii=False)
+    )
     return stat
 
 
@@ -1002,26 +1132,42 @@ def sync_civil_service(session) -> dict:
         exam = s.get("exam") or "国考"
         year = int(s.get("year") or 0)
         official_summary_keys.add((exam, year, "summary", "ALL"))
-        rows_to_seed.append({
-            "exam": exam, "year": year, "scope": "summary",
-            "key": "ALL", "positions": int(s.get("positions") or 0),
-            "recruits": int(s.get("recruits") or 0), "applicants": int(s.get("applicants") or 0),
-            "ratio": int(s.get("ratio") or 0), "ease": "",
-            "data_source": "official",  # 官方源强制 official，不采信文件里的旧值
-            "source_year": int(s.get("source_year") or year),
-            "source_url": s.get("source_url") or "", "note": s.get("note") or "",
-        })
+        rows_to_seed.append(
+            {
+                "exam": exam,
+                "year": year,
+                "scope": "summary",
+                "key": "ALL",
+                "positions": int(s.get("positions") or 0),
+                "recruits": int(s.get("recruits") or 0),
+                "applicants": int(s.get("applicants") or 0),
+                "ratio": int(s.get("ratio") or 0),
+                "ease": "",
+                "data_source": "official",  # 官方源强制 official，不采信文件里的旧值
+                "source_year": int(s.get("source_year") or year),
+                "source_url": s.get("source_url") or "",
+                "note": s.get("note") or "",
+            }
+        )
     # ---- 2) 官方 by_major（职位表聚合产物，若工具已落库则优先）----
     for m in official.get("by_major", []):
-        rows_to_seed.append({
-            "exam": m.get("exam") or "国考", "year": int(m.get("year") or 0), "scope": "major",
-            "key": m.get("major") or "", "positions": int(m.get("positions") or 0),
-            "recruits": int(m.get("recruits") or 0), "applicants": 0,
-            "ratio": 0, "ease": m.get("ease") or "",
-            "data_source": "official",
-            "source_year": int(m.get("source_year") or 0),
-            "source_url": m.get("source_url") or "", "note": m.get("note") or "",
-        })
+        rows_to_seed.append(
+            {
+                "exam": m.get("exam") or "国考",
+                "year": int(m.get("year") or 0),
+                "scope": "major",
+                "key": m.get("major") or "",
+                "positions": int(m.get("positions") or 0),
+                "recruits": int(m.get("recruits") or 0),
+                "applicants": 0,
+                "ratio": 0,
+                "ease": m.get("ease") or "",
+                "data_source": "official",
+                "source_year": int(m.get("source_year") or 0),
+                "source_url": m.get("source_url") or "",
+                "note": m.get("note") or "",
+            }
+        )
 
     # ---- 3) 第三方 summaries 兜底：官方已覆盖的同键跳过；其余降级标注 ----
     for s in data.get("summaries", []):
@@ -1029,46 +1175,73 @@ def sync_civil_service(session) -> dict:
         year = int(s.get("year") or 0)
         if (exam, year, "summary", "ALL") in official_summary_keys:
             continue  # 官方数字优先，第三方同键不入库
-        rows_to_seed.append({
-            "exam": exam, "year": year, "scope": "summary",
-            "key": "ALL", "positions": int(s.get("positions") or 0),
-            "recruits": int(s.get("recruits") or 0), "applicants": int(s.get("applicants") or 0),
-            "ratio": int(s.get("ratio") or 0), "ease": "",
-            "data_source": "third_party_transcribed",  # P0 契约：第三方永不标官方
-            "source_year": int(s.get("source_year") or 0),
-            "source_url": s.get("source_url") or "", "note": s.get("note") or "",
-        })
+        rows_to_seed.append(
+            {
+                "exam": exam,
+                "year": year,
+                "scope": "summary",
+                "key": "ALL",
+                "positions": int(s.get("positions") or 0),
+                "recruits": int(s.get("recruits") or 0),
+                "applicants": int(s.get("applicants") or 0),
+                "ratio": int(s.get("ratio") or 0),
+                "ease": "",
+                "data_source": "third_party_transcribed",  # P0 契约：第三方永不标官方
+                "source_year": int(s.get("source_year") or 0),
+                "source_url": s.get("source_url") or "",
+                "note": s.get("note") or "",
+            }
+        )
     # ---- 4) 第三方 by_major：官方不发布此类汇总，保留但明确降级 ----
-    official_major_keys = {(m.get("exam") or "国考", int(m.get("year") or 0), m.get("major") or "")
-                           for m in official.get("by_major", [])}
+    official_major_keys = {
+        (m.get("exam") or "国考", int(m.get("year") or 0), m.get("major") or "")
+        for m in official.get("by_major", [])
+    }
     for m in data.get("by_major", []):
         exam = m.get("exam") or "国考"
         year = int(m.get("year") or 0)
         major = m.get("major") or ""
         if (exam, year, major) in official_major_keys:
             continue  # 官方职位表聚合已覆盖该大类
-        rows_to_seed.append({
-            "exam": exam, "year": year, "scope": "major",
-            "key": major, "positions": 0,
-            "recruits": int(m.get("recruits") or 0), "applicants": 0,
-            "ratio": 0, "ease": m.get("ease") or "",
-            "data_source": "third_party_transcribed",  # P1：第三方二次统计降级
-            "source_year": int(m.get("source_year") or 0),
-            "source_url": m.get("source_url") or "", "note": m.get("note") or "",
-        })
+        rows_to_seed.append(
+            {
+                "exam": exam,
+                "year": year,
+                "scope": "major",
+                "key": major,
+                "positions": 0,
+                "recruits": int(m.get("recruits") or 0),
+                "applicants": 0,
+                "ratio": 0,
+                "ease": m.get("ease") or "",
+                "data_source": "third_party_transcribed",  # P1：第三方二次统计降级
+                "source_year": int(m.get("source_year") or 0),
+                "source_url": m.get("source_url") or "",
+                "note": m.get("note") or "",
+            }
+        )
     for p in data.get("positions", []):
-        rows_to_seed.append({
-            "exam": p.get("exam") or "国考", "year": int(p.get("year") or 0), "scope": "position",
-            "key": f"{p.get('dept','')}·{p.get('position','')}"[:64],
-            "positions": 1, "recruits": int(p.get("recruits") or 0),
-            "applicants": int(p.get("applicants") or 0), "ratio": 0, "ease": "",
-            "data_source": "third_party_transcribed",
-            "source_year": int(p.get("source_year") or 0),
-            "source_url": p.get("source_url") or "", "note": p.get("note") or "",
-        })
+        rows_to_seed.append(
+            {
+                "exam": p.get("exam") or "国考",
+                "year": int(p.get("year") or 0),
+                "scope": "position",
+                "key": f"{p.get('dept', '')}·{p.get('position', '')}"[:64],
+                "positions": 1,
+                "recruits": int(p.get("recruits") or 0),
+                "applicants": int(p.get("applicants") or 0),
+                "ratio": 0,
+                "ease": "",
+                "data_source": "third_party_transcribed",
+                "source_year": int(p.get("source_year") or 0),
+                "source_url": p.get("source_url") or "",
+                "note": p.get("note") or "",
+            }
+        )
 
-    existing = {(e.exam, e.year, e.scope, e.key): e
-                for e in session.scalars(select(CivilServiceStat)).all()}
+    existing = {
+        (e.exam, e.year, e.scope, e.key): e for e in session.scalars(select(CivilServiceStat)).all()
+    }
     seen: set[tuple] = set()
     for row in rows_to_seed:
         if not row["key"] or not row["source_url"]:
@@ -1120,8 +1293,15 @@ def ensure_admin(session) -> dict:
     user = session.scalar(select(AdminUser).where(AdminUser.username == DEFAULT_ADMIN_USER))
     if user is None:
         pwd_hash, salt = hash_password(DEFAULT_ADMIN_PASSWORD)
-        session.add(AdminUser(username=DEFAULT_ADMIN_USER, password_hash=pwd_hash, salt=salt,
-                              role="admin", must_change_password=True))
+        session.add(
+            AdminUser(
+                username=DEFAULT_ADMIN_USER,
+                password_hash=pwd_hash,
+                salt=salt,
+                role="admin",
+                must_change_password=True,
+            )
+        )
         stat["created"] = 1
     else:
         stat["existing"] = 1
@@ -1132,6 +1312,7 @@ def ensure_admin(session) -> dict:
 
 
 # ---------------------------------------------------------------- 对外入口
+
 
 def _run(session, targets: list[str]) -> dict:
     result = {}
@@ -1185,9 +1366,10 @@ def sync_all(targets: list[str] | None = None, force: bool = False) -> dict:
         for target in targets:
             sig_key = f"seed_sig:{target}"
             if target == "authoritative":
-                from services.authoritative import (SEEDS as _AUTH_SEEDS,
-                                                    SHARED_SEEDS as _SHARED,
-                                                    DIR_SEEDS as _DIRS)
+                from services.authoritative import DIR_SEEDS as _DIRS
+                from services.authoritative import SEEDS as _AUTH_SEEDS
+                from services.authoritative import SHARED_SEEDS as _SHARED
+
                 # B1：seed 分散在 data/ 与 shared/，目录型用聚合签名；
                 # 用权威源模块自己的常量拼路径，避免拼出不存在的 shared/ 路径。
                 _paths = []
@@ -1200,19 +1382,27 @@ def sync_all(targets: list[str] | None = None, force: bool = False) -> dict:
                 for _ns in _DIRS:
                     sig += "|" + _dir_signature(os.path.join(DATA_DIR, _AUTH_SEEDS[_ns]))
             elif target == "universities":
-                sig = _signature(os.path.join(DATA_DIR, "universities_national.json"),
-                                 os.path.join(DATA_DIR, "universities.json"))
+                sig = _signature(
+                    os.path.join(DATA_DIR, "universities_national.json"),
+                    os.path.join(DATA_DIR, "universities.json"),
+                )
             elif target == "admission":
-                sig = _signature(os.path.join(DATA_DIR, "admission_real_baseline.json"),
-                                 os.path.join(DATA_DIR, "admission_official_2024.json"))
+                sig = _signature(
+                    os.path.join(DATA_DIR, "admission_real_baseline.json"),
+                    os.path.join(DATA_DIR, "admission_official_2024.json"),
+                )
             elif target == "content":
                 sig = _signature(os.path.join(SHARED_DIR, "content.json"))
             elif target == "employment":
-                sig = _signature(os.path.join(DATA_DIR, "employment_paths.json"),
-                                 os.path.join(DATA_DIR, "employment_reports.json"))
+                sig = _signature(
+                    os.path.join(DATA_DIR, "employment_paths.json"),
+                    os.path.join(DATA_DIR, "employment_reports.json"),
+                )
             elif target == "civil_service":
-                sig = _signature(os.path.join(DATA_DIR, "civil_service.json"),
-                                 os.path.join(DATA_DIR, "civil_service_official.json"))
+                sig = _signature(
+                    os.path.join(DATA_DIR, "civil_service.json"),
+                    os.path.join(DATA_DIR, "civil_service_official.json"),
+                )
             elif target == "identity":
                 sig = _signature(os.path.join(DATA_DIR, "unified_universities.json"))
             elif target == "major_catalog":
@@ -1244,8 +1434,13 @@ def sync_all(targets: list[str] | None = None, force: bool = False) -> dict:
             else:
                 sig = "-"
             if not force and _get_setting(session, sig_key) == sig:
-                stats[target] = {"total": 0, "inserted": 0, "updated": 0, "skipped": 0,
-                                 "note": "签名未变化，已跳过"}
+                stats[target] = {
+                    "total": 0,
+                    "inserted": 0,
+                    "updated": 0,
+                    "skipped": 0,
+                    "note": "签名未变化，已跳过",
+                }
                 continue
             partial = _run(session, [target])
             stats.update(partial)

@@ -1,16 +1,17 @@
 """同分去向（S1）测试：位次区间过滤、排序、档位判定、来源标注、空数据、API。"""
+
 import uuid
 
-import main
 from fastapi.testclient import TestClient
 from sqlalchemy import delete
 
+import main
 from db import session_scope
 from db.models import SchoolLine
 
 c = TestClient(main.app)
 
-YEAR = 2097          # 测试专用年份，避免与真实数据冲突
+YEAR = 2097  # 测试专用年份，避免与真实数据冲突
 PROVINCE = "同分测试省"
 SUBJECT = "物理类"
 
@@ -19,12 +20,20 @@ def _seed(rows):
     with session_scope() as s:
         s.execute(delete(SchoolLine).where(SchoolLine.year == YEAR))
         for name, score, rank, ds, url in rows:
-            s.add(SchoolLine(
-                year=YEAR, province=PROVINCE, subject=SUBJECT,
-                batch="本科批", university=name, university_input=name,
-                min_score=score, min_rank=rank, data_source=ds,
-                source_url=url,
-            ))
+            s.add(
+                SchoolLine(
+                    year=YEAR,
+                    province=PROVINCE,
+                    subject=SUBJECT,
+                    batch="本科批",
+                    university=name,
+                    university_input=name,
+                    min_score=score,
+                    min_rank=rank,
+                    data_source=ds,
+                    source_url=url,
+                )
+            )
 
 
 def _cleanup():
@@ -67,9 +76,9 @@ def test_same_rank_band_labels():
     try:
         r = SR.schools_near_rank(PROVINCE, SUBJECT, 40000, year=YEAR, delta=3000)
         bands = {x["university"]: x["band"] for x in r["rows"]}
-        assert bands["甲大学"] == "ahead"     # 37000 < 40000 靠前
-        assert bands["丙大学"] == "near"      # 相等
-        assert bands["丁大学"] == "behind"    # 41500 > 40000 靠后
+        assert bands["甲大学"] == "ahead"  # 37000 < 40000 靠前
+        assert bands["丙大学"] == "near"  # 相等
+        assert bands["丁大学"] == "behind"  # 41500 > 40000 靠后
     finally:
         _cleanup()
 
@@ -119,10 +128,16 @@ def test_same_rank_rejects_bad_rank():
 def test_same_rank_api_success():
     _seed(_rows())
     try:
-        resp = c.get("/api/same-rank/schools", params={
-            "province": PROVINCE, "subject": SUBJECT,
-            "rank": 40000, "year": YEAR, "delta": 3000,
-        })
+        resp = c.get(
+            "/api/same-rank/schools",
+            params={
+                "province": PROVINCE,
+                "subject": SUBJECT,
+                "rank": 40000,
+                "year": YEAR,
+                "delta": 3000,
+            },
+        )
         assert resp.status_code == 200
         body = resp.json()
         assert body["ok"] and body["count"] == 4
@@ -132,9 +147,14 @@ def test_same_rank_api_success():
 
 
 def test_same_rank_api_not_found():
-    resp = c.get("/api/same-rank/schools", params={
-        "province": "不存在省份XYZ", "subject": SUBJECT, "rank": 40000,
-    })
+    resp = c.get(
+        "/api/same-rank/schools",
+        params={
+            "province": "不存在省份XYZ",
+            "subject": SUBJECT,
+            "rank": 40000,
+        },
+    )
     assert resp.status_code == 404
     assert "暂无" in resp.json()["detail"]
 
@@ -145,15 +165,24 @@ def test_same_rank_normalizes_comprehensive_subject():
 
     with session_scope() as s:
         s.execute(delete(SchoolLine).where(SchoolLine.year == YEAR))
-        s.add(SchoolLine(
-            year=YEAR, province=PROVINCE, subject="综合",  # 库里存「综合」
-            batch="本科批", university="综合大学", university_input="综合大学",
-            min_score=600, min_rank=40000, data_source="official", source_url="",
-        ))
+        s.add(
+            SchoolLine(
+                year=YEAR,
+                province=PROVINCE,
+                subject="综合",  # 库里存「综合」
+                batch="本科批",
+                university="综合大学",
+                university_input="综合大学",
+                min_score=600,
+                min_rank=40000,
+                data_source="official",
+                source_url="",
+            )
+        )
     try:
         r = SR.schools_near_rank(PROVINCE, "综合/未改革", 40000, year=YEAR, delta=3000)
         assert r["ok"] is True and r["count"] == 1
-        assert r["subject"] == "综合"       # 返回体用的是归一化后的库内口径
+        assert r["subject"] == "综合"  # 返回体用的是归一化后的库内口径
         assert r["rows"][0]["university"] == "综合大学"
     finally:
         _cleanup()

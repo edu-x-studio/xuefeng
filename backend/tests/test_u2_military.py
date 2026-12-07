@@ -3,7 +3,10 @@
 纪律：军校走提前批特殊口径，精确匹配独立池、不混入教育部 2868 普通名单、
 落库时带资格提示、不进普通推荐池。
 """
-from services import school_lines as SL, unified_universities as UU, special_admission as SP
+
+from services import school_lines as SL
+from services import special_admission as SP
+from services import unified_universities as UU
 
 
 def test_military_pool_expanded():
@@ -29,11 +32,19 @@ def test_match_university_military_precise_before_fuzzy():
 
 
 def test_validate_official_rows_admits_military_with_note():
-    rows = [{
-        "university": "海军工程大学", "province": "广东", "subject": "物理类",
-        "year": 2024, "min_score": 600, "min_rank": 5000, "group_code": "军校",
-        "batch": "本科提前批", "source_url": "https://eea.gd.gov.cn/ptgk/x.html",
-    }]
+    rows = [
+        {
+            "university": "海军工程大学",
+            "province": "广东",
+            "subject": "物理类",
+            "year": 2024,
+            "min_score": 600,
+            "min_rank": 5000,
+            "group_code": "军校",
+            "batch": "本科提前批",
+            "source_url": "https://eea.gd.gov.cn/ptgk/x.html",
+        }
+    ]
     res = SL.validate_official_rows(rows, {})
     assert len(res["accepted"]) == 1 and not res["rejected"]
     a = res["accepted"][0]

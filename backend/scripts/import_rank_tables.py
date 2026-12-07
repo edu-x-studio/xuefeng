@@ -4,6 +4,7 @@
 实际写入逻辑在 ``services/rank_store.py``（管理端「一键同步」也走它），
 本文件只做批量 CLI：``--all`` 全量、``--year`` 指定年份。
 """
+
 from __future__ import annotations
 
 import argparse

@@ -1,4 +1,5 @@
 """前端按需同步入口（受控）测试：开关 / 白名单 / 限流 / 审计 / 三类引擎复用。"""
+
 import os
 import re
 
@@ -99,10 +100,13 @@ def test_client_ip_from_xff():
 def test_school_lines_reuses_seed(monkeypatch):
     """校线同步复用 import_seed（打桩验证调用，不真写库）。"""
     called = {}
+
     def fake_import_seed(commit, operator):
         called.update(commit=commit, operator=operator)
         return {"ok": True, "inserted": 3, "updated": 1, "unchanged": 0}
+
     import services.school_lines as SL
+
     monkeypatch.setattr(SL, "import_seed", fake_import_seed)
     monkeypatch.setattr(CS, "_audit", lambda *a, **k: None)
     rep = CS.run("school_lines", ip="5.5.5.5")
@@ -114,12 +118,22 @@ def test_school_lines_reuses_seed(monkeypatch):
 def test_admission_reuses_data_sync(monkeypatch):
     """录取数据复用 data_sync.run（打桩验证调用）。"""
     called = {}
+
     def fake_run(targets, force, operator):
         called.update(targets=targets, force=force, operator=operator)
-        return {"ok": True, "results": {"admission": {
-            "ok": True, "totals": {"total": 10, "inserted": 2, "updated": 8},
-            "message": "录取基线已更新"}}}
+        return {
+            "ok": True,
+            "results": {
+                "admission": {
+                    "ok": True,
+                    "totals": {"total": 10, "inserted": 2, "updated": 8},
+                    "message": "录取基线已更新",
+                }
+            },
+        }
+
     import services.data_sync as DS
+
     monkeypatch.setattr(DS, "run", fake_run)
     monkeypatch.setattr(CS, "_audit", lambda *a, **k: None)
     rep = CS.run("admission", ip="6.6.6.6")

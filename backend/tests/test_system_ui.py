@@ -1,4 +1,5 @@
 """批3 前端接线：系统视图（健康+审计+权限裁剪）静态校验。"""
+
 from pathlib import Path
 
 ADMIN = Path(__file__).resolve().parents[1] / "admin"

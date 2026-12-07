@@ -3,6 +3,7 @@
 铁证方式：把各服务的模块级 *_DATA（JSON 种子路径）改指向不存在的文件，
 若服务仍返回完整数据，说明其运行时只读权威表、不依赖 JSON 文件。
 """
+
 import os
 import sys
 
@@ -30,8 +31,11 @@ def test_unified_universities_ignores_json_seed(monkeypatch):
 
 
 def test_ground_rules_ignore_json_seed(monkeypatch):
-    from services import (special_admission as SA, exam_authorities as EA,
-                          batch_taxonomy as BT, control_lines as CL)
+    from services import batch_taxonomy as BT
+    from services import control_lines as CL
+    from services import exam_authorities as EA
+    from services import special_admission as SA
+
     for mod in (SA, EA, BT, CL):
         monkeypatch.setattr(mod, "_DATA", MISSING, raising=False)
         monkeypatch.setattr(mod, "_DATA_FILE", MISSING, raising=False)
@@ -43,7 +47,8 @@ def test_ground_rules_ignore_json_seed(monkeypatch):
 
 
 def test_military_ignores_json_seed(monkeypatch):
-    from services import military_graph as MG, military_scores as MS
+    from services import military_graph as MG
+    from services import military_scores as MS
 
     monkeypatch.setattr(MG, "_DATA", MISSING)
     monkeypatch.setattr(MS, "_DATA", MISSING)

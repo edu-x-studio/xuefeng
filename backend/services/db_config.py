@@ -12,13 +12,16 @@
 5. **失败可回滚**：初始化阶段任何异常都切回原连接串并重建引擎，保证服务仍可用。
 6. **口令不出网**：对外一律返回掩码，前端只回传「原样保留」的空口令或新口令。
 """
+
 from __future__ import annotations
 
+import contextlib
 import importlib.util
 import json
 import os
 import time
-from datetime import datetime, timezone
+from datetime import UTC, datetime
+from typing import Any
 from urllib.parse import quote_plus
 
 from sqlalchemy import create_engine, inspect, text
@@ -36,8 +39,14 @@ DIALECTS = [
         "default_port": 0,
         "fields": ["path"],
         "note": "零配置单文件，适合单机与演示；并发写入能力弱。",
-        "drivers": [{"name": "sqlite3", "module": "sqlite3", "drivername": "",
-                     "install": "Python 内置，无需安装"}],
+        "drivers": [
+            {
+                "name": "sqlite3",
+                "module": "sqlite3",
+                "drivername": "",
+                "install": "Python 内置，无需安装",
+            }
+        ],
     },
     {
         "key": "postgresql",
@@ -46,10 +55,18 @@ DIALECTS = [
         "fields": ["host", "port", "database", "username", "password"],
         "note": "推荐生产使用；事务与并发表现最好。",
         "drivers": [
-            {"name": "psycopg3", "module": "psycopg", "drivername": "psycopg",
-             "install": 'pip install "psycopg[binary]"'},
-            {"name": "psycopg2", "module": "psycopg2", "drivername": "psycopg2",
-             "install": "pip install psycopg2-binary"},
+            {
+                "name": "psycopg3",
+                "module": "psycopg",
+                "drivername": "psycopg",
+                "install": 'pip install "psycopg[binary]"',
+            },
+            {
+                "name": "psycopg2",
+                "module": "psycopg2",
+                "drivername": "psycopg2",
+                "install": "pip install psycopg2-binary",
+            },
         ],
     },
     {
@@ -59,10 +76,18 @@ DIALECTS = [
         "fields": ["host", "port", "database", "username", "password"],
         "note": "需 utf8mb4 字符集，建表由 SQLAlchemy 自动处理。",
         "drivers": [
-            {"name": "pymysql", "module": "pymysql", "drivername": "pymysql",
-             "install": "pip install pymysql"},
-            {"name": "mysqlclient", "module": "MySQLdb", "drivername": "mysqldb",
-             "install": "pip install mysqlclient"},
+            {
+                "name": "pymysql",
+                "module": "pymysql",
+                "drivername": "pymysql",
+                "install": "pip install pymysql",
+            },
+            {
+                "name": "mysqlclient",
+                "module": "MySQLdb",
+                "drivername": "mysqldb",
+                "install": "pip install mysqlclient",
+            },
         ],
     },
     {
@@ -72,10 +97,18 @@ DIALECTS = [
         "fields": ["host", "port", "database", "username", "password"],
         "note": "MySQL 同源分支；SQLAlchemy 有独立 mariadb 方言，驱动可复用 pymysql。",
         "drivers": [
-            {"name": "pymysql", "module": "pymysql", "drivername": "pymysql",
-             "install": "pip install pymysql"},
-            {"name": "mariadb-connector", "module": "mariadb", "drivername": "mariadbconnector",
-             "install": "pip install mariadb"},
+            {
+                "name": "pymysql",
+                "module": "pymysql",
+                "drivername": "pymysql",
+                "install": "pip install pymysql",
+            },
+            {
+                "name": "mariadb-connector",
+                "module": "mariadb",
+                "drivername": "mariadbconnector",
+                "install": "pip install mariadb",
+            },
         ],
     },
     {
@@ -85,10 +118,18 @@ DIALECTS = [
         "fields": ["host", "port", "database", "username", "password"],
         "note": "依赖 pyodbc 与系统 ODBC 驱动（默认 ODBC Driver 18，已附信任证书参数）。",
         "drivers": [
-            {"name": "pyodbc", "module": "pyodbc", "drivername": "pyodbc",
-             "install": "pip install pyodbc"},
-            {"name": "pymssql", "module": "pymssql", "drivername": "pymssql",
-             "install": "pip install pymssql"},
+            {
+                "name": "pyodbc",
+                "module": "pyodbc",
+                "drivername": "pyodbc",
+                "install": "pip install pyodbc",
+            },
+            {
+                "name": "pymssql",
+                "module": "pymssql",
+                "drivername": "pymssql",
+                "install": "pip install pymssql",
+            },
         ],
     },
 ]
@@ -109,12 +150,11 @@ DEFAULT_SQLITE_PATH = os.path.join(DATA_DIR, "xuefeng.db")
 
 def dialects() -> list[dict]:
     """给前端的选择项（含驱动是否已安装）。"""
-    out = []
+    out: list[dict[str, Any]] = []
     for d in DIALECTS:
         item = dict(d)
         item["drivers"] = [
-            {**drv, "installed": _module_installed(drv["module"])}
-            for drv in d["drivers"]
+            {**drv, "installed": _module_installed(drv["module"])} for drv in d["drivers"]
         ]
         item["ready"] = any(x["installed"] for x in item["drivers"])
         out.append(item)
@@ -138,7 +178,7 @@ def _dialect_meta(key: str) -> dict:
 def blank_config() -> dict:
     return {
         "dialect": "sqlite",
-        "mode": "form",          # form：按字段拼装；url：直接填连接串
+        "mode": "form",  # form：按字段拼装；url：直接填连接串
         "host": "",
         "port": None,
         "database": "",
@@ -156,7 +196,7 @@ def normalize(cfg: dict | None) -> dict:
     cfg = dict(cfg or {})
     out = {k: cfg.get(k, v) for k, v in base.items()}
     dialect = str(out.get("dialect") or "sqlite").strip().lower()
-    _dialect_meta(dialect)                      # 非法方言直接抛错
+    _dialect_meta(dialect)  # 非法方言直接抛错
     out["dialect"] = dialect
     out["mode"] = "url" if str(out.get("mode")) == "url" else "form"
     try:
@@ -176,7 +216,7 @@ def normalize(cfg: dict | None) -> dict:
 def pick_driver(dialect: str) -> dict | None:
     """挑一个本机已安装的驱动；没有则返回 None（调用方应给出安装提示）。"""
     for drv in _dialect_meta(dialect)["drivers"]:
-        if drv["drivername"] == "":        # sqlite：内置
+        if drv["drivername"] == "":  # sqlite：内置
             return drv
         if _module_installed(drv["module"]):
             return drv
@@ -191,7 +231,7 @@ def build_url(cfg: dict) -> str:
         url = cfg["url"].strip()
         if not url:
             raise ValueError("高级模式下连接串不能为空")
-        if not url.split("://", 1)[0].split("+", 1)[0].lower() in ALLOWED_SCHEMES:
+        if url.split("://", 1)[0].split("+", 1)[0].lower() not in ALLOWED_SCHEMES:
             raise ValueError(f"连接串前缀不支持：{url.split('://', 1)[0]}")
         return url
     if dialect == "sqlite":
@@ -257,6 +297,7 @@ def public_config(cfg: dict | None) -> dict:
 
 # ---------------------------------------------------------------- 读写落盘
 
+
 def _ensure_dir() -> None:
     os.makedirs(DATA_DIR, exist_ok=True)
 
@@ -266,7 +307,7 @@ def load_raw() -> dict:
     if not os.path.exists(CONFIG_PATH):
         return {}
     try:
-        with open(CONFIG_PATH, "r", encoding="utf-8") as f:
+        with open(CONFIG_PATH, encoding="utf-8") as f:
             data = json.load(f)
         return data if isinstance(data, dict) else {}
     except (OSError, json.JSONDecodeError):
@@ -295,29 +336,29 @@ def save_config(cfg: dict, applied: dict | None = None) -> dict:
         raw["last_applied"] = applied
     with open(CONFIG_PATH, "w", encoding="utf-8") as f:
         json.dump(raw, f, ensure_ascii=False, indent=2)
-    try:
-        os.chmod(CONFIG_PATH, 0o600)     # 内含数据库口令
-    except OSError:                      # Windows / 只读卷不致命
-        pass
+    with contextlib.suppress(OSError):  # Windows / 只读卷不致命
+        os.chmod(CONFIG_PATH, 0o600)  # 内含数据库口令
     return raw
 
 
 def clear_config() -> None:
     """恢复默认 SQLite：删除落盘配置。"""
-    try:
+    with contextlib.suppress(FileNotFoundError):
         os.remove(CONFIG_PATH)
-    except FileNotFoundError:
-        pass
 
 
 def _now() -> str:
-    return datetime.now(timezone.utc).isoformat(timespec="seconds")
+    return datetime.now(UTC).isoformat(timespec="seconds")
 
 
 def state() -> dict:
     """管理端「系统设置」首屏要的全部信息。"""
-    from db.database import (DEFAULT_DB_PATH, active_url_source, database_url,
-                             get_database_url_override)
+    from db.database import (
+        DEFAULT_DB_PATH,
+        active_url_source,
+        database_url,
+        get_database_url_override,
+    )
 
     saved = saved_config()
     url = database_url()
@@ -360,6 +401,7 @@ def _dialect_label(key: str) -> str:
 
 # ---------------------------------------------------------------- 连通性
 
+
 def _connect_args(dialect: str, timeout: int) -> dict:
     if dialect == "sqlite":
         return {"check_same_thread": False, "timeout": max(1, timeout)}
@@ -386,11 +428,16 @@ def test_connection(cfg: dict, timeout: int = 8) -> dict:
     except ValueError as exc:
         return {"ok": False, "error": str(exc), "hint": "", "url": ""}
     dialect = _dialect_of_url(url)
-    norm = normalize(cfg)
+    normalize(cfg)
     hint = _driver_hint(dialect) if dialect != "sqlite" else ""
     if hint:
-        return {"ok": False, "error": "本机未安装该数据库驱动", "hint": hint,
-                "url": _mask_url(url), "dialect": dialect}
+        return {
+            "ok": False,
+            "error": "本机未安装该数据库驱动",
+            "hint": hint,
+            "url": _mask_url(url),
+            "dialect": dialect,
+        }
     kwargs = {"future": True, "pool_pre_ping": True}
     if dialect == "sqlite":
         kwargs["connect_args"] = {"check_same_thread": False, "timeout": max(1, timeout)}
@@ -404,7 +451,9 @@ def test_connection(cfg: dict, timeout: int = 8) -> dict:
             conn.execute(text("SELECT 1"))
             version = ""
             try:
-                version = str(conn.execute(text(VERSION_SQL.get(dialect, "SELECT 1"))).scalar() or "")
+                version = str(
+                    conn.execute(text(VERSION_SQL.get(dialect, "SELECT 1"))).scalar() or ""
+                )
             except Exception:
                 version = ""
         return {
@@ -426,10 +475,8 @@ def test_connection(cfg: dict, timeout: int = 8) -> dict:
         }
     finally:
         if engine is not None:
-            try:
+            with contextlib.suppress(Exception):
                 engine.dispose()
-            except Exception:
-                pass
 
 
 def _hint_for(dialect: str, message: str) -> str:
@@ -449,6 +496,7 @@ def _hint_for(dialect: str, message: str) -> str:
 
 # ---------------------------------------------------------------- 应用（切换 + 初始化）
 
+
 def _carry_admin_users() -> list[dict]:
     """切换前把现有管理员账号读出来，切换后原样搬进新库，避免把自己锁在门外。"""
     from db.database import session_scope
@@ -457,19 +505,22 @@ def _carry_admin_users() -> list[dict]:
     try:
         with session_scope() as s:
             rows = s.query(AdminUser).all()
-            return [{
-                "username": r.username,
-                "password_hash": r.password_hash,
-                "salt": r.salt,
-                "role": r.role,
-                "must_change_password": bool(r.must_change_password),
-                "password_changed_at": r.password_changed_at,
-                "failed_attempts": r.failed_attempts or 0,
-                "locked_until": r.locked_until,
-                # created_at 参与令牌的密码版本戳（password_stamp）：不带上会让令牌失效
-                **({"created_at": r.created_at} if r.created_at else {}),
-                **({"last_login_at": r.last_login_at} if r.last_login_at else {}),
-            } for r in rows]
+            return [
+                {
+                    "username": r.username,
+                    "password_hash": r.password_hash,
+                    "salt": r.salt,
+                    "role": r.role,
+                    "must_change_password": bool(r.must_change_password),
+                    "password_changed_at": r.password_changed_at,
+                    "failed_attempts": r.failed_attempts or 0,
+                    "locked_until": r.locked_until,
+                    # created_at 参与令牌的密码版本戳（password_stamp）：不带上会让令牌失效
+                    **({"created_at": r.created_at} if r.created_at else {}),
+                    **({"last_login_at": r.last_login_at} if r.last_login_at else {}),
+                }
+                for r in rows
+            ]
     except Exception:
         return []
 
@@ -479,9 +530,10 @@ def _restore_admin_users(rows: list[dict]) -> int:
     这样登录态不会失效；已经是自定义口令的账号保持不动，避免覆盖生产环境账号。"""
     if not rows:
         return 0
+    from sqlalchemy import select
+
     from db.database import session_scope
     from db.models import AdminUser
-    from sqlalchemy import select
 
     moved = 0
     with session_scope() as s:
@@ -499,7 +551,7 @@ def _restore_admin_users(rows: list[dict]) -> int:
 
 def _table_stats() -> dict:
     from db.database import get_engine, session_scope
-    from db.models import (AdmissionBaseline, SchoolLine, University)
+    from db.models import AdmissionBaseline, SchoolLine, University
 
     try:
         tables = len(inspect(get_engine()).get_table_names())
@@ -519,6 +571,7 @@ def _table_stats() -> dict:
 
 def _count(model):
     from sqlalchemy import func, select
+
     return select(func.count()).select_from(model)
 
 
@@ -530,7 +583,7 @@ def apply_config(cfg: dict, seed: bool = True, username: str = "") -> dict:
     from db.database import get_database_url_override, init_db, reset_engine, set_database_url
 
     norm = normalize(cfg)
-    norm["password"] = _merge_password(norm, saved_config())   # 空口令＝沿用已保存口令
+    norm["password"] = _merge_password(norm, saved_config())  # 空口令＝沿用已保存口令
     probe = test_connection(norm)
     if not probe["ok"]:
         return {"ok": False, "stage": "connect", **probe}
@@ -547,14 +600,15 @@ def apply_config(cfg: dict, seed: bool = True, username: str = "") -> dict:
     except Exception as exc:
         # 回滚：切回原连接，保证服务仍可用
         set_database_url(previous_override)
-        try:
+        with contextlib.suppress(Exception):
             reset_engine()
-        except Exception:
-            pass
-        return {"ok": False, "stage": "init",
-                "error": f"{type(exc).__name__}: {exc}"[:400],
-                "hint": "已回滚到切换前的数据库，服务未受影响",
-                "url": _mask_url(url)}
+        return {
+            "ok": False,
+            "stage": "init",
+            "error": f"{type(exc).__name__}: {exc}"[:400],
+            "hint": "已回滚到切换前的数据库，服务未受影响",
+            "url": _mask_url(url),
+        }
     moved = _restore_admin_users(carried)
     stats = _table_stats()
     applied = {
@@ -572,9 +626,13 @@ def apply_config(cfg: dict, seed: bool = True, username: str = "") -> dict:
     }
     save_config(norm, applied)
     # init_db 只在 seed=False 时回 seeded 标记，这里按「真的落了多少院校」判断是否播种成功
-    return {"ok": True, "stage": "done", **applied,
-            "seeded": bool(seed) and stats.get("universities", 0) > 0,
-            "boot": {k: v for k, v in (boot or {}).items() if k != "migration"}}
+    return {
+        "ok": True,
+        "stage": "done",
+        **applied,
+        "seeded": bool(seed) and stats.get("universities", 0) > 0,
+        "boot": {k: v for k, v in (boot or {}).items() if k != "migration"},
+    }
 
 
 def _merge_password(new_cfg: dict, saved: dict) -> str:
@@ -583,11 +641,13 @@ def _merge_password(new_cfg: dict, saved: dict) -> str:
         return new_cfg["password"]
     if not saved:
         return ""
-    same = (saved.get("dialect") == new_cfg.get("dialect")
-            and saved.get("host") == new_cfg.get("host")
-            and saved.get("port") == new_cfg.get("port")
-            and saved.get("database") == new_cfg.get("database")
-            and saved.get("username") == new_cfg.get("username"))
+    same = (
+        saved.get("dialect") == new_cfg.get("dialect")
+        and saved.get("host") == new_cfg.get("host")
+        and saved.get("port") == new_cfg.get("port")
+        and saved.get("database") == new_cfg.get("database")
+        and saved.get("username") == new_cfg.get("username")
+    )
     return saved.get("password", "") if same else ""
 
 
@@ -602,13 +662,19 @@ def reset_to_default(username: str = "") -> dict:
     try:
         boot = init_db(seed=True)
     except Exception as exc:
-        return {"ok": False, "stage": "init",
-                "error": f"{type(exc).__name__}: {exc}"[:400]}
+        return {"ok": False, "stage": "init", "error": f"{type(exc).__name__}: {exc}"[:400]}
     _restore_admin_users(carried)
-    return {"ok": True, "stage": "done", "url": _mask_url(f"sqlite:///{DEFAULT_SQLITE_PATH}"),
-            "dialect": "sqlite", "label": _dialect_label("sqlite"),
-            "stats": _table_stats(), "by": username or "", "at": _now(),
-            "boot": {k: v for k, v in (boot or {}).items() if k != "migration"}}
+    return {
+        "ok": True,
+        "stage": "done",
+        "url": _mask_url(f"sqlite:///{DEFAULT_SQLITE_PATH}"),
+        "dialect": "sqlite",
+        "label": _dialect_label("sqlite"),
+        "stats": _table_stats(),
+        "by": username or "",
+        "at": _now(),
+        "boot": {k: v for k, v in (boot or {}).items() if k != "migration"},
+    }
 
 
 def bootstrap() -> None:

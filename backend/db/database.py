@@ -6,6 +6,7 @@
 或单独指定 SQLite 路径：
     XUEFENG_DB_PATH=/var/lib/xuefeng/xuefeng.db
 """
+
 import os
 from contextlib import contextmanager
 
@@ -75,6 +76,7 @@ def get_engine():
             kwargs["connect_args"] = {"check_same_thread": False, "timeout": 15}
         _engine = create_engine(url, **kwargs)
         if url.startswith("sqlite"):
+
             @event.listens_for(_engine, "connect")
             def _set_sqlite_pragma(dbapi_conn, _record):  # pragma: no cover - 连接级钩子
                 cur = dbapi_conn.cursor()
@@ -82,6 +84,7 @@ def get_engine():
                 cur.execute("PRAGMA synchronous=NORMAL")
                 cur.execute("PRAGMA foreign_keys=ON")
                 cur.close()
+
     return _engine
 
 

@@ -9,6 +9,7 @@
   前端须标注「通用职业分类推导，非官方逐专业就业统计」。
 - **反向可查**：majors_of(job) 支持「按就业查专业」，jobs 存 JSON 数组在 Python 侧匹配。
 """
+
 from __future__ import annotations
 
 import json
@@ -69,6 +70,7 @@ def _report_to_dict(r: EmploymentReport) -> dict:
 def _official_paths(major: str | None = None) -> list[dict]:
     """读取官方报告行；major 给定时只取该专业。"""
     from sqlalchemy import select
+
     with session_scope() as s:
         q = select(EmploymentReport)
         if major:
@@ -83,9 +85,9 @@ def jobs_of(major: str) -> dict:
     if not major:
         return {"ok": False, "error": "专业名不能为空"}
     with session_scope() as s:
-        rows = s.execute(
-            select(EmploymentPath).where(EmploymentPath.major == major)
-        ).scalars().all()
+        rows = (
+            s.execute(select(EmploymentPath).where(EmploymentPath.major == major)).scalars().all()
+        )
     derived = [_row_to_dict(r) for r in rows]
     official = _official_paths(major)
     if not derived and not official:
@@ -130,8 +132,7 @@ def _merge_prefer_official(paths: list[dict], *, by_family: bool = False) -> lis
         seen: set[tuple[str, str, str]] = set()
         out: list[dict] = []
         for p in paths:  # 官方行在前
-            key = (p.get("major") or "", p.get("family") or "",
-                   p.get("university") or "")
+            key = (p.get("major") or "", p.get("family") or "", p.get("university") or "")
             if key in seen:
                 continue
             seen.add(key)
@@ -139,13 +140,15 @@ def _merge_prefer_official(paths: list[dict], *, by_family: bool = False) -> lis
         return out
     # by_family：同族官方优先。但「全校/全校本科生」类汇总行只是方向佐证，
     # 不应顶掉具体专业的推导岗位（否则「计算机科学与技术」丢失算法工程师等）。
-    official_families = {p.get("family") for p in paths
-                         if p["data_source"] == "official"
-                         and not p["major"].startswith("全校")}
+    official_families = {
+        p.get("family")
+        for p in paths
+        if p["data_source"] == "official" and not p["major"].startswith("全校")
+    }
     out = []
     seen_off = set()
     for p in paths:
-        if (p["data_source"] != "official" and p.get("family") in official_families):
+        if p["data_source"] != "official" and p.get("family") in official_families:
             continue  # 该族有「具体专业」官方覆盖，推导行兜底让位
         key = (p.get("family") or "", p.get("university") or "")
         if key in seen_off:
@@ -182,17 +185,27 @@ def majors_of(job: str, limit: int = 50) -> dict:
     hits = []
     for d in all_paths:
         if any(job in j or j in job for j in d["jobs"]):
-            hits.append({"major": d["major"], "family": d["family"],
-                         "jobs": d["jobs"], "source_year": d["source_year"],
-                         "data_source": d["data_source"],
-                         "university": d.get("university", ""),
-                         "source_url": d.get("source_url", "")})
+            hits.append(
+                {
+                    "major": d["major"],
+                    "family": d["family"],
+                    "jobs": d["jobs"],
+                    "source_year": d["source_year"],
+                    "data_source": d["data_source"],
+                    "university": d.get("university", ""),
+                    "source_url": d.get("source_url", ""),
+                }
+            )
     # 精确命中优先，再按职业族/专业名排序
-    hits.sort(key=lambda x: (0 if any(j == job for j in x["jobs"]) else 1,
-                             x["family"], x["major"]))
+    hits.sort(key=lambda x: (0 if any(j == job for j in x["jobs"]) else 1, x["family"], x["major"]))
     total = len(hits)
-    return {"ok": True, "job": job, "count": min(total, limit), "matched_total": total,
-            "majors": hits[:limit]}
+    return {
+        "ok": True,
+        "job": job,
+        "count": min(total, limit),
+        "matched_total": total,
+        "majors": hits[:limit],
+    }
 
 
 def paths() -> dict:
@@ -206,8 +219,14 @@ def paths() -> dict:
     derived = [_row_to_dict(r) for r in rows]
     official = _official_paths()
     merged = _merge_prefer_official(official + derived)
-    merged.sort(key=lambda x: (x["major"], 0 if x["data_source"] == "official" else 1,
-                               x["family"], x.get("university", "")))
+    merged.sort(
+        key=lambda x: (
+            x["major"],
+            0 if x["data_source"] == "official" else 1,
+            x["family"],
+            x.get("university", ""),
+        )
+    )
     majors = sorted({x["major"] for x in merged})
     return {
         "ok": True,

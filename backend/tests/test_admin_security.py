@@ -1,10 +1,11 @@
 """管理端安全加固测试（D2）：登录限流锁定、令牌失效、初始密码拦截、登录审计。"""
+
 import uuid
 
-import main
 from fastapi.testclient import TestClient
 from sqlalchemy import select
 
+import main
 from db import session_scope
 from db.models import AdminUser
 from db.seed import hash_password
@@ -18,8 +19,15 @@ def _make_user(must_change: bool = False, password: str = PWD) -> str:
     username = f"sec_{uuid.uuid4().hex[:8]}"
     pwd_hash, salt = hash_password(password)
     with session_scope() as s:
-        s.add(AdminUser(username=username, password_hash=pwd_hash, salt=salt,
-                        role="admin", must_change_password=must_change))
+        s.add(
+            AdminUser(
+                username=username,
+                password_hash=pwd_hash,
+                salt=salt,
+                role="admin",
+                must_change_password=must_change,
+            )
+        )
     return username
 
 
@@ -77,14 +85,20 @@ def test_token_invalid_after_password_change():
         old = {"Authorization": f"Bearer {token}"}
         assert c.get("/api/admin/me", headers=old).status_code == 200
 
-        changed = c.post("/api/admin/change-password",
-                         json={"old_password": PWD, "new_password": "brand-new-456"}, headers=old)
+        changed = c.post(
+            "/api/admin/change-password",
+            json={"old_password": PWD, "new_password": "brand-new-456"},
+            headers=old,
+        )
         assert changed.status_code == 200, changed.text
         new_token = changed.json()["token"]
 
         assert c.get("/api/admin/me", headers=old).status_code == 401, "旧令牌必须失效"
         assert "密码已变更" in c.get("/api/admin/me", headers=old).json()["detail"]
-        assert c.get("/api/admin/me", headers={"Authorization": f"Bearer {new_token}"}).status_code == 200
+        assert (
+            c.get("/api/admin/me", headers={"Authorization": f"Bearer {new_token}"}).status_code
+            == 200
+        )
     finally:
         _drop(u)
 
@@ -111,8 +125,10 @@ def test_login_attempts_are_audited():
         _login(u, "wrong-pass")
         _login(u, PWD)
         from tests.helpers import ready_headers
-        rows = c.get("/api/admin/login-attempts", params={"limit": 50},
-                     headers=ready_headers(c)).json()["rows"]
+
+        rows = c.get(
+            "/api/admin/login-attempts", params={"limit": 50}, headers=ready_headers(c)
+        ).json()["rows"]
         mine = [r for r in rows if r["username"] == u]
         assert any(r["success"] is False and r["reason"] == "bad_credentials" for r in mine)
         assert any(r["success"] is True and r["reason"] == "ok" for r in mine)
@@ -126,6 +142,7 @@ def test_login_attempts_are_audited():
 def test_unknown_user_is_rate_limited_by_ip():
     """未知账号按 IP 限流：连续失败后返回 429，而不是无限试错。"""
     from services import admin_auth as auth
+
     name = f"ghost_{uuid.uuid4().hex[:6]}"
     # 用独立 IP 标记避免与其他用例共享桶（TestClient 默认 client.host=testclient）
     ip = f"10.0.0.{uuid.uuid4().int % 250 + 1}"

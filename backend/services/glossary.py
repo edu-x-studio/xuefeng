@@ -2,6 +2,7 @@
 
 返回与 shared/domain_glossary.json 同形：{meta, nodes, edges}。
 """
+
 from __future__ import annotations
 
 import json
@@ -9,17 +10,23 @@ import json
 
 def _load_rows() -> tuple[list[dict], list[dict]] | None:
     try:
+        from sqlalchemy import select
+
         from db.database import session_scope
         from db.models import GlossaryEdge, GlossaryNode
-        from sqlalchemy import select
+
         with session_scope() as s:
-            nodes = [json.loads(r.payload or "{}")
-                     for r in s.scalars(select(GlossaryNode).order_by(GlossaryNode.sort_order)).all()
-                     if r.id != "__meta__"]
+            nodes = [
+                json.loads(r.payload or "{}")
+                for r in s.scalars(select(GlossaryNode).order_by(GlossaryNode.sort_order)).all()
+                if r.id != "__meta__"
+            ]
             meta_row = s.get(GlossaryNode, "__meta__")
             meta = json.loads(meta_row.payload) if meta_row else {}
-            edges = [{"source": e.source, "target": e.target, "relation": e.relation}
-                     for e in s.scalars(select(GlossaryEdge).order_by(GlossaryEdge.sort_order)).all()]
+            edges = [
+                {"source": e.source, "target": e.target, "relation": e.relation}
+                for e in s.scalars(select(GlossaryEdge).order_by(GlossaryEdge.sort_order)).all()
+            ]
         return [{"meta": meta}, nodes, edges]
     except Exception:  # noqa: BLE001
         return None

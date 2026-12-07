@@ -18,12 +18,14 @@ meta.source_url）。每个省的「普通本科批 / 专科批」常规志愿�
   ``旧高考``（新疆/西藏）为院校志愿模式，数量按常见设置填写，以本省考试院为准。
 - 每年政策可能微调，故 JSON 标注 reference_year=2025，并强制要求前端展示「以本省考试院为准」。
 """
-import json
+
 import os
 
 _DATA = os.path.join(os.path.dirname(__file__), "..", "data", "volunteer_limits.json")
 # P2：官方版优先——志愿数挂各省考试院官网（官方域名），去除 xinshinet 第三方
-_DATA_OFFICIAL = os.path.join(os.path.dirname(__file__), "..", "data", "volunteer_limits_official.json")
+_DATA_OFFICIAL = os.path.join(
+    os.path.dirname(__file__), "..", "data", "volunteer_limits_official.json"
+)
 _CACHE = {}
 
 
@@ -92,5 +94,10 @@ def recommended_split(province: str) -> dict | None:
         "source_url": p.get("source_url") or meta.get("source_url", ""),
         "source_org": p.get("source_org", ""),
         "data_source": p.get("data_source") or "third_party_transcribed",
-        "source_is_official": bool(p.get("source_is_official", _load().get("meta", {}).get("source_type") == "provincial_exam_authority")),
+        "source_is_official": bool(
+            p.get(
+                "source_is_official",
+                _load().get("meta", {}).get("source_type") == "provincial_exam_authority",
+            )
+        ),
     }

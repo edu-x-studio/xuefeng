@@ -26,6 +26,7 @@ FastAPI 应用，提供：
 运行：uvicorn main:app --reload --port 8000
 文档：http://localhost:8000/docs
 """
+
 import os
 
 from fastapi import FastAPI, HTTPException, Query, Request
@@ -34,31 +35,31 @@ from fastapi.responses import RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from services import content as C
-from services import admission as A
-from services import control_lines as CL
-from services import rank_tables as RT
-from services import volunteer_limits as VL
-from services import verify as V
-from services import equiv_score as E
-from services import recommend as R
-from services import major_groups as MG
-from services import school_lines as SL
-from services import verdict as VD
-from services import same_rank as SR
-from services import employment as EM
-from services import civil_service as CS
-from services import observability as OBS
-from services import db_config as DBC
-from services import client_sync as CLS
-from services import data_lineage as DL
-from services import exam_authorities as EA
-from services import military_graph as MGRAPH
-from services import police_graph as PGRAPH
-from services import military_scores as MSCORES
 from db import init_db
 from db import repository as repo
 from routers import admin as admin_api
+from services import admission as A
+from services import civil_service as CS
+from services import client_sync as CLS
+from services import content as C
+from services import control_lines as CL
+from services import data_lineage as DL
+from services import db_config as DBC
+from services import employment as EM
+from services import equiv_score as E
+from services import exam_authorities as EA
+from services import major_groups as MG
+from services import military_graph as MGRAPH
+from services import military_scores as MSCORES
+from services import observability as OBS
+from services import police_graph as PGRAPH
+from services import rank_tables as RT
+from services import recommend as R
+from services import same_rank as SR
+from services import school_lines as SL
+from services import verdict as VD
+from services import verify as V
+from services import volunteer_limits as VL
 
 APP_VERSION = C.APP_VERSION
 
@@ -67,6 +68,7 @@ app = FastAPI(
     description="就业确定性优先 + 开源资源 + P2 观点×数据交叉核验 API + 管理端",
     version=APP_VERSION,
 )
+
 
 # 允许前端跨域调用。默认放行本地开发端口，生产环境用
 # XUEFENG_CORS_ORIGINS="https://a.example.com,https://b.example.com" 显式白名单，
@@ -78,9 +80,16 @@ def _cors_origins() -> list[str]:
     if raw:
         return [o.strip() for o in raw.split(",") if o.strip()]
     return [
-        "http://localhost:5173", "http://127.0.0.1:5173","http://172.0.100.168:5173", "http://172.0.100.88:5173",   # uni-app H5 dev
-        "http://localhost:8000", "http://127.0.0.1:8000","http://172.0.100.168:8000", "http://172.0.100.88:8000",   # 本机后端 / 管理端
-        "http://localhost:8080", "http://127.0.0.1:8080",
+        "http://localhost:5173",
+        "http://127.0.0.1:5173",
+        "http://172.0.100.168:5173",
+        "http://172.0.100.88:5173",  # uni-app H5 dev
+        "http://localhost:8000",
+        "http://127.0.0.1:8000",
+        "http://172.0.100.168:8000",
+        "http://172.0.100.88:8000",  # 本机后端 / 管理端
+        "http://localhost:8080",
+        "http://127.0.0.1:8080",
     ]
 
 
@@ -92,6 +101,7 @@ app.add_middleware(
     allow_methods=["GET", "POST", "PATCH", "PUT", "DELETE", "OPTIONS"],
     allow_headers=["*"],
 )
+
 
 # 管理端静态资源禁缓存：免构建 Vue ESM 若被浏览器启发式缓存，pull 新代码后
 # 仍会加载旧的 main.js/vue.js，典型症状是 "does not provide an export named ..." 整页空白。
@@ -142,7 +152,8 @@ def root():
 def health():
     try:
         from db.database import active_url_source, database_url
-        DBC_ACTIVE_URL = database_url()          # 运行期可切换，故每次现取
+
+        DBC_ACTIVE_URL = database_url()  # 运行期可切换，故每次现取
         DBC_SOURCE = active_url_source()
     except Exception:
         DBC_ACTIVE_URL, DBC_SOURCE = "", "unknown"
@@ -159,9 +170,16 @@ def health():
     try:
         sl_sources = SL.source_counts()
     except Exception:
-        sl_sources = {"total": 0, "by_source": {}, "official": 0,
-                      "estimated_real": 0, "provinces": [], "province_count": 0,
-                      "has_official": False, "grade": "estimated_real"}
+        sl_sources = {
+            "total": 0,
+            "by_source": {},
+            "official": 0,
+            "estimated_real": 0,
+            "provinces": [],
+            "province_count": 0,
+            "has_official": False,
+            "grade": "estimated_real",
+        }
     # S7-A：官方逐校投档线落地区是否就绪、有多少行待落库
     try:
         landing = SL.official_landing_rows()
@@ -180,6 +198,7 @@ def health():
     # S8-B：证据门槛校准台账（各 (省/科类) 落哪一档）
     try:
         from services.verify import gate_profile
+
         gate = gate_profile()
     except Exception:
         gate = {"combos": 0, "bands": {"full": 0, "thin": 0, "none": 0}, "thresholds": {}}
@@ -203,32 +222,41 @@ def health():
             "count_985": db_counts.get("count_985", 0),
             "count_211": db_counts.get("count_211", 0),
         },
-        "school_lines": {"total": school_lines.get("total", 0),
-                         "years": [y["year"] for y in school_lines.get("years", [])],
-                         "official": sl_sources.get("official", 0),
-                         "estimated_real": sl_sources.get("estimated_real", 0),
-                         "provinces": sl_sources.get("province_count", 0),
-                         "grade": sl_sources.get("grade", "estimated_real"),
-                         "has_official": sl_sources.get("has_official", False),
-                         "official_coverage": sl_sources.get("official_coverage", {}),
-                         "official_landing": {
-                             "dir_ready": landing.get("dir_exists", False),
-                             "pending_rows": landing.get("accepted_count", 0),
-                             "rejected_rows": landing.get("rejected_count", 0),
-                             "files": [f["file"] for f in landing.get("files", [])]},
-                         "seed": {"available": seed_state.get("exists", False),
-                                  "rows": seed_state.get("rows", 0),
-                                  "sha256_ok": bool(seed_state.get("ok")),
-                                  "compressed": str(seed_state.get("path", "")).endswith(".gz"),
-                                  "size_kb": round(seed_state.get("size_bytes", 0) / 1024, 1)},
-                         # S8-A：官方文件溯源台账
-                         "official_sources": {"files": official_sources.get("count", 0),
-                                              "rows": official_sources.get("rows", 0),
-                                              "provinces": official_sources.get("provinces", [])},
-                         # S8-B：证据门槛校准（各组合落在 full / thin / none 哪档）
-                         "evidence_gate": {"combos": gate.get("combos", 0),
-                                           "bands": gate.get("bands", {}),
-                                           "thresholds": gate.get("thresholds", {})}},
+        "school_lines": {
+            "total": school_lines.get("total", 0),
+            "years": [y["year"] for y in school_lines.get("years", [])],
+            "official": sl_sources.get("official", 0),
+            "estimated_real": sl_sources.get("estimated_real", 0),
+            "provinces": sl_sources.get("province_count", 0),
+            "grade": sl_sources.get("grade", "estimated_real"),
+            "has_official": sl_sources.get("has_official", False),
+            "official_coverage": sl_sources.get("official_coverage", {}),
+            "official_landing": {
+                "dir_ready": landing.get("dir_exists", False),
+                "pending_rows": landing.get("accepted_count", 0),
+                "rejected_rows": landing.get("rejected_count", 0),
+                "files": [f["file"] for f in landing.get("files", [])],
+            },
+            "seed": {
+                "available": seed_state.get("exists", False),
+                "rows": seed_state.get("rows", 0),
+                "sha256_ok": bool(seed_state.get("ok")),
+                "compressed": str(seed_state.get("path", "")).endswith(".gz"),
+                "size_kb": round(seed_state.get("size_bytes", 0) / 1024, 1),
+            },
+            # S8-A：官方文件溯源台账
+            "official_sources": {
+                "files": official_sources.get("count", 0),
+                "rows": official_sources.get("rows", 0),
+                "provinces": official_sources.get("provinces", []),
+            },
+            # S8-B：证据门槛校准（各组合落在 full / thin / none 哪档）
+            "evidence_gate": {
+                "combos": gate.get("combos", 0),
+                "bands": gate.get("bands", {}),
+                "thresholds": gate.get("thresholds", {}),
+            },
+        },
         "pending_views": C.pending_reviews(),
         "observability": OBS.snapshot(recent=5),
         "admin_console": None if DISABLE_ADMIN else "/admin",
@@ -236,9 +264,11 @@ def health():
 
 
 @app.get("/api/data-lineage")
-def data_lineage(province: str = Query("", max_length=32),
-                 subject: str = Query("", max_length=32),
-                 year: int | None = Query(None)):
+def data_lineage(
+    province: str = Query("", max_length=32),
+    subject: str = Query("", max_length=32),
+    year: int | None = Query(None),
+):
     """A2 数据溯源明细：把管理端台账聚合成用户侧可看懂的一页。
 
     聚合 health 现成字段 + health_report 摘要，不重造轮子。
@@ -269,7 +299,7 @@ def control_line_years():
 
 
 @app.get("/api/admission/control-lines")
-def control_lines(year: int, province: str = None):
+def control_lines(year: int, province: str | None = None):
     """近五年官方省控线按年查询（年度罗盘）。
 
     year：必填，2022–2026 之一；province：可选，限定单省。
@@ -342,7 +372,9 @@ def get_content_bundle():
     装配；school_graph/glossary 服务从各自行级表装配），用于替代前端打包的
     3 个 JSON。字段与前端 buildData() 对齐，MAJORS 为 list（与种子同形）。
     """
-    from services import school_graph as SG, glossary as GL
+    from services import glossary as GL
+    from services import school_graph as SG
+
     return {
         "ok": True,
         "APP_VERSION": C.APP_VERSION,
@@ -381,16 +413,31 @@ def admission_search(province: str, subject: str, user_rank: int, limit: int = 2
 
 
 @app.get("/api/universities")
-def universities(province: str = None, tier: str = None, category: str = None,
-                 level: str = None, q: str = None, nature: str = None,
-                 limit: int = 500, offset: int = 0):
+def universities(
+    province: str | None = None,
+    tier: str | None = None,
+    category: str | None = None,
+    level: str | None = None,
+    q: str | None = None,
+    nature: str | None = None,
+    limit: int = 500,
+    offset: int = 0,
+):
     """全国普通高等学校静态总表（教育部官方名单，2868 所：本科 1308 + 专科 1560）。
 
     可按 省(province)/层次(tier: 985|211|dfc)/门类(category)/办学层次(level: 本科|专科)/
     办学性质(nature)/校名(q) 筛选；分页 limit/offset，total_matched 为过滤后总数。
     """
-    result = A.universities(province=province, tier=tier, category=category,
-                            level=level, q=q, nature=nature, limit=limit, offset=offset)
+    result = A.universities(
+        province=province,
+        tier=tier,
+        category=category,
+        level=level,
+        q=q,
+        nature=nature,
+        limit=limit,
+        offset=offset,
+    )
     if not result["ok"]:
         raise HTTPException(status_code=404, detail=result["error"])
     return result
@@ -407,7 +454,9 @@ class VerifyBatchRequest(BaseModel):
     province: str
     subject: str
     user_rank: int = Field(gt=0, le=A.MAX_USER_RANK, description="高考位次，必须为正整数")
-    major_names: list[str] = Field(default_factory=list, description=f"待核验专业名，最多 {V.MAX_BATCH} 个")
+    major_names: list[str] = Field(
+        default_factory=list, description=f"待核验专业名，最多 {V.MAX_BATCH} 个"
+    )
 
 
 @app.post("/api/verify")
@@ -419,9 +468,15 @@ def verify(req: VerifyRequest):
     if not result["ok"]:
         raise HTTPException(status_code=404, detail=result["error"])
     best = result.get("best_reachable") or {}
-    repo.record_event("verify", province=req.province, subject=req.subject,
-                      user_rank=req.user_rank, major_name=req.major_name,
-                      alignment=result.get("alignment", ""), best_tier=best.get("tier", ""))
+    repo.record_event(
+        "verify",
+        province=req.province,
+        subject=req.subject,
+        user_rank=req.user_rank,
+        major_name=req.major_name,
+        alignment=result.get("alignment", ""),
+        best_tier=best.get("tier", ""),
+    )
     return result
 
 
@@ -443,8 +498,7 @@ def verify_batch(req: VerifyBatchRequest):
     if not picked:
         raise HTTPException(status_code=404, detail=f"未找到专业：{unknown[0]}")
 
-    result = V.verify_many(req.province, req.subject, req.user_rank,
-                           [index[n] for n in picked])
+    result = V.verify_many(req.province, req.subject, req.user_rank, [index[n] for n in picked])
     if not result["ok"]:
         raise HTTPException(status_code=400, detail=result["error"])
     if unknown:
@@ -452,23 +506,39 @@ def verify_batch(req: VerifyBatchRequest):
 
     for r in result["results"]:
         best = r.get("best_reachable") or {}
-        repo.record_event("verify", province=req.province, subject=req.subject,
-                          user_rank=req.user_rank, major_name=r["major"],
-                          alignment=r["reachability"], best_tier=best.get("tier", ""))
+        repo.record_event(
+            "verify",
+            province=req.province,
+            subject=req.subject,
+            user_rank=req.user_rank,
+            major_name=r["major"],
+            alignment=r["reachability"],
+            best_tier=best.get("tier", ""),
+        )
     s = result["summary"]
-    repo.record_event("verify_batch", province=req.province, subject=req.subject,
-                      user_rank=req.user_rank, major_name=f"{len(result['results'])}个专业",
-                      alignment=f"不可及{s['out_of_reach']}/低{s['low']}/一本{s['mid']}/高{s['high']}")
+    repo.record_event(
+        "verify_batch",
+        province=req.province,
+        subject=req.subject,
+        user_rank=req.user_rank,
+        major_name=f"{len(result['results'])}个专业",
+        alignment=f"不可及{s['out_of_reach']}/低{s['low']}/一本{s['mid']}/高{s['high']}",
+    )
     return result
 
 
 # ---------------------------------------------------------------- 等位分换算（C2）
 
+
 @app.get("/api/equiv/years")
 def equiv_years(province: str, subject: str):
     """某省/科类可用年份：官方省控线年 + 估算基线年 + 可选的一分一段表年。"""
-    return {"ok": True, "province": province, "subject": subject,
-            "years": E.available_years(province, subject)}
+    return {
+        "ok": True,
+        "province": province,
+        "subject": subject,
+        "years": E.available_years(province, subject),
+    }
 
 
 @app.get("/api/equiv/curve")
@@ -481,12 +551,15 @@ def equiv_curve(province: str, subject: str, year: int = Query(..., ge=2000, le=
 
 
 @app.get("/api/equiv/convert")
-def equiv_convert(province: str, subject: str,
-                  year: int = Query(..., ge=2000, le=2100),
-                  target_year: int = Query(..., ge=2000, le=2100),
-                  score: float = Query(None, ge=0, le=750),
-                  rank: int = Query(None, ge=1, le=A.MAX_USER_RANK),
-                  method: str = Query("rank", pattern="^(rank|percentile)$")):
+def equiv_convert(
+    province: str,
+    subject: str,
+    year: int = Query(..., ge=2000, le=2100),
+    target_year: int = Query(..., ge=2000, le=2100),
+    score: float = Query(None, ge=0, le=750),
+    rank: int = Query(None, ge=1, le=A.MAX_USER_RANK),
+    method: str = Query("rank", pattern="^(rank|percentile)$"),
+):
     """跨年等位分换算：分数/位次 → 目标年的等效分数与位次。
 
     score 与 rank 至少给一个（同时给出以 rank 为准）。
@@ -496,16 +569,21 @@ def equiv_convert(province: str, subject: str,
     if not r["ok"]:
         code = 404 if "暂无" in r["error"] else 400
         raise HTTPException(status_code=code, detail=r["error"])
-    repo.record_event("equiv", province=province, subject=subject,
-                      user_rank=r["from"]["rank"], alignment=f"{year}->{target_year}")
+    repo.record_event(
+        "equiv",
+        province=province,
+        subject=subject,
+        user_rank=r["from"]["rank"],
+        alignment=f"{year}->{target_year}",
+    )
     return r
 
 
 # ---------------------------------------------------------------- 结论（决策入口）
 
+
 @app.get("/api/verdict")
-def verdict(province: str, subject: str,
-            user_rank: int = Query(..., gt=0, le=A.MAX_USER_RANK)):
+def verdict(province: str, subject: str, user_rank: int = Query(..., gt=0, le=A.MAX_USER_RANK)):
     """位次 → 一句判断 + 放弃/主攻/保底三个动作。
 
     与 `/api/recommend/schools` 的区别：那个给「池子」，这个给「结论」。
@@ -515,43 +593,74 @@ def verdict(province: str, subject: str,
     if not r["ok"]:
         code = 404 if "暂无" in r["error"] else 400
         raise HTTPException(status_code=code, detail=r["error"])
-    repo.record_event("verdict", province=province, subject=subject, user_rank=user_rank,
-                      best_tier=r.get("case") or "")
+    repo.record_event(
+        "verdict",
+        province=province,
+        subject=subject,
+        user_rank=user_rank,
+        best_tier=r.get("case") or "",
+    )
     return r
 
 
 # ---------------------------------------------------------------- 院校推荐（A3）
 
+
 @app.get("/api/recommend/schools")
-def recommend_schools(province: str, subject: str,
-                      user_rank: int = Query(..., gt=0, le=A.MAX_USER_RANK),
-                      major_name: str = None,
-                      limit: int = Query(12, ge=1, le=R.MAX_LIMIT),
-                      nature: str = None, category: str = None, q: str = None,
-                      prefer_local: bool = True):
+def recommend_schools(
+    province: str,
+    subject: str,
+    user_rank: int = Query(..., gt=0, le=A.MAX_USER_RANK),
+    major_name: str | None = None,
+    limit: int = Query(12, ge=1, le=R.MAX_LIMIT),
+    nature: str | None = None,
+    category: str | None = None,
+    q: str | None = None,
+    prefer_local: bool = True,
+):
     """按位次给出 冲/稳/保 三档院校清单（教育部 2868 所名单 + 各省批次门槛位次）。"""
-    r = R.recommend_schools(province=province, subject=subject, user_rank=user_rank,
-                            major_name=major_name, limit=limit, nature=nature,
-                            category=category, q=q, prefer_local=prefer_local)
+    r = R.recommend_schools(
+        province=province,
+        subject=subject,
+        user_rank=user_rank,
+        major_name=major_name,
+        limit=limit,
+        nature=nature,
+        category=category,
+        q=q,
+        prefer_local=prefer_local,
+    )
     if not r["ok"]:
         code = 404 if "暂无" in r["error"] else 400
         raise HTTPException(status_code=code, detail=r["error"])
     top = next((t for t in r["tiers"] if t["level"] != "不可及"), None)
-    repo.record_event("recommend", province=province, subject=subject, user_rank=user_rank,
-                      major_name=major_name or "", best_tier=top["tier"] if top else "")
+    repo.record_event(
+        "recommend",
+        province=province,
+        subject=subject,
+        user_rank=user_rank,
+        major_name=major_name or "",
+        best_tier=top["tier"] if top else "",
+    )
     return r
 
 
 # ---------------------------------------------------------------- 院校专业组（P4）
 
+
 @app.get("/api/major-groups/universities")
-def major_group_universities(province: str = None, level: str = None,
-                             only_985: bool = False, only_211: bool = False,
-                             q: str = None,
-                             limit: int = Query(30, ge=1, le=100)):
+def major_group_universities(
+    province: str | None = None,
+    level: str | None = None,
+    only_985: bool = False,
+    only_211: bool = False,
+    q: str | None = None,
+    limit: int = Query(30, ge=1, le=100),
+):
     """院校选择器：按省 / 本科专科 / 985·211 / 关键字筛选（含类别与类别来源）。"""
-    return MG.list_universities(province=province, level=level, only_985=only_985,
-                                only_211=only_211, q=q, limit=limit)
+    return MG.list_universities(
+        province=province, level=level, only_985=only_985, only_211=only_211, q=q, limit=limit
+    )
 
 
 @app.get("/api/major-groups")
@@ -563,23 +672,34 @@ def major_groups(university: str, subject: str = "物理类"):
     r = MG.groups_for(university=university, subject=subject)
     if not r["ok"]:
         raise HTTPException(status_code=404, detail=r["error"])
-    repo.record_event("major_groups", province=r["university"].get("province") or "",
-                      subject=r["student_subject"], major_name=university,
-                      best_tier=f"{r['eligible_groups']}/{r['total_groups']}")
+    repo.record_event(
+        "major_groups",
+        province=r["university"].get("province") or "",
+        subject=r["student_subject"],
+        major_name=university,
+        best_tier=f"{r['eligible_groups']}/{r['total_groups']}",
+    )
     return r
 
 
 # ---------------------------------------------------------------- 院校投档线（D1）
 
+
 @app.get("/api/school-lines")
-def school_lines(province: str, subject: str, university: str = None,
-                 year: int = None, limit: int = Query(100, ge=1, le=1000)):
+def school_lines(
+    province: str,
+    subject: str,
+    university: str | None = None,
+    year: int | None = None,
+    limit: int = Query(100, ge=1, le=1000),
+):
     """院校投档线查询：某省/科类下逐校（可到专业组）的最低分与最低位次。
 
     数据来自管理端导入的各省投档表；未导入时返回空列表（前端应回退到层次估算）。
     """
-    return SL.lines_for(province=province, subject=subject, university=university,
-                        year=year, limit=limit)
+    return SL.lines_for(
+        province=province, subject=subject, university=university, year=year, limit=limit
+    )
 
 
 @app.get("/api/school-lines/coverage")
@@ -590,12 +710,16 @@ def school_lines_coverage():
 
 # ---------------------------------------------------------------- 同分去向（S1）
 
+
 @app.get("/api/same-rank/schools")
-def same_rank_schools(province: str, subject: str,
-                      rank: int = Query(..., gt=0, le=A.MAX_USER_RANK),
-                      year: int = Query(None, ge=2000, le=2100),
-                      delta: int = Query(3000, ge=500, le=50000),
-                      limit: int = Query(30, ge=1, le=100)):
+def same_rank_schools(
+    province: str,
+    subject: str,
+    rank: int = Query(..., gt=0, le=A.MAX_USER_RANK),
+    year: int = Query(None, ge=2000, le=2100),
+    delta: int = Query(3000, ge=500, le=50000),
+    limit: int = Query(30, ge=1, le=100),
+):
     """同分去向：按位次区间查「同分考生实际去了哪些院校」（复用投档线，零新数据源）。
 
     年份缺省取该省最新有数据的年份；每行标注 official / estimated_real 口径。
@@ -640,7 +764,7 @@ def client_sync(req: ClientSyncRequest, request: Request):
         raise
     except Exception as exc:  # noqa: BLE001 - 同步引擎异常转用户友好错误
         CLS._audit(req.target, ip, "failed", f"异常：{type(exc).__name__}: {exc}")
-        raise HTTPException(status_code=500, detail="同步失败，请稍后重试或联系管理员")
+        raise HTTPException(status_code=500, detail="同步失败，请稍后重试或联系管理员") from None
 
 
 @app.get("/api/employment/jobs")
@@ -656,8 +780,9 @@ def employment_families():
 
 
 @app.get("/api/employment/majors")
-def employment_majors(job: str = Query(..., min_length=1, max_length=64),
-                     limit: int = Query(50, ge=1, le=200)):
+def employment_majors(
+    job: str = Query(..., min_length=1, max_length=64), limit: int = Query(50, ge=1, le=200)
+):
     """查就业反向：某岗位可来自哪些专业（子串匹配岗位名）。"""
     return EM.majors_of(job, limit=limit)
 
@@ -689,9 +814,11 @@ def civil_by_major(major: str = Query(..., min_length=1, max_length=64)):
 
 
 @app.get("/api/civil-service/ranking")
-def civil_ranking(scope: str = Query("major", pattern="^(major|position|summary)$"),
-                  year: int = Query(2026, ge=2000, le=2100),
-                  limit: int = Query(20, ge=1, le=100)):
+def civil_ranking(
+    scope: str = Query("major", pattern="^(major|position|summary)$"),
+    year: int = Query(2026, ge=2000, le=2100),
+    limit: int = Query(20, ge=1, le=100),
+):
     """查考公：按招录人数排行（热门专业大类 / 地区 / 职位）。"""
     r = CS.ranking(scope, year, limit)
     if not r["ok"]:
@@ -716,8 +843,11 @@ def military_scores(year: str = "", province: str = "", candidate_type: str = ""
 
     无官方原表时为空并显示待核；每条带契约档与特控线交叉校验结果。
     """
-    return {"ok": True, "rows": MSCORES.query(year, province, candidate_type),
-            "coverage": MSCORES.coverage()}
+    return {
+        "ok": True,
+        "rows": MSCORES.query(year, province, candidate_type),
+        "coverage": MSCORES.coverage(),
+    }
 
 
 @app.get("/api/police/graph")
@@ -732,4 +862,5 @@ def police_graph():
 
 if __name__ == "__main__":
     import uvicorn
+
     uvicorn.run("main:app", host="0.0.0.0", port=8000, reload=False)

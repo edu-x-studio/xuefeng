@@ -11,6 +11,7 @@
   - 按位次筛选可达专业（数据侧喂给诊断）
   - 全国院校总表检索（2868 所）
 """
+
 import json
 import os
 
@@ -21,15 +22,19 @@ _REAL = os.path.join(_DATA_DIR, "admission_real_baseline.json")
 _OFFICIAL = os.path.join(_DATA_DIR, "admission_official_2024.json")
 
 # 冲稳保阈值（基于 user_rank / min_rank 比值）
-SAFETY_RATIO = 0.85   # < 0.85 保
-MATCH_HI = 1.00       # 0.85~1.00 稳
-REACH_HI = 1.20       # 1.00~1.20 冲；>1.20 不可及
+SAFETY_RATIO = 0.85  # < 0.85 保
+MATCH_HI = 1.00  # 0.85~1.00 稳
+REACH_HI = 1.20  # 1.00~1.20 冲；>1.20 不可及
 
 # 科类别名归一化：G3c 收归 subject_registry 单一真源。
 # 保留 SUBJECT_ALIASES 作为向后兼容导出（内容侧→data 口径的子集）。
+import contextlib
+
 from services import subject_registry as _SR  # noqa: E402
-SUBJECT_ALIASES = {k: v for k, v in _SR.ALIASES.items()
-                   if k in ("综合/未改革", "综合类", "综合改革", "未改革")}
+
+SUBJECT_ALIASES = {
+    k: v for k, v in _SR.ALIASES.items() if k in ("综合/未改革", "综合类", "综合改革", "未改革")
+}
 
 _BASELINE_CACHE = None
 _OFFICIAL_CACHE = None
@@ -44,7 +49,7 @@ def _load_baseline() -> dict:
     global _BASELINE_CACHE
     if _BASELINE_CACHE is None:
         path = _REAL if os.path.exists(_REAL) else _SAMPLE
-        with open(path, "r", encoding="utf-8") as f:
+        with open(path, encoding="utf-8") as f:
             _BASELINE_CACHE = json.load(f)
     return _BASELINE_CACHE
 
@@ -54,7 +59,7 @@ def _load_official() -> dict:
     global _OFFICIAL_CACHE
     if _OFFICIAL_CACHE is None:
         if os.path.exists(_OFFICIAL):
-            with open(_OFFICIAL, "r", encoding="utf-8") as f:
+            with open(_OFFICIAL, encoding="utf-8") as f:
                 _OFFICIAL_CACHE = json.load(f)
         else:
             _OFFICIAL_CACHE = {}
@@ -65,6 +70,7 @@ def _db():
     """返回仓储模块；数据库不可用时返回 None（不抛错）。"""
     try:
         from db import repository as repo
+
         return repo
     except Exception:
         return None
@@ -77,10 +83,8 @@ def invalidate_cache() -> None:
     _OFFICIAL_CACHE = None
     repo = _db()
     if repo:
-        try:
+        with contextlib.suppress(Exception):
             repo.invalidate()
-        except Exception:
-            pass
 
 
 def official_coverage() -> list:
@@ -165,17 +169,32 @@ def _thresholds_from_json(province: str, subject: str, diff: dict, baseline: dic
             min_score = ov["score"] + diff["score_add"]
             min_rank = max(1, round(ov["rank"] * diff["rank_factor"]))
             src, line = "official", ov.get("line")
-            source_year, carried = (off_year or base_year), bool(off_year and base_year and off_year < base_year)
+            source_year, carried = (
+                (off_year or base_year),
+                bool(off_year and base_year and off_year < base_year),
+            )
         if tier in ("985", "211"):
             sv = official_school.get(tier)
             if sv:
                 min_score = sv["score"] + diff["score_add"]
                 min_rank = max(1, round(sv["rank"] * diff["rank_factor"]))
                 src, line, school = "official", sv.get("line"), sv.get("school")
-                source_year, carried = (off_year or base_year), bool(off_year and base_year and off_year < base_year)
-        out.append({"tier": tier, "min_score": min_score, "min_rank": min_rank,
-                    "data_source": src, "line": line, "school": school,
-                    "source_year": source_year, "carried": carried})
+                source_year, carried = (
+                    (off_year or base_year),
+                    bool(off_year and base_year and off_year < base_year),
+                )
+        out.append(
+            {
+                "tier": tier,
+                "min_score": min_score,
+                "min_rank": min_rank,
+                "data_source": src,
+                "line": line,
+                "school": school,
+                "source_year": source_year,
+                "carried": carried,
+            }
+        )
     return out
 
 
@@ -186,6 +205,7 @@ def _apply_official_elite(tiers: list, province: str, subject: str, diff: dict) 
     """
     try:
         from services import elite_threshold as ET
+
         official = ET.threshold_from_official(province, subject)
     except Exception:  # noqa: BLE001 - 覆盖层失败不影响主路径
         return
@@ -222,21 +242,29 @@ def major_thresholds(province: str, subject: str, major_name: str, major_cat: st
             r = rows.get(tier)
             if not r:
                 continue
-            out.append({
-                "tier": tier,
-                "min_score": r["min_score"] + diff["score_add"],
-                "min_rank": max(1, round(r["min_rank"] * diff["rank_factor"])),
-                "data_source": r["data_source"],
-                "line": r["line"],
-                "school": r["school"],
-                # 口径透明：官方值可能是往年沿用（carried），调用方必须能显示真实年份
-                "source_year": r.get("source_year") or r.get("year"),
-                "carried": bool(r.get("carried")),
-            })
+            out.append(
+                {
+                    "tier": tier,
+                    "min_score": r["min_score"] + diff["score_add"],
+                    "min_rank": max(1, round(r["min_rank"] * diff["rank_factor"])),
+                    "data_source": r["data_source"],
+                    "line": r["line"],
+                    "school": r["school"],
+                    # 口径透明：官方值可能是往年沿用（carried），调用方必须能显示真实年份
+                    "source_year": r.get("source_year") or r.get("year"),
+                    "carried": bool(r.get("carried")),
+                }
+            )
         if out:
             _apply_official_elite(out, province, subject, diff)
-            return {"ok": True, "province": province, "subject": subject, "major": major_name,
-                    "tiers": out, "data_source": data_source()}
+            return {
+                "ok": True,
+                "province": province,
+                "subject": subject,
+                "major": major_name,
+                "tiers": out,
+                "data_source": data_source(),
+            }
     else:
         # 数据库无该省数据时，先判断 JSON 是否有（用于错误提示）
         if not baseline["tier_baseline"].get(province, {}).get(subject):
@@ -246,8 +274,14 @@ def major_thresholds(province: str, subject: str, major_name: str, major_cat: st
     if not out:
         return {"ok": False, "error": f"暂无 {province}/{subject} 的录取基线数据"}
     _apply_official_elite(out, province, subject, diff)
-    return {"ok": True, "province": province, "subject": subject, "major": major_name,
-            "tiers": out, "data_source": data_source()}
+    return {
+        "ok": True,
+        "province": province,
+        "subject": subject,
+        "major": major_name,
+        "tiers": out,
+        "data_source": data_source(),
+    }
 
 
 # 位次合理上界：全国高考报名人数千万级，但任一省任一科类的有效位次远低于此；
@@ -295,7 +329,7 @@ def _load_universities() -> dict:
     """加载 985/211 院校权威清单（JSON 兜底用，缓存）。"""
     global _UNI_CACHE
     if _UNI_CACHE is None:
-        with open(os.path.join(_DATA_DIR, "universities.json"), "r", encoding="utf-8") as f:
+        with open(os.path.join(_DATA_DIR, "universities.json"), encoding="utf-8") as f:
             _UNI_CACHE = json.load(f)
     return _UNI_CACHE
 
@@ -304,14 +338,21 @@ def _load_national() -> dict:
     """加载全国普通高等学校静态总表（JSON 兜底用，缓存）。"""
     global _NAT_CACHE
     if _NAT_CACHE is None:
-        with open(os.path.join(_DATA_DIR, "universities_national.json"), "r", encoding="utf-8") as f:
+        with open(os.path.join(_DATA_DIR, "universities_national.json"), encoding="utf-8") as f:
             _NAT_CACHE = json.load(f)
     return _NAT_CACHE
 
 
-def universities(province: str = None, tier: str = None, category: str = None,
-                 level: str = None, q: str = None, limit: int | None = 500, offset: int = 0,
-                 nature: str = None) -> dict:
+def universities(
+    province: str | None = None,
+    tier: str | None = None,
+    category: str | None = None,
+    level: str | None = None,
+    q: str | None = None,
+    limit: int | None = 500,
+    offset: int = 0,
+    nature: str | None = None,
+) -> dict:
     """按条件筛选全国普通高等学校静态总表（教育部官方名单，2868 所）。
 
     数据库优先；不可用时回落到 JSON。``limit=None`` 表示取全量（供推荐侧构建完整院校池）。
@@ -319,8 +360,16 @@ def universities(province: str = None, tier: str = None, category: str = None,
     repo = _db()
     if repo:
         try:
-            return repo.universities(province=province, tier=tier, category=category,
-                                     level=level, q=q, nature=nature, limit=limit, offset=offset)
+            return repo.universities(
+                province=province,
+                tier=tier,
+                category=category,
+                level=level,
+                q=q,
+                nature=nature,
+                limit=limit,
+                offset=offset,
+            )
         except Exception:
             pass
 
@@ -345,17 +394,22 @@ def universities(province: str = None, tier: str = None, category: str = None,
         items = [u for u in items if q in u["name"]]
     total_matched = len(items)
     offset = max(0, offset)
-    if limit is None:
-        items = items[offset:]
-    else:
-        items = items[offset:offset + limit]
+    items = items[offset:] if limit is None else items[offset : offset + limit]
     meta = data["meta"]
-    return {"ok": True, "count": len(items), "total_matched": total_matched,
-            "offset": offset, "limit": limit,
-            "total": meta["count"], "count_benke": meta["count_benke"],
-            "count_zhuanke": meta["count_zhuanke"],
-            "count_985": meta["count_985"], "count_211": meta["count_211"],
-            "universities": items, "data_source": "static_official_moe"}
+    return {
+        "ok": True,
+        "count": len(items),
+        "total_matched": total_matched,
+        "offset": offset,
+        "limit": limit,
+        "total": meta["count"],
+        "count_benke": meta["count_benke"],
+        "count_zhuanke": meta["count_zhuanke"],
+        "count_985": meta["count_985"],
+        "count_211": meta["count_211"],
+        "universities": items,
+        "data_source": "static_official_moe",
+    }
 
 
 def universities_by_tier(tier: str) -> list:
@@ -376,7 +430,9 @@ def universities_by_tier(tier: str) -> list:
     return []
 
 
-def analyze_major(province: str, subject: str, user_rank: int, major_name: str, major_cat: str) -> dict:
+def analyze_major(
+    province: str, subject: str, user_rank: int, major_name: str, major_cat: str
+) -> dict:
     """对某专业做完整的位次可达性分析 + 冲稳保，并附带可触及层次的院校清单。"""
     err = validate_user_rank(user_rank)
     if err:
@@ -388,13 +444,17 @@ def analyze_major(province: str, subject: str, user_rank: int, major_name: str, 
     for t in th["tiers"]:
         t = dict(t)
         t["level"] = classify(user_rank, t["min_rank"])
-        if t["level"] != "不可及":
-            if best is None or t["min_rank"] < best["min_rank"]:
-                best = t
+        if t["level"] != "不可及" and (best is None or t["min_rank"] < best["min_rank"]):
+            best = t
     reachable_schools = universities_by_tier(best["tier"]) if best else []
     return {
-        "ok": True, "province": province, "subject": subject, "major": major_name,
-        "user_rank": user_rank, "tiers": th["tiers"], "best_reachable": best,
+        "ok": True,
+        "province": province,
+        "subject": subject,
+        "major": major_name,
+        "user_rank": user_rank,
+        "tiers": th["tiers"],
+        "best_reachable": best,
         "reachable_tier": best["tier"] if best else None,
         "reachable_tier_schools": reachable_schools,
         "reachable_tier_school_count": len(reachable_schools),
@@ -421,12 +481,16 @@ def search(province: str, subject: str, user_rank: int, limit: int = 20) -> dict
         th = analyze_major(province, subject, user_rank, m["name"], m["cat"])
         if not th["ok"] or not th["best_reachable"]:
             continue
-        item = {"major": m["name"], "cat": m["cat"], "view": m["view"],
-                "best_tier": th["best_reachable"]["tier"],
-                "best_rank": th["best_reachable"]["min_rank"],
-                "best_score": th["best_reachable"]["min_score"],
-                "level": th["best_reachable"]["level"],
-                "data_source": th["best_reachable"].get("data_source", "estimated")}
+        item = {
+            "major": m["name"],
+            "cat": m["cat"],
+            "view": m["view"],
+            "best_tier": th["best_reachable"]["tier"],
+            "best_rank": th["best_reachable"]["min_rank"],
+            "best_score": th["best_reachable"]["min_score"],
+            "level": th["best_reachable"]["level"],
+            "data_source": th["best_reachable"].get("data_source", "estimated"),
+        }
         if item["level"] == "冲":
             reach.append(item)
         elif item["level"] == "稳":
@@ -436,6 +500,13 @@ def search(province: str, subject: str, user_rank: int, limit: int = 20) -> dict
     # 排序：同一梯度内按门槛位次升序（越容易越靠前）
     for lst in (reach, match, safe):
         lst.sort(key=lambda x: x["best_rank"])
-    return {"ok": True, "province": province, "subject": subject, "user_rank": user_rank,
-            "reach": reach[:limit], "match": match[:limit], "safe": safe[:limit],
-            "data_source": data_source()}
+    return {
+        "ok": True,
+        "province": province,
+        "subject": subject,
+        "user_rank": user_rank,
+        "reach": reach[:limit],
+        "match": match[:limit],
+        "safe": safe[:limit],
+        "data_source": data_source(),
+    }

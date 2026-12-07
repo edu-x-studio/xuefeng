@@ -10,14 +10,15 @@ S6 的官方数据只到「985/211 层次入门线」（6 省 22 行）。S7-A �
 
 本文件用例都用年份 2097 精确清理自己写入的行，避免污染其它用例对权威分级的断言。
 """
+
 import json
 import os
 import tempfile
 
-import main
 from fastapi.testclient import TestClient
 from sqlalchemy import delete, select
 
+import main
 from db import session_scope
 from db.models import DataChange, SchoolLine
 from services import school_lines as SL
@@ -25,7 +26,7 @@ from tests.helpers import ready_headers
 
 c = TestClient(main.app)
 
-TEST_YEAR = 2097          # 官方落库测试专用年份
+TEST_YEAR = 2097  # 官方落库测试专用年份
 GD_URL = "https://eea.gd.gov.cn/zwgk/sjfb/tjsj/content/post_4444840.html"
 
 
@@ -33,9 +34,11 @@ def _cleanup_official():
     """删掉本文件写入的 official 行，恢复「无 official 校线」基线。"""
     with session_scope() as s:
         s.execute(delete(SchoolLine).where(SchoolLine.year == TEST_YEAR))
-        s.execute(delete(SchoolLine).where(
-            SchoolLine.data_source == "official",
-            SchoolLine.group_code.in_(("985", "211"))))
+        s.execute(
+            delete(SchoolLine).where(
+                SchoolLine.data_source == "official", SchoolLine.group_code.in_(("985", "211"))
+            )
+        )
         s.execute(delete(DataChange).where(DataChange.dataset == "school_lines"))
     SL.invalidate_cache()
 
@@ -48,9 +51,16 @@ def _mk_tmp_dir() -> str:
 
 
 def _good_row(**kw) -> dict:
-    row = {"university": "中山大学", "province": "广东", "subject": "物理类",
-           "year": TEST_YEAR, "group_code": "201", "min_score": 624, "min_rank": 8000,
-           "source_url": GD_URL}
+    row = {
+        "university": "中山大学",
+        "province": "广东",
+        "subject": "物理类",
+        "year": TEST_YEAR,
+        "group_code": "201",
+        "min_score": 624,
+        "min_rank": 8000,
+        "source_url": GD_URL,
+    }
     row.update(kw)
     return row
 
@@ -75,13 +85,15 @@ def test_validate_official_rejects_missing_source_url():
 
 
 def test_validate_official_rejects_bad_values():
-    res = SL.validate_official_rows([
-        _good_row(min_score=9999),                       # 分数越界
-        _good_row(province="火星"),                       # 省份无法识别
-        _good_row(year=1899),                            # 年份异常
-        _good_row(university="不存在的野鸡大学"),           # 校名匹配不上
-        _good_row(min_score=None, min_rank=None),         # 分数位次全缺
-    ])
+    res = SL.validate_official_rows(
+        [
+            _good_row(min_score=9999),  # 分数越界
+            _good_row(province="火星"),  # 省份无法识别
+            _good_row(year=1899),  # 年份异常
+            _good_row(university="不存在的野鸡大学"),  # 校名匹配不上
+            _good_row(min_score=None, min_rank=None),  # 分数位次全缺
+        ]
+    )
     assert res["accepted"] == []
     assert len(res["rejected"]) == 5
     reasons = "；".join(r for item in res["rejected"] for r in item["reasons"])
@@ -93,8 +105,8 @@ def test_validate_official_accepts_aliases_and_defaults():
     """中文表头别名 + 文件级默认值（年份/省份/来源）都应生效。"""
     res = SL.validate_official_rows(
         [{"院校名称": "华中科技大学", "最低分": 630, "最低位次": 6000, "专业组": "203"}],
-        defaults={"year": TEST_YEAR, "province": "广东", "subject": "物理类",
-                  "source_url": GD_URL})
+        defaults={"year": TEST_YEAR, "province": "广东", "subject": "物理类", "source_url": GD_URL},
+    )
     assert len(res["accepted"]) == 1
     row = res["accepted"][0]
     assert row["university"] == "华中科技大学"
@@ -114,8 +126,10 @@ def test_provenance_warning_for_untrusted_host():
 
 def test_import_official_dry_run_then_commit_and_idempotent():
     _cleanup_official()
-    rows = [_good_row(group_code="201"),
-            _good_row(university="华南理工大学", group_code="202", min_score=610, min_rank=13000)]
+    rows = [
+        _good_row(group_code="201"),
+        _good_row(university="华南理工大学", group_code="202", min_score=610, min_rank=13000),
+    ]
 
     dry = SL.import_official(rows, dry_run=True)
     assert dry["accepted"] == 2 and dry["inserted"] == 0
@@ -146,12 +160,28 @@ def test_official_landing_rows_reads_json_file():
     """放进落地区的 JSON 原表（带 meta 默认值）能被识别。"""
     d = _mk_tmp_dir()
     with open(os.path.join(d, "gd_2024.json"), "w", encoding="utf-8") as f:
-        json.dump({"meta": {"year": TEST_YEAR, "province": "广东", "subject": "物理类",
-                            "source_org": "广东省教育考试院", "source_url": GD_URL},
-                   "rows": [{"university": "中山大学", "group_code": "201",
-                             "min_score": 624, "min_rank": 8000},
-                            {"university": "不存在大学", "group_code": "999", "min_score": 500}]},
-                  f, ensure_ascii=False)
+        json.dump(
+            {
+                "meta": {
+                    "year": TEST_YEAR,
+                    "province": "广东",
+                    "subject": "物理类",
+                    "source_org": "广东省教育考试院",
+                    "source_url": GD_URL,
+                },
+                "rows": [
+                    {
+                        "university": "中山大学",
+                        "group_code": "201",
+                        "min_score": 624,
+                        "min_rank": 8000,
+                    },
+                    {"university": "不存在大学", "group_code": "999", "min_score": 500},
+                ],
+            },
+            f,
+            ensure_ascii=False,
+        )
     landing = SL.official_landing_rows(directory=d)
     assert landing["accepted_count"] == 1
     assert landing["rejected_count"] == 1
@@ -181,26 +211,43 @@ def test_admin_official_endpoints():
     body = st.json()
     assert body["ok"] is True and "accepted_count" in body
 
-    dry = c.post("/api/admin/school-lines/import-official",
-                 json={"rows": [_good_row()], "dry_run": True}, headers=headers)
+    dry = c.post(
+        "/api/admin/school-lines/import-official",
+        json={"rows": [_good_row()], "dry_run": True},
+        headers=headers,
+    )
     assert dry.status_code == 200, dry.text
     assert dry.json()["accepted"] == 1
     with session_scope() as s:
         assert s.scalar(select(SchoolLine).where(SchoolLine.year == TEST_YEAR)) is None
 
-    csv_bytes = "院校名称,最低分,最低位次,专业组\n中山大学,624,8000,201\n".encode("utf-8")
-    no_url = c.post("/api/admin/school-lines/import-official-file",
-                    headers=headers,
-                    files={"file": ("gd.csv", csv_bytes, "text/csv")},
-                    data={"year": str(TEST_YEAR), "province": "广东", "subject": "物理类",
-                          "dry_run": "true", "source_url": ""})
+    csv_bytes = "院校名称,最低分,最低位次,专业组\n中山大学,624,8000,201\n".encode()
+    no_url = c.post(
+        "/api/admin/school-lines/import-official-file",
+        headers=headers,
+        files={"file": ("gd.csv", csv_bytes, "text/csv")},
+        data={
+            "year": str(TEST_YEAR),
+            "province": "广东",
+            "subject": "物理类",
+            "dry_run": "true",
+            "source_url": "",
+        },
+    )
     assert no_url.status_code == 400, no_url.text
 
-    ok = c.post("/api/admin/school-lines/import-official-file",
-                headers=headers,
-                files={"file": ("gd.csv", csv_bytes, "text/csv")},
-                data={"year": str(TEST_YEAR), "province": "广东", "subject": "物理类",
-                      "dry_run": "true", "source_url": GD_URL})
+    ok = c.post(
+        "/api/admin/school-lines/import-official-file",
+        headers=headers,
+        files={"file": ("gd.csv", csv_bytes, "text/csv")},
+        data={
+            "year": str(TEST_YEAR),
+            "province": "广东",
+            "subject": "物理类",
+            "dry_run": "true",
+            "source_url": GD_URL,
+        },
+    )
     assert ok.status_code == 200, ok.text
     assert ok.json()["accepted"] == 1
     _cleanup_official()

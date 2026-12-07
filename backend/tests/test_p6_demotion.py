@@ -1,4 +1,5 @@
 """P6 派生层升级 + 第三方降级为校验 的契约测试。"""
+
 import os
 import subprocess
 import sys
@@ -55,6 +56,7 @@ def test_health_report_exposes_contract_and_demotion():
 
 def test_verdict_bands_marked_derived_without_downgrading_gates():
     from services import verdict as V
+
     r = V.build("广东", "历史类", 32)
     assert "bands" in r.get("_derived_fields", [])
     # 顶层门槛来源保持官方口径，不被 bands 派生标记覆盖
@@ -62,10 +64,12 @@ def test_verdict_bands_marked_derived_without_downgrading_gates():
 
 
 def test_civil_ease_marked_derived():
+    from sqlalchemy import select
+
     from db.database import session_scope
     from db.models import CivilServiceStat
-    from sqlalchemy import select
     from services import civil_service as C
+
     with session_scope() as s:
         row = s.execute(select(CivilServiceStat).limit(1)).scalar()
     if row is None:
@@ -86,6 +90,7 @@ def test_crawler_defaults_validate_only():
 def test_crawler_cli_no_flag_is_validate_only():
     """不带参数运行脚本：mode=validate-only，不会写库（离线语义检查）。"""
     # 仅编译检查语法正确，且默认模式常量存在（实际抓网路由 --only 控制）
-    r = subprocess.run([sys.executable, "-m", "py_compile", CRAWLER],
-                       capture_output=True, text=True)
+    r = subprocess.run(
+        [sys.executable, "-m", "py_compile", CRAWLER], capture_output=True, text=True
+    )
     assert r.returncode == 0, r.stderr

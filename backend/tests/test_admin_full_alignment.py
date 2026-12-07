@@ -3,6 +3,7 @@
 覆盖：4 个原裸奔端点的 UI 接线、字段断链修复、军校证据矩阵 v3、
 军校录取分结构与纪律、体检/地基审计项。只读断言，不写入真源。
 """
+
 from __future__ import annotations
 
 import json
@@ -22,11 +23,14 @@ def _admin(ready: bool = False):
     c = TestClient(app)
     if ready:
         return c, ready_headers(c)
-    t = c.post("/api/admin/login", json={"username": "admin", "password": "xuefeng@2026"}).json()["token"]
+    t = c.post("/api/admin/login", json={"username": "admin", "password": "xuefeng@2026"}).json()[
+        "token"
+    ]
     return c, {"Authorization": f"Bearer {t}"}
 
 
 # ---------------------------------------------------------------- A 类：裸奔端点已接线
+
 
 def test_a1_police_endpoint_wired_in_ui():
     """公安核验端点已在后台 UI 有调用（foundation.js loadPolice）。"""
@@ -71,25 +75,35 @@ def test_a5_csv_exports_already_wired():
 
 # ---------------------------------------------------------------- B 类：字段断链
 
+
 def test_b1_military_website_from_unified_pool():
     c, h = _admin()
-    r = c.get("/api/admin/universities", params={"identity": "military", "q": "国防科技"}, headers=h).json()
+    r = c.get(
+        "/api/admin/universities", params={"identity": "military", "q": "国防科技"}, headers=h
+    ).json()
     row = r["universities"][0]
     assert row["website"] == "https://www.nudt.edu.cn"  # 不再写死空串
 
 
 def test_b2_core_fields_in_detail_and_filter():
     c, h = _admin()
-    police = c.get("/api/admin/universities", params={"identity": "police", "page_size": 3}, headers=h).json()
+    police = c.get(
+        "/api/admin/universities", params={"identity": "police", "page_size": 3}, headers=h
+    ).json()
     assert police["total"] == 36
     assert police["universities"][0]["supervisor_category"] == "公安部"
-    military = c.get("/api/admin/universities", params={"supervisor": "军校", "page_size": 3}, headers=h).json()
+    military = c.get(
+        "/api/admin/universities", params={"supervisor": "军校", "page_size": 3}, headers=h
+    ).json()
     assert military["total"] == 22
-    normal = c.get("/api/admin/universities", params={"q": "清华"}, headers=h).json()["universities"][0]
+    normal = c.get("/api/admin/universities", params={"q": "清华"}, headers=h).json()[
+        "universities"
+    ][0]
     assert "supervisor_category" in normal and "is_police" in normal
 
 
 # ---------------------------------------------------------------- C 类：军校证据矩阵 v3
+
 
 def test_c1_registry_is_v3_with_claims():
     d = json.loads((ROOT / "data/military_registry.json").read_text())
@@ -121,11 +135,13 @@ def test_c3_military_evidence_patch_rejects_fake_url():
 
 def test_c4_military_alias_still_normalizes():
     from services import unified_universities as UU
+
     u = UU.by_name("国防科学技术大学")
     assert u and u["name"] == "国防科技大学"
 
 
 # ---------------------------------------------------------------- M4c：军校录取分
+
 
 def test_scores_endpoint_empty_not_fabricated():
     c = TestClient(app)
@@ -135,24 +151,36 @@ def test_scores_endpoint_empty_not_fabricated():
 
 def test_scores_reject_missing_source():
     c, h = _admin()
-    r = c.post("/api/admin/military/scores", json={
-        "code": "MIL_NUDT", "year": 2026, "province": "湖南",
-        "max_score": 676, "avg_score": 650, "min_score": 637, "control_line": 481,
-        "source_url": "",
-    }, headers=h)
+    r = c.post(
+        "/api/admin/military/scores",
+        json={
+            "code": "MIL_NUDT",
+            "year": 2026,
+            "province": "湖南",
+            "max_score": 676,
+            "avg_score": 650,
+            "min_score": 637,
+            "control_line": 481,
+            "source_url": "",
+        },
+        headers=h,
+    )
     assert r.status_code == 400
 
 
 def test_scores_official_display_needs_sha256():
     from services import data_contract as DC
+
     assert not DC.can_be_official("official_transcribed", source_url="https://x.cn", sha256="")
     assert DC.can_be_official("official_transcribed", source_url="https://x.cn", sha256="abc")
 
 
 # ---------------------------------------------------------------- D 类：审计闭环
 
+
 def test_d1_health_has_military_check():
     from services import data_quality as DQ
+
     h = DQ.health_report()
     mc = h["military_check"]
     assert mc["registry_version"] == 3
@@ -162,6 +190,7 @@ def test_d1_health_has_military_check():
 
 def test_d2_foundation_exposes_military_evidence():
     from services import foundation as FD
+
     o = FD.overview()
     g3 = next(i for i in o["items"] if i["key"] == "special_admission")
     me = g3["data"]["military_evidence"]

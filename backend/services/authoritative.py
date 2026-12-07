@@ -9,12 +9,13 @@
 这样保证：断网可用（全在本地 DB）、可核验、可回滚、可审计，且所有服务
 对外函数签名与 coverage 口径保持不变（读的是同一份完整文档）。
 """
+
 from __future__ import annotations
 
 import hashlib
 import json
 import os
-from datetime import datetime
+from typing import Any
 
 # namespace → 构建期种子文件名（相对 backend/data）；seed 用。
 SEEDS: dict[str, str] = {
@@ -33,9 +34,9 @@ SEEDS: dict[str, str] = {
     "civil_service_official": "civil_service_official.json",
     "employment_reports": "employment_reports.json",
     # B1：全对象后台补齐的权威源 namespace（文件已存在，之前未纳入）
-    "police_registry": "police_registry.json",       # 公安院校库
-    "employment_paths": "employment_paths.json",     # 就业职业映射
-    "rank_tables": "rank_tables/",                   # 一分一段（目录型，只存索引）
+    "police_registry": "police_registry.json",  # 公安院校库
+    "employment_paths": "employment_paths.json",  # 就业职业映射
+    "rank_tables": "rank_tables/",  # 一分一段（目录型，只存索引）
 }
 
 # 内容类（content/school_graph/domain_glossary）已改行级表，不再作为 blob 种子。
@@ -55,6 +56,7 @@ def doc(namespace: str) -> dict | None:
     """运行时读取：从 DB 权威表取完整文档。DB 是唯一权威源，不回退 JSON 文件。"""
     from db.database import session_scope
     from db.models import AuthoritativeDoc
+
     try:
         with session_scope() as s:
             row = s.get(AuthoritativeDoc, namespace)
@@ -70,9 +72,11 @@ def exists(namespace: str) -> bool:
 
 
 def namespaces() -> list[str]:
+    from sqlalchemy import select
+
     from db.database import session_scope
     from db.models import AuthoritativeDoc
-    from sqlalchemy import select
+
     try:
         with session_scope() as s:
             return list(s.scalars(select(AuthoritativeDoc.namespace)).all())
@@ -80,11 +84,18 @@ def namespaces() -> list[str]:
         return []
 
 
-def put(namespace: str, payload: dict, *, operator: str = "system",
-        reason: str = "", action: str = "patch") -> dict:
+def put(
+    namespace: str,
+    payload: dict,
+    *,
+    operator: str = "system",
+    reason: str = "",
+    action: str = "patch",
+) -> dict:
     """后台写入：写权威表 + data_changes 审计。JSON 种子文件不再被写回。"""
     from db.database import session_scope
     from db.models import AuthoritativeDoc, DataChange
+
     text = json.dumps(payload, ensure_ascii=False)
     with session_scope() as s:
         row = s.get(AuthoritativeDoc, namespace)
@@ -95,12 +106,19 @@ def put(namespace: str, payload: dict, *, operator: str = "system",
         row.payload = text
         row.sha256 = _sha(text)
         row.source_file = SEEDS.get(namespace, "")
-        s.add(DataChange(
-            dataset=f"auth:{namespace}", year=0, action=action,
-            entity=namespace, field="payload",
-            old_value=_sha(old)[:16], new_value=row.sha256[:16],
-            reason=reason or f"{namespace} 权威源更新", operator=operator,
-        ))
+        s.add(
+            DataChange(
+                dataset=f"auth:{namespace}",
+                year=0,
+                action=action,
+                entity=namespace,
+                field="payload",
+                old_value=_sha(old)[:16],
+                new_value=row.sha256[:16],
+                reason=reason or f"{namespace} 权威源更新",
+                operator=operator,
+            )
+        )
     return {"ok": True, "namespace": namespace, "sha256": row.sha256}
 
 
@@ -111,9 +129,18 @@ def seed_into(session, force: bool = False) -> dict:
     - force：以种子覆盖（用于重建 / 回滚到构建期状态）。
     仅此函数读 JSON 文件——它是种子入口，不是功能数据源。
     """
-    from db.models import AuthoritativeDoc
     from sqlalchemy import select
-    stat = {"ok": True, "inserted": 0, "updated": 0, "skipped": 0, "total": 0, "errors": []}
+
+    from db.models import AuthoritativeDoc
+
+    stat: dict[str, Any] = {
+        "ok": True,
+        "inserted": 0,
+        "updated": 0,
+        "skipped": 0,
+        "total": 0,
+        "errors": [],
+    }
     existing = {r.namespace: r for r in session.scalars(select(AuthoritativeDoc)).all()}
     for ns, fname in SEEDS.items():
         stat["total"] += 1
@@ -134,7 +161,7 @@ def seed_into(session, force: bool = False) -> dict:
                 stat["skipped"] += 1
                 continue
             try:
-                with open(path, "r", encoding="utf-8") as f:
+                with open(path, encoding="utf-8") as f:
                     raw = f.read()
                 json.loads(raw)  # 校验合法
             except Exception as exc:  # noqa: BLE001
@@ -173,13 +200,18 @@ def _dir_index(fname: str) -> dict:
             for part in rel:
                 if part.isdigit():
                     years.add(int(part))
-    return {"years": sorted(years), "provinces": sorted(provinces), "files": files,
-            "source_dir": fname}
+    return {
+        "years": sorted(years),
+        "provinces": sorted(provinces),
+        "files": files,
+        "source_dir": fname,
+    }
 
 
 def seed_all(force: bool = False) -> dict:
     """后台端点用：自开 session 调用 seed_into。"""
     from db.database import session_scope
+
     with session_scope() as s:
         return seed_into(s, force=force)
 
@@ -197,9 +229,10 @@ def purge_legacy_namespaces() -> dict:
     school_graph_nodes/glossary_nodes）承载，blob 不再被读取。本函数供管理端
     或迁移脚本**手动**调用，避免升级时意外删数据。幂等。
     """
+
     from db.database import session_scope
     from db.models import AuthoritativeDoc
-    from sqlalchemy import select
+
     deleted = []
     with session_scope() as s:
         for ns in LEGACY_CONTENT_NAMESPACES:

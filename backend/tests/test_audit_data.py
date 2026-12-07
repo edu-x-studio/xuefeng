@@ -3,8 +3,9 @@
 审计结果是「数据完整度 × 时效性」规划的事实基座，
 必须保证每个板块都能产出结构、且不会因为单个数据源缺失而整体崩溃。
 """
-import sys
+
 import os
+import sys
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "scripts"))
@@ -22,9 +23,17 @@ def test_dataset_version_shape():
 
 def test_completeness_covers_all_sections():
     r = AD.section_completeness()
-    for key in ("universities", "majors", "school_lines", "control_lines",
-                "rank_tables", "employment", "civil_service",
-                "volunteer_limits", "acquisition_ledger"):
+    for key in (
+        "universities",
+        "majors",
+        "school_lines",
+        "control_lines",
+        "rank_tables",
+        "employment",
+        "civil_service",
+        "volunteer_limits",
+        "acquisition_ledger",
+    ):
         assert key in r, f"缺板块: {key}"
         # 任一板块降级为 error 也是可接受的，但不能整块缺失
         assert isinstance(r[key], dict)
@@ -59,6 +68,7 @@ def test_freshness_reports_today_and_alerts():
 
 def test_days_since_handles_bad_input():
     from datetime import date
+
     assert AD._days_since("not-a-date") is None
     # 用当天日期，避免硬编码日期随时间推移导致脆弱失败
     assert AD._days_since(date.today().isoformat()) == 0

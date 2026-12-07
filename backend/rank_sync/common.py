@@ -9,6 +9,7 @@
 - **首行允许截断桶**：官方表顶部常写「X 分及以上共 N 人」（N 远大于该分人数），
   首行只要求 累计 >= 本段，不要求相等。
 """
+
 from __future__ import annotations
 
 import hashlib
@@ -17,9 +18,10 @@ import re
 import subprocess
 import tempfile
 import time
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from html import unescape
 from pathlib import Path
+
 
 # 抓取/解析依赖按需加载（见 http_client / pdf_parts）：看板等只读接口不该因
 # 未安装 requests/pdfminer 而 500；真正执行同步时才需要，缺失时给安装提示。
@@ -27,6 +29,7 @@ def http_client():
     """延迟导入 requests；缺失时给出可执行安装提示。"""
     try:
         import requests
+
         return requests
     except ImportError as exc:
         raise RuntimeError("抓取网页需要 requests，请执行：pip install requests") from exc
@@ -37,6 +40,7 @@ def pdf_parts():
     try:
         from pdfminer.high_level import extract_pages
         from pdfminer.layout import LTTextContainer, LTTextLineHorizontal
+
         return extract_pages, LTTextContainer, LTTextLineHorizontal
     except ImportError as exc:
         raise RuntimeError("解析 PDF 需要 pdfminer.six，请执行：pip install pdfminer.six") from exc
@@ -66,8 +70,8 @@ UA = (
 
 # 行容差（pt）：同一行各单元格 y0 基本一致；行距通常 ~13pt
 ROW_TOL = 3.0
-N_COLS = 5          # 分数 | 本科段 | 本科累计 | 专科段 | 专科累计（广东双档位）
-N_COLS_SINGLE = 3   # 分数 | 本段 | 累计（单档位省）
+N_COLS = 5  # 分数 | 本科段 | 本科累计 | 专科段 | 专科累计（广东双档位）
+N_COLS_SINGLE = 3  # 分数 | 本段 | 累计（单档位省）
 
 NUM_PAT = re.compile(r"^\d+$")
 SCORE_PAT = re.compile(r"^(\d{3})(（含以上）|\+|及以上)?$")
@@ -90,7 +94,8 @@ def _curl_get(url: str, timeout: int = 60) -> bytes:
     """
     out = subprocess.run(
         ["curl", "-sSL", "--max-time", str(timeout), "-A", UA, url],
-        capture_output=True, check=False,
+        capture_output=True,
+        check=False,
     )
     if out.returncode != 0 or not out.stdout:
         raise RuntimeError(f"抓取失败（curl {out.returncode}）: {url}")
@@ -125,8 +130,7 @@ def http_get(url: str, timeout: int = 60, retries: int = 4) -> bytes:
             if not _is_error_page(r.content):
                 return r.content
             last = RuntimeError(f"站点返回错误页（{len(r.content)} 字节）: {url}")
-        except (requests.exceptions.SSLError,
-                requests.exceptions.ConnectionError) as exc:
+        except (requests.exceptions.SSLError, requests.exceptions.ConnectionError) as exc:
             # 证书链不兼容 / 连接被重置（TLS 指纹差异）都走 curl 兜底
             try:
                 blob = _curl_get(url, timeout)
@@ -144,8 +148,14 @@ def http_get(url: str, timeout: int = 60, retries: int = 4) -> bytes:
 
 _CHARSET_PAT = re.compile(rb'charset\s*=\s*["\']?([\w-]+)', re.I)
 # 声明名 -> 实际解码器（gb2312/gbk 是 gb18030 子集，统一用超集最稳）
-_ENC_ALIAS = {"gb2312": "gb18030", "gbk": "gb18030", "gb18030": "gb18030",
-              "utf8": "utf-8", "utf-8": "utf-8", "big5": "big5"}
+_ENC_ALIAS = {
+    "gb2312": "gb18030",
+    "gbk": "gb18030",
+    "gb18030": "gb18030",
+    "utf8": "utf-8",
+    "utf-8": "utf-8",
+    "big5": "big5",
+}
 
 
 def decode_html(blob: bytes) -> str:
@@ -182,7 +192,8 @@ def find_attachments(notice_url: str, kinds: str = "zip|pdf|xls|xlsx") -> list[d
     seen = set()
     for m in re.finditer(
         rf'<a[^>]*href="([^"]+?\.(?:{kinds}))"[^>]*>(.*?)</a>',
-        html, re.S | re.I,
+        html,
+        re.S | re.I,
     ):
         url, label = m.group(1), re.sub(r"<[^>]+>", "", m.group(2)).strip()
         if url.startswith("//"):
@@ -203,7 +214,7 @@ def sha256(blob: bytes) -> str:
 
 
 def now_iso() -> str:
-    return datetime.now(timezone.utc).isoformat(timespec="seconds")
+    return datetime.now(UTC).isoformat(timespec="seconds")
 
 
 # ---------------------------------------------------------------------------
@@ -219,7 +230,8 @@ def _rows_from_lines(
     """
     drop_keys = ("文化总分", "分数段人数", "累计人数", "本科加分", "专科加分", "含本、专科")
     lines = [
-        (x, y, t) for x, y, t in lines
+        (x, y, t)
+        for x, y, t in lines
         if not any(k in t for k in drop_keys) and not FOOTER_PAT.match(t)
     ]
     if not lines:
@@ -334,8 +346,10 @@ def _page_block_rows(page) -> list[list[int]]:
         return max(i for i, hx in enumerate(hxs) if x >= hx - 6)
 
     data = [
-        (x, y, t) for x, y, t in lines
-        if y < hy - 4 and not any(k in t for k in ("人数", "累计", "总分", "档分"))
+        (x, y, t)
+        for x, y, t in lines
+        if y < hy - 4
+        and not any(k in t for k in ("人数", "累计", "总分", "档分"))
         and not re.search(r"[省市]20\d\d\s*年", t)
     ]
     data.sort(key=lambda r: (-r[1], r[0]))
@@ -415,14 +429,13 @@ def parse_html_table(html: str, tracks: bool = False):
         ]
         m = re.fullmatch(r"(\d{3})", cells[0]) if cells else None
         mb = re.fullmatch(r"(\d{3})分?以下", cells[0]) if cells else None
-        if not m and not mb and cells:
-            # 官方常把关键批次线所在行标注成「520（特招线）」「441（本科线）」，
-            # 严格 fullmatch 会整行丢掉 -> 累计链断裂（福建 2025 就断在 520）。
-            # 取前导三位整数即可。两个例外必须让位，否则会污染口径：
-            # -「100以下」是表尾合计桶（交给下面的 mb 分支），不是某个具体分数；
-            # -「689-750」是顶部截断区间行，仍按 top_note 处理。
-            if not re.search(r"\d\s*[-—~－]\s*\d", cells[0]):
-                m = re.fullmatch(r"(\d{3})\D.*", cells[0])
+        # 官方常把关键批次线所在行标注成「520（特招线）」「441（本科线）」，
+        # 严格 fullmatch 会整行丢掉 -> 累计链断裂（福建 2025 就断在 520）。
+        # 取前导三位整数即可。两个例外必须让位，否则会污染口径：
+        # -「100以下」是表尾合计桶（交给下面的 mb 分支），不是某个具体分数；
+        # -「689-750」是顶部截断区间行，仍按 top_note 处理。
+        if not m and not mb and cells and not re.search(r"\d\s*[-—~－]\s*\d", cells[0]):
+            m = re.fullmatch(r"(\d{3})\D.*", cells[0])
         if m:
             nums = cells[1:]
             if len(nums) == 2 and all(n.isdigit() for n in nums):
@@ -434,21 +447,18 @@ def parse_html_table(html: str, tracks: bool = False):
         if mb:
             nums = cells[1:]
             if len(nums) in (2, 4) and all(n.isdigit() for n in nums):
-                below = {"score_below": int(mb.group(1)),
-                         "seg": int(nums[0]), "cum": int(nums[1])}
+                below = {"score_below": int(mb.group(1)), "seg": int(nums[0]), "cum": int(nums[1])}
     # 双轨优先：同一页不会两种列宽并存（除非源站改版留下脏行）
     if duals and len(duals) >= len(singles):
         primary = [[r[0], r[1], r[2]] for r in duals]
-        alt = {"label": "含全国性和地方性加分",
-               "rows": [[r[0], r[3], r[4]] for r in duals]}
+        alt = {"label": "含全国性和地方性加分", "rows": [[r[0], r[3], r[4]] for r in duals]}
         rows = primary
     else:
         rows, alt = singles, None
     if not rows:
         raise ValueError("HTML 表格未解析出任何数据行")
     # 末行与上一行同分且累计能接上 -> 「N 分以下」合计桶
-    if (len(rows) >= 2 and rows[-1][0] == rows[-2][0]
-            and rows[-1][2] == rows[-2][2] + rows[-1][1]):
+    if len(rows) >= 2 and rows[-1][0] == rows[-2][0] and rows[-1][2] == rows[-2][2] + rows[-1][1]:
         last = rows.pop()
         if alt:
             alt["rows"].pop()
@@ -490,8 +500,11 @@ def parse_xls_tracks(blob: bytes) -> dict[str, dict]:
             vals = [str(sh.cell_value(r, c)).strip() for c in range(sh.ncols)]
             if not (vals and "分数" in vals[0]):
                 continue
-            nxt = [str(sh.cell_value(r + 1, c)).strip() for c in range(sh.ncols)] \
-                if r + 1 < sh.nrows else []
+            nxt = (
+                [str(sh.cell_value(r + 1, c)).strip() for c in range(sh.ncols)]
+                if r + 1 < sh.nrows
+                else []
+            )
             if any("本段" in v for v in nxt) or any("本段" in v for v in vals):
                 hdr = r
                 break
@@ -504,9 +517,11 @@ def parse_xls_tracks(blob: bytes) -> dict[str, dict]:
             if v:
                 cur = v
             groups.append(cur)
-        sub_row = hdr + 1 if any(
-            "本段" in str(sh.cell_value(hdr + 1, c)) for c in range(sh.ncols)
-        ) else hdr
+        sub_row = (
+            hdr + 1
+            if any("本段" in str(sh.cell_value(hdr + 1, c)) for c in range(sh.ncols))
+            else hdr
+        )
         pairs = []
         for c in range(1, sh.ncols):
             sub = str(sh.cell_value(sub_row, c)).strip()
@@ -581,9 +596,16 @@ def validate_rows(rows: list[list[int]]) -> None:
 # ---------------------------------------------------------------------------
 # 组装：第三方文本转录页 -> doc
 # ---------------------------------------------------------------------------
-def doc_from_html_pages(province: str, year: int, pages: dict[str, str], *,
-                        scheme: str, data_source: str, note: str,
-                        source_url: str | None = None) -> dict:
+def doc_from_html_pages(
+    province: str,
+    year: int,
+    pages: dict[str, str],
+    *,
+    scheme: str,
+    data_source: str,
+    note: str,
+    source_url: str | None = None,
+) -> dict:
     """按 ``{科类: 文章 URL}`` 逐个抓 HTML 表格，强校验通过后组装成 doc。
 
     第三方文本转录省（如 gaokao.eol.cn）形态一致：单栏 ``<tr><td>`` 三列
@@ -598,8 +620,7 @@ def doc_from_html_pages(province: str, year: int, pages: dict[str, str], *,
         blobs.append(blob)
         rows, top, below = parse_html_table(html_src)
         validate_rows(rows)
-        blk: dict = {"rows": rows, "source_url": url,
-                     "source_sha256": sha256(blob)}
+        blk: dict = {"rows": rows, "source_url": url, "source_sha256": sha256(blob)}
         if top:
             blk["top_note"] = top
         if below:
@@ -624,8 +645,9 @@ def doc_from_html_pages(province: str, year: int, pages: dict[str, str], *,
 # ---------------------------------------------------------------------------
 # 落盘
 # ---------------------------------------------------------------------------
-def parse_html_column_pairs(html: str, tracks: dict[str, tuple[int, int]],
-                            score_col: int = 0) -> dict[str, dict]:
+def parse_html_column_pairs(
+    html: str, tracks: dict[str, tuple[int, int]], score_col: int = 0
+) -> dict[str, dict]:
     """从 HTML 表格按「列对」抽取多条档位轨（河北物理/历史、海南全体/选考等）。
 
     ``tracks`` 形如 ``{"物理类": (1, 2), "历史类": (3, 4)}``，值为
@@ -635,6 +657,7 @@ def parse_html_column_pairs(html: str, tracks: dict[str, tuple[int, int]],
     返回 ``{track: {"rows": [[score, seg, cum], ...], "top_note": str}}``，
     每条轨独立强校验；任一轨校验不过则整条丢弃（记入 ``_rejected``），不落半份。
     """
+
     def cells_of(tr: str) -> list[str]:
         return [
             re.sub(r"\s+", "", unescape(re.sub(r"<[^>]+>", "", c)))

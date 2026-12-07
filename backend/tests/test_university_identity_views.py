@@ -3,14 +3,15 @@
 原型 university 页 = 一个实体源 + 5 身份视图 tab + 随身份切换功能区 + 动态详情抽屉。
 铁律：身份视图是筛选不是实体；军校分数绝不臆造（空态）；不新建院校表/端点。
 """
+
 import os
 import sys
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
-import main
 from fastapi.testclient import TestClient
 
+import main
 from tests.helpers import ready_headers
 
 c = TestClient(main.app)
@@ -29,6 +30,7 @@ def test_identity_counts_five_views():
 def test_all_five_identity_filters_return_rows():
     h = ready_headers(c)
     from services import unified_universities as UU
+
     counts = c.get("/api/admin/universities/identity-counts", headers=h).json()
     for ident in ("military", "police", "justice", "elite"):
         r = c.get(f"/api/admin/universities?identity={ident}&page_size=3", headers=h)
@@ -61,6 +63,7 @@ def test_military_score_empty_never_fabricates():
     """军校录取分当前为空 → 空态说明存在且无样例分数。"""
     from services import entity_registry as ER
     from services import unified_universities as UU
+
     mil = UU.military()[0]["code"]
     score = ER.detail("university", mil)["relations"]["score"]
     assert len(score["rows"]) == 0

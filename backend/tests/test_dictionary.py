@@ -4,14 +4,15 @@
 铁律：值从权威源/源码常量实时读取，不臆造；代码级配置只读，
 不留假编辑按钮；可编辑项复用 ground-rules 写入并记 data_changes 审计。
 """
+
 import os
 import sys
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
-import main
 from fastapi.testclient import TestClient
 
+import main
 from routers.admin import _build_dictionary
 from tests.helpers import ready_headers
 
@@ -23,12 +24,18 @@ def test_dictionary_is_six_groups_26_items():
     assert len(groups) == 6
     assert sum(g["count"] for g in groups) == 26
     assert [g["group"] for g in groups] == [
-        "region", "edu", "exam", "biz", "content", "sys",
+        "region",
+        "edu",
+        "exam",
+        "biz",
+        "content",
+        "sys",
     ]
 
 
 def test_dictionary_thresholds_are_real_source_constants():
     from services import admission as A
+
     biz = {i["key"]: i for g in _build_dictionary() if g["group"] == "biz" for i in g["items"]}
     assert biz["tier.safety"]["value"] == str(A.SAFETY_RATIO)
     assert biz["tier.match"]["value"] == f"{A.MATCH_HI:.2f}"
@@ -54,6 +61,7 @@ def test_editable_items_map_to_ground_rules_namespace():
 
 def test_roles_enum_reflects_permissions_constants():
     from services import permissions as PERM
+
     sys_group = next(g for g in _build_dictionary() if g["group"] == "sys")
     role_item = next(i for i in sys_group["items"] if i["key"] == "sys.role")
     for role in PERM.ROLES:

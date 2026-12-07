@@ -6,6 +6,7 @@
 - major_groups 的排除集合由配置生成，与旧硬编码等价；
 - 中外合作保留普通池但带学费提示。
 """
+
 import os
 import sys
 
@@ -19,7 +20,15 @@ def test_all_types_configured():
     c = SA.coverage()
     assert c["ok"] is True
     assert c["total"] == 7
-    for name in ("军校", "警校/公安类", "公费师范生", "定向士官", "艺术类", "体育类", "中外合作办学"):
+    for name in (
+        "军校",
+        "警校/公安类",
+        "公费师范生",
+        "定向士官",
+        "艺术类",
+        "体育类",
+        "中外合作办学",
+    ):
         assert SA.get(name), name
 
 
@@ -43,6 +52,7 @@ def test_qualification_note_present():
 
 def test_major_groups_non_general_from_config():
     from services import major_groups as MG
+
     # 配置生成的排除集合至少覆盖原硬编码的四类
     for name in ("军校", "警校/公安类", "公费师范生", "定向士官"):
         assert name in MG._NON_GENERAL

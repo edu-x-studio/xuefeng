@@ -6,6 +6,7 @@
      那等于把判断推回给用户，等于还要靠人解释；
   3. 缺数据时不许编校名（推算基线没有校名，就别写「（None）」）。
 """
+
 from fastapi.testclient import TestClient
 
 import main
@@ -13,13 +14,25 @@ import main
 client = TestClient(main.app)
 
 # 结论面（headline / stance / guard）上不允许出现的措辞
-HEDGES = ("仅供参考", "以考试院为准", "以各省", "可能", "大概", "也许",
-          "建议你", "自行判断", "不构成", "非录取结论", "估算")
+HEDGES = (
+    "仅供参考",
+    "以考试院为准",
+    "以各省",
+    "可能",
+    "大概",
+    "也许",
+    "建议你",
+    "自行判断",
+    "不构成",
+    "非录取结论",
+    "估算",
+)
 
 
 def get(province, subject, rank):
-    return client.get("/api/verdict", params={
-        "province": province, "subject": subject, "user_rank": rank})
+    return client.get(
+        "/api/verdict", params={"province": province, "subject": subject, "user_rank": rank}
+    )
 
 
 def decision_surface(d: dict) -> str:
@@ -87,9 +100,14 @@ def test_estimated_province_has_no_none_in_copy():
 
 def test_decision_surface_has_no_hedging_words():
     """结论面零对冲：四种结局逐一检查。"""
-    for p, s, rk in (("广东", "物理类", 3000), ("广东", "物理类", 40000),
-                     ("广东", "物理类", 70000), ("广东", "物理类", 200000),
-                     ("广东", "物理类", 600000), ("河南", "物理类", 120000)):
+    for p, s, rk in (
+        ("广东", "物理类", 3000),
+        ("广东", "物理类", 40000),
+        ("广东", "物理类", 70000),
+        ("广东", "物理类", 200000),
+        ("广东", "物理类", 600000),
+        ("河南", "物理类", 120000),
+    ):
         d = get(p, s, rk).json()
         text = decision_surface(d)
         for w in HEDGES:

@@ -9,9 +9,9 @@
 - ``describe(province)``：该省批次体系说明；
 - ``coverage()``。
 """
+
 from __future__ import annotations
 
-import json
 import os
 
 _DATA = os.path.join(os.path.dirname(__file__), "..", "data", "batch_taxonomy.json")
@@ -50,8 +50,13 @@ def mapping_for(province: str, tier: str) -> dict:
     group = _group_for(province)
     m = group.get(tier)
     if m is None:
-        return {"tier": tier, "official": "", "label": "", "available": False,
-                "note": f"{province} 无「{tier}」这一档（官方批次体系不同）"}
+        return {
+            "tier": tier,
+            "official": "",
+            "label": "",
+            "available": False,
+            "note": f"{province} 无「{tier}」这一档（官方批次体系不同）",
+        }
     return {
         "tier": tier,
         "official": m.get("official", ""),

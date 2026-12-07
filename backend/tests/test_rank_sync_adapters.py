@@ -6,6 +6,7 @@
 2. 河南第三方文本解析（parse_html_table）——单栏 <tr><td> 三列，build 出的 doc
    结构正确、data_source=third_party_text、两科均通过强校验。
 """
+
 from __future__ import annotations
 
 import sys
@@ -16,10 +17,9 @@ from unittest import mock
 _BACKEND = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(_BACKEND))
 
-from rank_sync.common import validate_rows  # noqa: E402
-import rank_sync.provinces.shanxi as shanxi  # noqa: E402
 import rank_sync.provinces.henan as henan  # noqa: E402
-
+import rank_sync.provinces.shanxi as shanxi  # noqa: E402
+from rank_sync.common import validate_rows  # noqa: E402
 
 # 山西双栏合成：左栏 650/649/648，右栏 647/646/645（跨栏连续，累计链不断）
 _SHANXI_HTML = """
@@ -44,13 +44,20 @@ _HENAN_HTML = """
 
 def test_shanxi_double_table_parse():
     rows = shanxi._parse_double_table(_SHANXI_HTML)
-    assert rows == [[650, 5, 5], [649, 3, 8], [648, 2, 10],
-                    [647, 4, 14], [646, 1, 15], [645, 6, 21]], rows
+    assert rows == [
+        [650, 5, 5],
+        [649, 3, 8],
+        [648, 2, 10],
+        [647, 4, 14],
+        [646, 1, 15],
+        [645, 6, 21],
+    ], rows
     validate_rows(rows)  # 不抛异常即通过
 
 
 def test_shanxi_registry_and_years():
     import rank_sync.provinces as P
+
     assert P.REGISTRY["山西"] is shanxi
     assert P.REGISTRY["河南"] is henan
     assert shanxi.PROVINCE == "山西" and shanxi.STATUS == "ready"
@@ -66,7 +73,7 @@ def test_henan_parse_third_party_text():
     assert doc["meta"]["data_source"] == "third_party_text"
     assert doc["meta"]["province"] == "河南"
     assert set(doc["subjects"]) == {"文科", "理科"}
-    for subj, blk in doc["subjects"].items():
+    for _subj, blk in doc["subjects"].items():
         assert blk["source_url"].startswith("http")
         validate_rows(blk["rows"])
         assert blk["rows"][0][0] == 700  # 顶分降序首位
@@ -74,6 +81,7 @@ def test_henan_parse_third_party_text():
 
 def test_henan_registry():
     import rank_sync.provinces as P
+
     assert P.REGISTRY["河南"] is henan
     assert henan.STATUS == "ready"
 
@@ -107,15 +115,17 @@ _JIANGSU_HTML = """
 def test_html_table_annotated_score_rows():
     """「520（特招线）」这类标注行必须取前导整数，丢掉会让累计链断裂。"""
     from rank_sync.common import parse_html_table
+
     rows, top, _below = parse_html_table(_FUJIAN_HTML)
     assert [r[0] for r in rows] == [522, 521, 520, 519], rows
-    validate_rows(rows)                    # 含 520 后累计链连续
-    assert top == "522↑"                   # 区间行 689-750 仍按顶部截断桶处理
+    validate_rows(rows)  # 含 520 后累计链连续
+    assert top == "522↑"  # 区间行 689-750 仍按顶部截断桶处理
 
 
 def test_html_table_nbsp_entities():
     """&nbsp; 是实体不是空白，必须先 unescape，否则整页 0 行。"""
     from rank_sync.common import parse_html_table
+
     rows, top, _below = parse_html_table(_JIANGSU_HTML)
     assert rows == [[657, 16, 125], [656, 15, 140]], rows
     validate_rows(rows)
@@ -125,8 +135,14 @@ def test_html_table_nbsp_entities():
 # 9 个第三方文本转录省（四川/河北/江苏/福建/云南/贵州/甘肃/天津/海南）
 # ---------------------------------------------------------------------------
 NEW_PROVS = {
-    "四川": "sichuan", "河北": "hebei", "江苏": "jiangsu", "福建": "fujian",
-    "云南": "yunnan", "贵州": "guizhou", "甘肃": "gansu", "天津": "tianjin",
+    "四川": "sichuan",
+    "河北": "hebei",
+    "江苏": "jiangsu",
+    "福建": "fujian",
+    "云南": "yunnan",
+    "贵州": "guizhou",
+    "甘肃": "gansu",
+    "天津": "tianjin",
     "海南": "hainan",
 }
 
@@ -142,10 +158,11 @@ _SYN_TABLE = """
 
 def test_new_adapters_registered():
     import rank_sync.provinces as P
+
     for prov, mod_name in NEW_PROVS.items():
         mod = P.REGISTRY.get(prov)
         assert mod is not None, f"{prov} 未注册"
-        assert mod.PROVINCE == prov and mod.STATUS == "ready"
+        assert prov == mod.PROVINCE and mod.STATUS == "ready"
         assert mod.SUBJECTS, f"{prov} 缺 SUBJECTS"
         assert mod.PAGES, f"{prov} 缺 PAGES"
         assert mod.__name__.endswith(mod_name)
@@ -154,19 +171,21 @@ def test_new_adapters_registered():
 def test_new_adapters_never_claim_official():
     """治理红线：第三方文本转录绝不能标 official，且每行都要能溯源。"""
     import rank_sync.provinces as P
+
     for prov in NEW_PROVS:
         mod = P.REGISTRY[prov]
         assert mod.DATA_SOURCE == "third_party_text", prov
         for year, pages in mod.PAGES.items():
             assert isinstance(year, int) and 2020 <= year <= 2030
-            for subj, url in pages.items():
+            for _subj, url in pages.items():
                 assert url.startswith("https://"), (prov, url)
-                assert "eol.cn" in url, (prov, url)   # 溯源域名留痕
+                assert "eol.cn" in url, (prov, url)  # 溯源域名留痕
 
 
 def test_new_adapters_known_gaps_declared():
     """解封不等于全覆盖：缺的年份必须显式登记，不能静默变成「该年无数据」。"""
     import rank_sync.provinces as P
+
     for prov in NEW_PROVS:
         mod = P.REGISTRY[prov]
         declared = set(mod.PAGES) | set(mod.KNOWN_GAPS)
@@ -178,6 +197,7 @@ def test_new_adapters_known_gaps_declared():
 def test_new_adapters_parse_offline():
     """合成 HTML 跑通 doc 组装：结构、溯源、强校验、data_source 全对。"""
     import rank_sync.provinces as P
+
     for prov in NEW_PROVS:
         mod = P.REGISTRY[prov]
         for year in mod.PAGES:
@@ -194,6 +214,7 @@ def test_new_adapters_parse_offline():
 
 def test_new_adapters_raise_on_gap_year():
     import rank_sync.provinces as P
+
     for prov in NEW_PROVS:
         mod = P.REGISTRY[prov]
         for year, why in mod.KNOWN_GAPS.items():
@@ -209,6 +230,7 @@ def test_new_adapters_raise_on_gap_year():
 def test_overview_counts_after_unblock():
     """看板：9 个 eol 转录省 + 新疆全部从 blocked 转到 ready，硬阻碍只剩西藏。"""
     from rank_sync import BLOCKED, overview
+
     ov = overview()
     for prov in list(NEW_PROVS) + ["新疆"]:
         assert prov not in BLOCKED, prov
@@ -237,6 +259,7 @@ _XJ_HTML = """
 def test_xinjiang_splits_subjects_and_filters_year():
     """同表混装文理，必须按科类列分组；且要用年份列过滤，不能串年。"""
     import rank_sync.provinces as P
+
     xj = P.REGISTRY["新疆"]
     assert xj.DATA_SOURCE == "third_party_text"
     grouped = xj._parse_gk100_table(_XJ_HTML, 2025)
@@ -250,6 +273,7 @@ def test_xinjiang_splits_subjects_and_filters_year():
 
 def test_xinjiang_parse_offline():
     import rank_sync.provinces as P
+
     xj = P.REGISTRY["新疆"]
     with mock.patch("rank_sync.common.http_get_html", return_value=_XJ_HTML):
         doc = xj.parse(2025)

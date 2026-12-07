@@ -15,6 +15,7 @@ in_general_pool=False。公安院校属教育部名单、用真实标识码，�
 
 用法：cd backend && python scripts/build_unified_universities.py
 """
+
 from __future__ import annotations
 
 import json
@@ -63,9 +64,7 @@ def build() -> dict:
     for item in pol_reg.get("police", []) + pol_reg.get("justice", []):
         police_by_code[item["code"]] = item
     # 更名映射：code → {canonical, aliases}
-    rename_by_code = {
-        v["code"]: v for v in pol_reg.get("rename_map", {}).values()
-    }
+    rename_by_code = {v["code"]: v for v in pol_reg.get("rename_map", {}).values()}
     # 排除集（消防专科等，已非公安院校）
     excluded_codes = {v["code"] for v in pol_reg.get("excluded", {}).values()}
     # 合并旧校（安徽公安职业学院等升格前 code）：不标公安、不进普通池
@@ -77,7 +76,7 @@ def build() -> dict:
     alias_to_canon = dict(mil_reg.get("aliases", {}))
     for m in mil_reg["military"]:
         # v3 用 aliases，v2 用 alias，兼容两者（F-B2 证据化升级）
-        for a in (m.get("aliases") or m.get("alias") or []):
+        for a in m.get("aliases") or m.get("alias") or []:
             alias_to_canon[a] = m["name"]
     canon_names = {m["name"] for m in mil_reg["military"]}
 
@@ -103,8 +102,18 @@ def build() -> dict:
         web = websites.get(code, {})
         merged = merged_codes.get(code)
         # is_police 仅公安类为 True；司法类 police_type="司法"、is_police=False
-        is_police = bool(pol) and pol.get("type") == "公安" and code not in excluded_codes and code not in merged_codes
-        is_justice = bool(pol) and pol.get("type") == "司法" and code not in excluded_codes and code not in merged_codes
+        is_police = (
+            bool(pol)
+            and pol.get("type") == "公安"
+            and code not in excluded_codes
+            and code not in merged_codes
+        )
+        is_justice = (
+            bool(pol)
+            and pol.get("type") == "司法"
+            and code not in excluded_codes
+            and code not in merged_codes
+        )
         row = {
             "code": code,
             "name": name,
@@ -125,14 +134,18 @@ def build() -> dict:
             "in_general_pool": not bool(merged),
             # F0/F1/F2 核心字段：身份优先判定主管类别，避免文本误判（如空军装备部高职）
             "supervisor_category": (
-                "公安部" if is_police else
-                "司法部" if is_justice else
-                DC.supervisor_category(belong)
+                "公安部"
+                if is_police
+                else "司法部"
+                if is_justice
+                else DC.supervisor_category(belong)
             ),
             "is_police": is_police,
             "police_type": ((pol or {}).get("type", "") if (is_police or is_justice) else ""),
             "aliases": aliases,
-            "website": web.get("website", "") or (pol or {}).get("website", "") or u.get("website", ""),
+            "website": web.get("website", "")
+            or (pol or {}).get("website", "")
+            or u.get("website", ""),
             "links": web.get("links", []),
             "website_source": web.get("source_tier", ""),
             "website_sha256": web.get("sha256", ""),
@@ -152,29 +165,33 @@ def build() -> dict:
             continue
         code = VIRTUAL_GROUPS.get(name, "X_" + str(abs(hash(name)) % 10**8))
         kind = "virtual_group" if name in VIRTUAL_GROUPS else "special"
-        rows.append({
-            "code": code,
-            "name": name,
-            "short": e.get("short", ""),
-            "province": e.get("province", ""),
-            "city": e.get("city", ""),
-            "level": "本科",
-            "nature": e.get("type", ""),
-            "category": e.get("category", ""),
-            "belong": e.get("belong", ""),
-            "is_985": bool(e.get("is_985")),
-            "is_211": bool(e.get("is_211")),
-            "is_dfc": bool(e.get("is_dfc")),
-            "in_national_list": False,
-            "in_elite_list": True,
-            "is_military": False,
-            "identity_type": kind,
-            "in_general_pool": True,
-            "supervisor_category": DC.supervisor_category(e.get("belong", "")),
-            "is_police": False, "police_type": "", "aliases": [],
-            "website": web_reg and websites.get(code, {}).get("website", "") or "",
-            "links": websites.get(code, {}).get("links", []),
-        })
+        rows.append(
+            {
+                "code": code,
+                "name": name,
+                "short": e.get("short", ""),
+                "province": e.get("province", ""),
+                "city": e.get("city", ""),
+                "level": "本科",
+                "nature": e.get("type", ""),
+                "category": e.get("category", ""),
+                "belong": e.get("belong", ""),
+                "is_985": bool(e.get("is_985")),
+                "is_211": bool(e.get("is_211")),
+                "is_dfc": bool(e.get("is_dfc")),
+                "in_national_list": False,
+                "in_elite_list": True,
+                "is_military": False,
+                "identity_type": kind,
+                "in_general_pool": True,
+                "supervisor_category": DC.supervisor_category(e.get("belong", "")),
+                "is_police": False,
+                "police_type": "",
+                "aliases": [],
+                "website": web_reg and websites.get(code, {}).get("website", "") or "",
+                "links": websites.get(code, {}).get("links", []),
+            }
+        )
 
     # G3a：权威军校池——22 所现役名称，来自 military_registry.json（阳光高考官方名单）。
     # 每所带 source_url / source_tier（official_transcribed），旧名作 alias，
@@ -189,61 +206,82 @@ def build() -> dict:
             if a in elite_by_name:
                 inherited = elite_by_name[a]
                 break
-        rows.append({
-            "code": m["code"],
-            "name": name,
-            "short": inherited.get("short", ""),
-            "province": inherited.get("province", ""),
-            "city": m.get("city", "") or inherited.get("city", ""),
-            "level": "本科",
-            "nature": "公办",
-            "category": "军事",
-            "belong": "军队",
-            "is_985": bool(m.get("is_985") or inherited.get("is_985")),
-            "is_211": bool(m.get("is_211") or inherited.get("is_211")),
-            "is_dfc": bool(inherited.get("is_dfc")),
-            "in_national_list": False,
-            "in_elite_list": any(a in elite_by_name for a in aliases) or name in elite_by_name,
-            "is_military": True,
-            "identity_type": "military",
-            "in_general_pool": False,
-            "supervisor_category": "军校",
-            "is_police": False, "police_type": "",
-            "aliases": aliases,
-            "group": m.get("group", ""),
-            "group_label": next((g["label"] for g in mil_reg.get("groups", []) if g["key"] == m.get("group")), ""),
-            "detail_url": m.get("detail_url", ""),
-            "mil_note": m.get("note", ""),
-            "source_url": m_meta["source_url"],
-            "source_org": m_meta["source_org"],
-            "source_tier": m_meta["source_tier"],
-            "source_title": m_meta["source_title"],
-            "cross_checks": m_meta.get("cross_checks", []),
-            "website": websites.get(m["code"], {}).get("website", ""),
-            "links": websites.get(m["code"], {}).get("links", []),
-            "website_source": websites.get(m["code"], {}).get("source_tier", ""),
-            "website_sha256": websites.get(m["code"], {}).get("sha256", ""),
-            "website_verified_at": websites.get(m["code"], {}).get("verified_at", ""),
-        })
+        rows.append(
+            {
+                "code": m["code"],
+                "name": name,
+                "short": inherited.get("short", ""),
+                "province": inherited.get("province", ""),
+                "city": m.get("city", "") or inherited.get("city", ""),
+                "level": "本科",
+                "nature": "公办",
+                "category": "军事",
+                "belong": "军队",
+                "is_985": bool(m.get("is_985") or inherited.get("is_985")),
+                "is_211": bool(m.get("is_211") or inherited.get("is_211")),
+                "is_dfc": bool(inherited.get("is_dfc")),
+                "in_national_list": False,
+                "in_elite_list": any(a in elite_by_name for a in aliases) or name in elite_by_name,
+                "is_military": True,
+                "identity_type": "military",
+                "in_general_pool": False,
+                "supervisor_category": "军校",
+                "is_police": False,
+                "police_type": "",
+                "aliases": aliases,
+                "group": m.get("group", ""),
+                "group_label": next(
+                    (g["label"] for g in mil_reg.get("groups", []) if g["key"] == m.get("group")),
+                    "",
+                ),
+                "detail_url": m.get("detail_url", ""),
+                "mil_note": m.get("note", ""),
+                "source_url": m_meta["source_url"],
+                "source_org": m_meta["source_org"],
+                "source_tier": m_meta["source_tier"],
+                "source_title": m_meta["source_title"],
+                "cross_checks": m_meta.get("cross_checks", []),
+                "website": websites.get(m["code"], {}).get("website", ""),
+                "links": websites.get(m["code"], {}).get("links", []),
+                "website_source": websites.get(m["code"], {}).get("source_tier", ""),
+                "website_sha256": websites.get(m["code"], {}).get("sha256", ""),
+                "website_verified_at": websites.get(m["code"], {}).get("verified_at", ""),
+            }
+        )
 
     # F1：教育部名单底表未收录的公安新校（如海南警察学院，教发函 2025-303）
     for ns in pol_reg.get("new_schools", []):
         web = websites.get(ns["code"], {})
-        rows.append({
-            "code": ns["code"], "name": ns["name"], "short": "",
-            "province": ns.get("province", ""), "city": ns.get("city", ""),
-            "level": ns.get("level", "本科"), "nature": ns.get("nature", "公办"),
-            "category": "公安", "belong": ns.get("belong", ""),
-            "is_985": False, "is_211": False, "is_dfc": False,
-            "in_national_list": True, "in_elite_list": False,
-            "is_military": False, "identity_type": "national", "in_general_pool": True,
-            "supervisor_category": DC.supervisor_category(ns.get("belong", "")),
-            "is_police": True, "police_type": ns.get("police_type", "公安"), "aliases": [],
-            "website": web.get("website", "") or ns.get("website", ""),
-            "links": web.get("links", []),
-            "source_tier": pol_reg.get("meta", {}).get("source_tier", ""),
-            "note": ns.get("note", ""), "authority": ns.get("authority", ""),
-        })
+        rows.append(
+            {
+                "code": ns["code"],
+                "name": ns["name"],
+                "short": "",
+                "province": ns.get("province", ""),
+                "city": ns.get("city", ""),
+                "level": ns.get("level", "本科"),
+                "nature": ns.get("nature", "公办"),
+                "category": "公安",
+                "belong": ns.get("belong", ""),
+                "is_985": False,
+                "is_211": False,
+                "is_dfc": False,
+                "in_national_list": True,
+                "in_elite_list": False,
+                "is_military": False,
+                "identity_type": "national",
+                "in_general_pool": True,
+                "supervisor_category": DC.supervisor_category(ns.get("belong", "")),
+                "is_police": True,
+                "police_type": ns.get("police_type", "公安"),
+                "aliases": [],
+                "website": web.get("website", "") or ns.get("website", ""),
+                "links": web.get("links", []),
+                "source_tier": pol_reg.get("meta", {}).get("source_tier", ""),
+                "note": ns.get("note", ""),
+                "authority": ns.get("authority", ""),
+            }
+        )
 
     codes = [r["code"] for r in rows]
     assert len(codes) == len(set(codes)), "院校 code 必须唯一"
@@ -274,8 +312,12 @@ def main() -> int:
     with open(OUT, "w", encoding="utf-8") as f:
         json.dump(out, f, ensure_ascii=False, indent=1)
     m = out["meta"]
-    print(f"统一院校主数据：{m['total']} 所（国家名单 {m['national_count']} + 特例 {m['total'] - m['national_count']}）")
-    print(f"985: {sum(1 for u in out['universities'] if u['is_985'])} 所，军校: {m['military_count']} 所（{m['military_data_date']} 阳光高考官方名单）")
+    print(
+        f"统一院校主数据：{m['total']} 所（国家名单 {m['national_count']} + 特例 {m['total'] - m['national_count']}）"
+    )
+    print(
+        f"985: {sum(1 for u in out['universities'] if u['is_985'])} 所，军校: {m['military_count']} 所（{m['military_data_date']} 阳光高考官方名单）"
+    )
     print(f"写出：{OUT}")
     return 0
 

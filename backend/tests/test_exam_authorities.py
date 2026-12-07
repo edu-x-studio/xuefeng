@@ -6,6 +6,7 @@
 - 适配器第三方 SITE 经 resolving() 换成官方入口；
 - 依据教育部官方发布的 31 省考试机构网址清单。
 """
+
 import os
 import sys
 
@@ -43,7 +44,19 @@ def test_third_party_never_official():
 def test_mirror_provinces_flagged():
     c = EA.coverage()
     assert c["mirror_count"] == 11
-    for p in ("福建", "甘肃", "贵州", "海南", "河北", "河南", "江苏", "四川", "天津", "云南", "新疆"):
+    for p in (
+        "福建",
+        "甘肃",
+        "贵州",
+        "海南",
+        "河北",
+        "河南",
+        "江苏",
+        "四川",
+        "天津",
+        "云南",
+        "新疆",
+    ):
         assert p in c["mirror_provinces"]
         info = EA.source_for(p)
         assert info["official_is_official"] is True
@@ -66,9 +79,10 @@ def test_resolving_keeps_already_official():
 
 def test_source_archive_gaps_use_official_links():
     """缺口扫描的 source_url 必须是官方，哪怕适配器 SITE 是第三方。"""
-    from services import source_archive as SA
     from db.database import session_scope
     from db.models import SourceArtifact
+    from services import source_archive as SA
+
     with session_scope() as s:
         s.query(SourceArtifact).delete(synchronize_session=False)
     try:
@@ -77,7 +91,7 @@ def test_source_archive_gaps_use_official_links():
         with session_scope() as s:
             rows = s.query(SourceArtifact).all()
         off = sum(1 for x in rows if EA.is_official(x.source_url or ""))
-        third = [x for x in rows if (x.source_url and not EA.is_official(x.source_url))]
+        [x for x in rows if (x.source_url and not EA.is_official(x.source_url))]
         # 福建/河南等历史第三方源的缺口行，链接都应已换成官方
         assert off > 0
         assert all("eol.cn" not in (x.source_url or "") for x in rows)
@@ -89,6 +103,7 @@ def test_source_archive_gaps_use_official_links():
 
 def test_coverage_matrix_links_official():
     from services import data_lineage as DL
+
     r = DL.coverage()
     found = 0
     for row in r["matrix"]:

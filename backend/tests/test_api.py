@@ -1,9 +1,9 @@
 """后端 API + P2 逻辑测试（FastAPI TestClient，无需起服务）。运行：pytest -q。"""
-import main
-from fastapi.testclient import TestClient
 
+from fastapi.testclient import TestClient
 from sqlalchemy import delete
 
+import main
 from db import repository as repo
 from db import session_scope
 from db.models import SchoolLine
@@ -36,13 +36,16 @@ def test_data_lineage_endpoint():
 
 
 def test_majors_and_resources():
-    assert c.get("/api/majors").json()["count"] >= 200   # S4 38 → 131，S7-D → 212
+    assert c.get("/api/majors").json()["count"] >= 200  # S4 38 → 131，S7-D → 212
     assert c.get("/api/resources", params={"cat": "tool"}).json()["count"] == 5
     assert c.get("/api/resources", params={"cat": "mind"}).json()["count"] == 5
 
 
 def test_admission_search_structure():
-    r = c.get("/api/admission/search", params={"province": "河南", "subject": "物理类", "user_rank": 40000})
+    r = c.get(
+        "/api/admission/search",
+        params={"province": "河南", "subject": "物理类", "user_rank": 40000},
+    )
     assert r.status_code == 200
     j = r.json()
     for key in ("reach", "match", "safe"):
@@ -54,18 +57,28 @@ def test_admission_search_structure():
 
 
 def test_admission_search_unknown_province():
-    r = c.get("/api/admission/search", params={"province": "火星", "subject": "物理类", "user_rank": 100})
+    r = c.get(
+        "/api/admission/search", params={"province": "火星", "subject": "物理类", "user_rank": 100}
+    )
     assert r.status_code == 404
 
 
 def test_verify_reachability_high():
-    r = c.post("/api/verify", json={"province": "河南", "subject": "物理类", "user_rank": 30000, "major_name": "计算机科学与技术"})
+    r = c.post(
+        "/api/verify",
+        json={
+            "province": "河南",
+            "subject": "物理类",
+            "user_rank": 30000,
+            "major_name": "计算机科学与技术",
+        },
+    )
     assert r.status_code == 200
     j = r.json()
     assert j["view"] == "recommend"
     # S0：证据一致性因缺校线趋势恒为 unverified，不再给 aligned/conflict
     assert j["alignment"] in ALLOWED_ALIGNMENT
-    assert j["reachability"] == "high"   # 位次可达 985/211 层次
+    assert j["reachability"] == "high"  # 位次可达 985/211 层次
     assert j["best_reachable"]["tier"] in ("985", "211")
     # 治理字段已随 content.json 升级补齐
     assert j["evidence_grade"] == "A"
@@ -73,17 +86,33 @@ def test_verify_reachability_high():
 
 
 def test_verify_reachability_low_tier():
-    r = c.post("/api/verify", json={"province": "河南", "subject": "物理类", "user_rank": 210000, "major_name": "临床医学"})
+    r = c.post(
+        "/api/verify",
+        json={
+            "province": "河南",
+            "subject": "物理类",
+            "user_rank": 210000,
+            "major_name": "临床医学",
+        },
+    )
     assert r.status_code == 200
     j = r.json()
     assert j["alignment"] in ALLOWED_ALIGNMENT
-    assert j["reachability"] == "low"   # 位次只够二本/专科
+    assert j["reachability"] == "low"  # 位次只够二本/专科
     assert j["best_reachable"]["tier"] in ("普通二本", "专科")
 
 
 def test_verify_avoid_low_tier_is_reachability_not_conflict():
     # 避坑专业 + 低位次：S0 之前误报「冲突」，现在是诚实的 reachability=low，alignment 恒 unverified
-    r = c.post("/api/verify", json={"province": "河南", "subject": "物理类", "user_rank": 280000, "major_name": "生物工程"})
+    r = c.post(
+        "/api/verify",
+        json={
+            "province": "河南",
+            "subject": "物理类",
+            "user_rank": 280000,
+            "major_name": "生物工程",
+        },
+    )
     assert r.status_code == 200
     j = r.json()
     assert j["alignment"] in ALLOWED_ALIGNMENT
@@ -92,7 +121,15 @@ def test_verify_avoid_low_tier_is_reachability_not_conflict():
 
 
 def test_verify_unknown_major():
-    r = c.post("/api/verify", json={"province": "河南", "subject": "物理类", "user_rank": 1000, "major_name": "不存在专业"})
+    r = c.post(
+        "/api/verify",
+        json={
+            "province": "河南",
+            "subject": "物理类",
+            "user_rank": 1000,
+            "major_name": "不存在专业",
+        },
+    )
     assert r.status_code == 404
 
 
@@ -117,8 +154,15 @@ def test_school_line_authority_split_in_health():
 
 def test_verify_raw_records_carry_data_source_and_summary():
     """S5-A：核验结果逐条校线带 data_source/source_label，并带整体权威摘要。"""
-    r = c.post("/api/verify", json={"province": "河南", "subject": "物理类", "user_rank": 40000,
-                                    "major_name": "计算机科学与技术"})
+    r = c.post(
+        "/api/verify",
+        json={
+            "province": "河南",
+            "subject": "物理类",
+            "user_rank": 40000,
+            "major_name": "计算机科学与技术",
+        },
+    )
     assert r.status_code == 200
     j = r.json()
     assert j["school_line_grade"] == "estimated_real"
@@ -138,7 +182,15 @@ def test_official_batch_line_used():
     # 河南物理 普通一本 应命中官方省控线（阳光高考 2026 转录，分数权威）；
     # 省控线主表不含位次，min_rank 保留 estimated 基线值（>0，不置 0）
     # 用「汉语言文学」（难度系数 identity）做精确断言
-    r = c.post("/api/verify", json={"province": "河南", "subject": "物理类", "user_rank": 30000, "major_name": "汉语言文学"})
+    r = c.post(
+        "/api/verify",
+        json={
+            "province": "河南",
+            "subject": "物理类",
+            "user_rank": 30000,
+            "major_name": "汉语言文学",
+        },
+    )
     assert r.status_code == 200
     j = r.json()
     yiben = next((t for t in j["tiers"] if t["tier"] == "普通一本"), None)
@@ -148,14 +200,22 @@ def test_official_batch_line_used():
     # 985 为学校层级，6 省已接入官方入门投档位次（旧文件，带真实位次）→ official
     top = next((t for t in j["tiers"] if t["tier"] == "985"), None)
     assert top["data_source"] == "official"
-    assert top["min_rank"] == 44463   # 河南物理 985 入门：中国农业大学(中外合作)
+    assert top["min_rank"] == 44463  # 河南物理 985 入门：中国农业大学(中外合作)
     # 211 同理
     t211 = next((t for t in j["tiers"] if t["tier"] == "211"), None)
     assert t211["data_source"] == "official"
     assert t211["min_rank"] == 133259  # 河南物理 211 入门：西藏大学
 
     # 热门专业（计算机）会在官方批次线上叠加难度系数（rank_factor<1），仍标注 official 且更靠前
-    r2 = c.post("/api/verify", json={"province": "河南", "subject": "物理类", "user_rank": 30000, "major_name": "计算机科学与技术"})
+    r2 = c.post(
+        "/api/verify",
+        json={
+            "province": "河南",
+            "subject": "物理类",
+            "user_rank": 30000,
+            "major_name": "计算机科学与技术",
+        },
+    )
     y2 = next((t for t in r2.json()["tiers"] if t["tier"] == "普通一本"), None)
     assert y2["data_source"] == "official"
     assert 0 < y2["min_rank"] < yiben["min_rank"]
@@ -165,13 +225,21 @@ def test_official_unsupported_province_falls_back():
     # 北京属合并批次省（科目=综合），已在 31 省官方省控线覆盖内 → 普通一本/二本为 official；
     # 但 985/211 校线仅 6 省接入官方（北京不在其中）→ 校线回落 estimated。
     # 验证「省控线官方 + 校线回落」的分层兜底逻辑。
-    r = c.post("/api/verify", json={"province": "北京", "subject": "综合", "user_rank": 30000, "major_name": "计算机科学与技术"})
+    r = c.post(
+        "/api/verify",
+        json={
+            "province": "北京",
+            "subject": "综合",
+            "user_rank": 30000,
+            "major_name": "计算机科学与技术",
+        },
+    )
     assert r.status_code == 200
     j = r.json()
     yiben = next((t for t in j["tiers"] if t["tier"] == "普通一本"), None)
     top = next((t for t in j["tiers"] if t["tier"] == "985"), None)
-    assert yiben["data_source"] == "official"      # 省控线已官方覆盖
-    assert top["data_source"] == "estimated"       # 校线未官方覆盖，回落估算
+    assert yiben["data_source"] == "official"  # 省控线已官方覆盖
+    assert top["data_source"] == "estimated"  # 校线未官方覆盖，回落估算
 
 
 def test_universities_full_list():
@@ -208,7 +276,15 @@ def test_universities_full_list():
 
 def test_verify_includes_reachable_schools():
     # 位次足够靠前时，可触及 985 层次并带出院校清单（39 所）
-    r = c.post("/api/verify", json={"province": "河南", "subject": "物理类", "user_rank": 2000, "major_name": "计算机科学与技术"})
+    r = c.post(
+        "/api/verify",
+        json={
+            "province": "河南",
+            "subject": "物理类",
+            "user_rank": 2000,
+            "major_name": "计算机科学与技术",
+        },
+    )
     assert r.status_code == 200
     j = r.json()
     assert j["reachable_tier"] == "985"
@@ -225,8 +301,19 @@ def test_official_coverage_expanded_to_31_provinces():
     rows = repo.baseline_rows()
     official = {r["province"] for r in rows if r["data_source"] == "official"}
     # 旧 11 省仍是官方子集；整体应达 31 省
-    assert {"河南", "广东", "四川", "山东", "河北", "江苏",
-            "安徽", "湖南", "湖北", "福建", "重庆"} <= official, official
+    assert {
+        "河南",
+        "广东",
+        "四川",
+        "山东",
+        "河北",
+        "江苏",
+        "安徽",
+        "湖南",
+        "湖北",
+        "福建",
+        "重庆",
+    } <= official, official
     assert len(official) == 31, f"官方省控线应覆盖 31 省，实际 {len(official)}"
 
     t = repo.thresholds("安徽", "物理类")
@@ -236,15 +323,30 @@ def test_official_coverage_expanded_to_31_provinces():
     assert t["专科"]["min_score"] == 200 and t["专科"]["min_rank"] > 0
     assert t["普通一本"]["data_source"] == "official"
 
-    for prov, sub in [("湖南", "历史类"), ("湖北", "物理类"), ("福建", "历史类"),
-                      ("重庆", "物理类"), ("江苏", "物理类"), ("广东", "历史类"),
-                      ("河北", "物理类"), ("上海", "综合"), ("西藏", "物理类")]:
+    for prov, sub in [
+        ("湖南", "历史类"),
+        ("湖北", "物理类"),
+        ("福建", "历史类"),
+        ("重庆", "物理类"),
+        ("江苏", "物理类"),
+        ("广东", "历史类"),
+        ("河北", "物理类"),
+        ("上海", "综合"),
+        ("西藏", "物理类"),
+    ]:
         t = repo.thresholds(prov, sub)
-        assert t["普通一本"]["min_rank"] < t["普通二本"]["min_rank"] < t["专科"]["min_rank"], (prov, sub)
-        assert t["普通一本"]["min_score"] > t["普通二本"]["min_score"] > t["专科"]["min_score"], (prov, sub)
+        assert t["普通一本"]["min_rank"] < t["普通二本"]["min_rank"] < t["专科"]["min_rank"], (
+            prov,
+            sub,
+        )
+        assert t["普通一本"]["min_score"] > t["普通二本"]["min_score"] > t["专科"]["min_score"], (
+            prov,
+            sub,
+        )
 
 
 # ---------------------------------------------------------------- P1→P2 批量核验
+
 
 def test_school_line_official_coverage_structure():
     """S9-D：官方行覆盖率结构正确，且不能把「少数 official 行」误读成「数据都官方」。
@@ -275,8 +377,11 @@ def test_school_line_official_coverage_structure():
         assert sch["official"] > 0 and sch["total"] >= sch["official"]
     finally:
         with session_scope() as s:
-            s.execute(delete(SchoolLine).where(
-                SchoolLine.data_source == "official", SchoolLine.year == 2024))
+            s.execute(
+                delete(SchoolLine).where(
+                    SchoolLine.data_source == "official", SchoolLine.year == 2024
+                )
+            )
         SL.invalidate_cache()
 
 
@@ -294,9 +399,10 @@ def test_verify_school_line_summary_has_official_coverage():
     """S9-D：/api/verify 的 school_line_summary 携带 official_coverage。"""
     majors = c.get("/api/majors").json()["majors"]
     name = majors[0]["name"]
-    r = c.post("/api/verify", json={
-        "province": "河南", "subject": "物理类", "user_rank": 40000,
-        "major_name": name})
+    r = c.post(
+        "/api/verify",
+        json={"province": "河南", "subject": "物理类", "user_rank": 40000, "major_name": name},
+    )
     assert r.status_code == 200, r.text
     j = r.json()
     cov = j["school_line_summary"]["official_coverage"]
@@ -307,8 +413,10 @@ def test_verify_school_line_summary_has_official_coverage():
 def test_verify_batch_summary_and_reachability_order():
     majors = c.get("/api/majors").json()["majors"]
     names = [m["name"] for m in majors[:8]]
-    r = c.post("/api/verify/batch", json={
-        "province": "河南", "subject": "物理类", "user_rank": 40000, "major_names": names})
+    r = c.post(
+        "/api/verify/batch",
+        json={"province": "河南", "subject": "物理类", "user_rank": 40000, "major_names": names},
+    )
     assert r.status_code == 200, r.text
     j = r.json()
     assert j["count"] == 8
@@ -330,9 +438,15 @@ def test_no_alignment_conflict_or_aligned_ever():
     majors = c.get("/api/majors").json()["majors"]
     for m in majors:
         for rank in (2000, 40000, 120000, 280000):
-            r = c.post("/api/verify", json={
-                "province": "河南", "subject": "物理类", "user_rank": rank,
-                "major_name": m["name"]})
+            r = c.post(
+                "/api/verify",
+                json={
+                    "province": "河南",
+                    "subject": "物理类",
+                    "user_rank": rank,
+                    "major_name": m["name"],
+                },
+            )
             if r.status_code != 200:
                 continue
             j = r.json()
@@ -344,8 +458,10 @@ def test_no_alignment_conflict_or_aligned_ever():
 def test_alignment_unverified_when_no_school_line():
     """S0 真正成立的场景：某 (省/科类) 未导入真实校线时，alignment 恒为 unverified
     （单侧降级，不出现 supported/refuted）。西藏-历史类是当前唯一未导入校线的基线组合。"""
-    r = c.post("/api/verify", json={
-        "province": "西藏", "subject": "历史类", "user_rank": 40000, "major_name": "法学"})
+    r = c.post(
+        "/api/verify",
+        json={"province": "西藏", "subject": "历史类", "user_rank": 40000, "major_name": "法学"},
+    )
     assert r.status_code == 200, r.text
     j = r.json()
     assert j["alignment"] == "unverified"
@@ -361,9 +477,15 @@ def test_verify_batch_rejects_empty_and_too_many():
 
 
 def test_verify_batch_unknown_major_is_reported_not_fatal():
-    r = c.post("/api/verify/batch", json={
-        "province": "河南", "subject": "物理类", "user_rank": 40000,
-        "major_names": ["法学", "不存在的专业"]})
+    r = c.post(
+        "/api/verify/batch",
+        json={
+            "province": "河南",
+            "subject": "物理类",
+            "user_rank": 40000,
+            "major_names": ["法学", "不存在的专业"],
+        },
+    )
     assert r.status_code == 200, r.text
     assert r.json()["count"] == 1
     assert r.json()["unknown"] == ["不存在的专业"]
@@ -371,19 +493,25 @@ def test_verify_batch_unknown_major_is_reported_not_fatal():
 
 # ---------------------------------------------------------------- 输入校验
 
+
 def test_user_rank_upper_bound_is_rejected():
-    too_big = 10 ** 8
-    r1 = c.post("/api/verify", json={"province": "河南", "subject": "物理类",
-                                     "user_rank": too_big, "major_name": "法学"})
+    too_big = 10**8
+    r1 = c.post(
+        "/api/verify",
+        json={"province": "河南", "subject": "物理类", "user_rank": too_big, "major_name": "法学"},
+    )
     assert r1.status_code == 422
-    r2 = c.get("/api/admission/search",
-               params={"province": "河南", "subject": "物理类", "user_rank": too_big})
+    r2 = c.get(
+        "/api/admission/search",
+        params={"province": "河南", "subject": "物理类", "user_rank": too_big},
+    )
     assert r2.status_code == 400
     assert "合理范围" in r2.json()["detail"]
 
 
 def test_classify_rejects_invalid_rank():
     from services import admission as A
+
     assert A.classify(0, 10000) == "不可及"
     assert A.classify(A.MAX_USER_RANK + 1, 10000) == "不可及"
     assert A.validate_user_rank(0)
@@ -393,6 +521,7 @@ def test_classify_rejects_invalid_rank():
 
 # ---------------------------------------------------------------- CORS 白名单
 
+
 def test_cors_default_is_localhost_only():
     assert "*" not in main.CORS_ORIGINS
     assert "http://localhost:5173" in main.CORS_ORIGINS
@@ -401,6 +530,7 @@ def test_cors_default_is_localhost_only():
 
 def test_cors_origins_from_env(monkeypatch):
     import importlib
+
     monkeypatch.setenv("XUEFENG_CORS_ORIGINS", "https://a.example.com, https://b.example.com")
     try:
         m = importlib.reload(main)
@@ -412,6 +542,7 @@ def test_cors_origins_from_env(monkeypatch):
 
 # ---------------------------------------------------------------- 内容可溯
 
+
 def test_content_provenance_is_exposed():
     j = c.get("/api/content").json()
     cs = j["content_source"]
@@ -419,14 +550,14 @@ def test_content_provenance_is_exposed():
     assert cs["view_basis"] and cs["data_basis"] and cs["caveat"]
     assert cs.get("framework") == "就业确定性优先（普通家庭 + 就业导向的务实决策方法）"
     majors = c.get("/api/majors").json()["majors"]
-    assert len(majors) >= 200   # S4 图谱扩量 38 → 131，S7-D → 212
+    assert len(majors) >= 200  # S4 图谱扩量 38 → 131，S7-D → 212
     assert all(m.get("source_year") and m.get("source_note") for m in majors)
 
 
 def test_content_governance_fields_present():
     """S1：每条观点都补齐治理字段（view_source / evidence_grade / reviewed_at / expires_at）。"""
     majors = c.get("/api/majors").json()["majors"]
-    assert len(majors) >= 200   # S4 图谱扩量 38 → 131，S7-D → 212
+    assert len(majors) >= 200  # S4 图谱扩量 38 → 131，S7-D → 212
     for m in majors:
         assert m.get("evidence_grade") in ("A", "B", "C")
         assert m.get("view_source")
@@ -444,7 +575,8 @@ def test_health_reports_pending_view_reviews():
 
 def test_validate_content_ok():
     from services import content as C
+
     res = C.validate_content()
     assert res["ok"] is True, res
-    assert res["stats"]["majors"] >= 200   # S4 图谱扩量 38 → 131，S7-D → 212
+    assert res["stats"]["majors"] >= 200  # S4 图谱扩量 38 → 131，S7-D → 212
     assert "pending" in res["stats"]

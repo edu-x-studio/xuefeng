@@ -10,6 +10,7 @@
 - **口径说明**：投档线是「院校最低投档位次」，代表该校录取末位考生，
   ≠「某个具体专业的录取位次」；不同年份考生规模不同，跨年比较仅供结构参考。
 """
+
 from __future__ import annotations
 
 from sqlalchemy import select
@@ -17,6 +18,7 @@ from sqlalchemy import select
 from db.database import session_scope
 from db.models import SchoolLine
 from services import subject_registry as _SR
+
 SUBJECT_ALIASES = _SR.ALIASES  # 兼容导出（G3c 收归 registry）
 
 # 与 school_lines / admission 保持一致的位次上限
@@ -36,9 +38,14 @@ def _resolve_year(session, province: str, subject: str, year: int | None) -> int
     return int(row[0]) if row else None
 
 
-def schools_near_rank(province: str, subject: str, rank: int,
-                      year: int | None = None, delta: int = 3000,
-                      limit: int = 30) -> dict:
+def schools_near_rank(
+    province: str,
+    subject: str,
+    rank: int,
+    year: int | None = None,
+    delta: int = 3000,
+    limit: int = 30,
+) -> dict:
     """查同位次区间院校投档线，按与用户位次的接近度排序。
 
     返回::
@@ -70,26 +77,29 @@ def schools_near_rank(province: str, subject: str, rank: int,
             return {
                 "ok": False,
                 "error": f"暂无 {province} / {subject} 的院校投档线数据，"
-                         "可在管理端「校线导入」上传该省考试院投档表后再查",
+                "可在管理端「校线导入」上传该省考试院投档表后再查",
             }
         lo, hi = max(1, rank - delta), min(MAX_USER_RANK, rank + delta)
         # SQL 侧先用索引把区间行筛出来，再在 Python 侧按接近度排序（避免全表拉取）
-        rows = s.execute(
-            select(SchoolLine)
-            .where(
-                SchoolLine.year == resolved_year,
-                SchoolLine.province == province,
-                SchoolLine.subject == subject,
-                SchoolLine.min_rank >= lo,
-                SchoolLine.min_rank <= hi,
+        rows = (
+            s.execute(
+                select(SchoolLine).where(
+                    SchoolLine.year == resolved_year,
+                    SchoolLine.province == province,
+                    SchoolLine.subject == subject,
+                    SchoolLine.min_rank >= lo,
+                    SchoolLine.min_rank <= hi,
+                )
             )
-        ).scalars().all()
+            .scalars()
+            .all()
+        )
 
     if not rows:
         return {
             "ok": False,
             "error": f"{province} {resolved_year} 年 {subject} 在 ±{delta} 位次区间内暂无院校，"
-                     "可尝试调大位次范围（delta）",
+            "可尝试调大位次范围（delta）",
         }
 
     def band_of(min_rank: int) -> str:
@@ -102,25 +112,26 @@ def schools_near_rank(province: str, subject: str, rank: int,
 
     out = []
     for r in rows:
-        out.append({
-            "university": r.university,
-            "min_score": int(r.min_score or 0),
-            "min_rank": int(r.min_rank or 0),
-            "gap_rank": int(r.min_rank or 0) - rank,
-            "band": band_of(int(r.min_rank or 0)),
-            "batch": r.batch or "",
-            "group_code": r.group_code or "",
-            "line_year": int(r.year or 0),
-            "data_source": r.data_source or "estimated",
-            "source_url": r.source_url or "",
-        })
+        out.append(
+            {
+                "university": r.university,
+                "min_score": int(r.min_score or 0),
+                "min_rank": int(r.min_rank or 0),
+                "gap_rank": int(r.min_rank or 0) - rank,
+                "band": band_of(int(r.min_rank or 0)),
+                "batch": r.batch or "",
+                "group_code": r.group_code or "",
+                "line_year": int(r.year or 0),
+                "data_source": r.data_source or "estimated",
+                "source_url": r.source_url or "",
+            }
+        )
     out.sort(key=lambda x: (abs(x["gap_rank"]), x["min_rank"]))
     out = out[:limit]
 
     official = sum(1 for x in out if x["data_source"] == "official")
     # P3：official 行中带可点来源链接的数量/占比（前端可提示「N 条官方可核实」）
-    official_with_source = sum(1 for x in out
-                               if x["data_source"] == "official" and x["source_url"])
+    official_with_source = sum(1 for x in out if x["data_source"] == "official" and x["source_url"])
     return {
         "ok": True,
         "province": province,
@@ -131,7 +142,7 @@ def schools_near_rank(province: str, subject: str, rank: int,
         "count": len(out),
         "matched_total": len(rows),
         "official": official,
-        "official_with_source": official_with_source,   # P3：官方且可点来源的条数
+        "official_with_source": official_with_source,  # P3：官方且可点来源的条数
         "rows": out,
         "notes": [
             "投档线为「院校最低投档位次」，代表录取末位考生，不等于具体专业的录取位次。",
@@ -144,9 +155,7 @@ def schools_near_rank(province: str, subject: str, rank: int,
 def coverage() -> dict:
     """同分去向可用性：哪些省/年份有投档线（供前端提示与看板）。"""
     with session_scope() as s:
-        rows = s.execute(
-            select(SchoolLine.year, SchoolLine.province, SchoolLine.subject)
-        ).all()
+        rows = s.execute(select(SchoolLine.year, SchoolLine.province, SchoolLine.subject)).all()
     by_year: dict[int, set[str]] = {}
     provinces: set[str] = set()
     for y, p, _sub in rows:
@@ -155,5 +164,7 @@ def coverage() -> dict:
     return {
         "ok": True,
         "provinces": sorted(provinces),
-        "years": [{"year": y, "provinces": sorted(ps)} for y, ps in sorted(by_year.items(), reverse=True)],
+        "years": [
+            {"year": y, "provinces": sorted(ps)} for y, ps in sorted(by_year.items(), reverse=True)
+        ],
     }

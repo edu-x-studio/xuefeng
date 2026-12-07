@@ -7,42 +7,70 @@
 
 每次执行都会写 `sync_jobs` 记录（状态/行数/耗时/操作人），管理端「数据同步」页可见。
 """
+
 from __future__ import annotations
 
 import os
 import subprocess
 import sys
 import time
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
+from db import seed as seed_mod
 from db.database import session_scope
 from db.models import SyncJob
-from db import seed as seed_mod
 
 BACKEND_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 SCRIPT_TIMEOUT = 900  # 单个 ingest/build 脚本超时（秒）
 
 # seed 类目标的展示名与说明
 SEED_TARGETS: dict[str, dict] = {
-    "universities": {"label": "院校总表", "kind": "seed",
-                     "desc": "全国院校总表 + 985/211 清单 → universities / elite_universities"},
-    "admission": {"label": "录取基线", "kind": "seed",
-                  "desc": "31 省估算基线 + 官方省控线覆盖层 → admission_baselines"},
-    "content": {"label": "专业与资源", "kind": "seed",
-                "desc": "专业图谱与学习资源 → majors / resources"},
+    "universities": {
+        "label": "院校总表",
+        "kind": "seed",
+        "desc": "全国院校总表 + 985/211 清单 → universities / elite_universities",
+    },
+    "admission": {
+        "label": "录取基线",
+        "kind": "seed",
+        "desc": "31 省估算基线 + 官方省控线覆盖层 → admission_baselines",
+    },
+    "content": {
+        "label": "专业与资源",
+        "kind": "seed",
+        "desc": "专业图谱与学习资源 → majors / resources",
+    },
     # L0–L4 新增地基真源落库目标（离线可用：只写本地库，不联网）
-    "identity": {"label": "院校统一身份", "kind": "seed",
-                 "desc": "unified_universities.json → university_identities（军校/公安/官网核心字段）"},
-    "major_catalog": {"label": "专业口径目录", "kind": "seed",
-                      "desc": "major_catalog.json → majors.code/codes（教育部官方专业代码）"},
-    "military": {"label": "军校三源证据", "kind": "seed",
-                 "desc": "military_registry.json v3 → military_sources / military_claims"},
-    "military_scores": {"label": "军校录取分", "kind": "seed",
-                        "desc": "military_scores.json → military_scores（无来源 URL 拒收）"},
-    "foundation_kv": {"label": "地基口径真源", "kind": "seed",
-                      "desc": "考试院/特招/批次/志愿数/省控线/官网采集 → foundation_kv"},
-    "rank_segments": {"label": "一分一段落库", "kind": "seed",
-                      "desc": "data/rank_tables/*.json（94 文件）→ rank_segments"},
+    "identity": {
+        "label": "院校统一身份",
+        "kind": "seed",
+        "desc": "unified_universities.json → university_identities（军校/公安/官网核心字段）",
+    },
+    "major_catalog": {
+        "label": "专业口径目录",
+        "kind": "seed",
+        "desc": "major_catalog.json → majors.code/codes（教育部官方专业代码）",
+    },
+    "military": {
+        "label": "军校三源证据",
+        "kind": "seed",
+        "desc": "military_registry.json v3 → military_sources / military_claims",
+    },
+    "military_scores": {
+        "label": "军校录取分",
+        "kind": "seed",
+        "desc": "military_scores.json → military_scores（无来源 URL 拒收）",
+    },
+    "foundation_kv": {
+        "label": "地基口径真源",
+        "kind": "seed",
+        "desc": "考试院/特招/批次/志愿数/省控线/官网采集 → foundation_kv",
+    },
+    "rank_segments": {
+        "label": "一分一段落库",
+        "kind": "seed",
+        "desc": "data/rank_tables/*.json（94 文件）→ rank_segments",
+    },
 }
 
 # pipeline 类目标：跑脚本重新生成 L1，再播种
@@ -51,7 +79,7 @@ PIPELINE_TARGETS: dict[str, dict] = {
         "label": "重新生成录取基线（gaokao-advisor）",
         "kind": "pipeline",
         "script": "scripts/ingest_gaokao_advisor.py",
-        "refresh_args": ["--sync"],      # 勾选「拉取上游最新」时追加
+        "refresh_args": ["--sync"],  # 勾选「拉取上游最新」时追加
         "outputs": ["data/admission_real_baseline.json"],
         "then_seed": ["admission"],
         "desc": "由 gaokao-advisor（MIT）参数重算 31 省基线，写出 admission_real_baseline.json 后自动播种",
@@ -72,24 +100,36 @@ ALL_TARGETS = {**SEED_TARGETS, **PIPELINE_TARGETS}
 
 def targets_catalog() -> dict:
     """同步目标清单 + 每个目标最近一次执行记录。"""
+
     def last_job(kind: str, s) -> dict | None:
         from sqlalchemy import select
-        row = s.scalar(select(SyncJob).where(SyncJob.kind == kind)
-                       .order_by(SyncJob.id.desc()).limit(1))
+
+        row = s.scalar(
+            select(SyncJob).where(SyncJob.kind == kind).order_by(SyncJob.id.desc()).limit(1)
+        )
         if row is None:
             return None
-        return {"id": row.id, "status": row.status, "operator": row.operator,
-                "message": row.message, "total": row.total,
-                "created_at": row.created_at.isoformat() if row.created_at else None,
-                "finished_at": row.finished_at.isoformat() if row.finished_at else None,
-                "duration_ms": _duration_ms(row)}
+        return {
+            "id": row.id,
+            "status": row.status,
+            "operator": row.operator,
+            "message": row.message,
+            "total": row.total,
+            "created_at": row.created_at.isoformat() if row.created_at else None,
+            "finished_at": row.finished_at.isoformat() if row.finished_at else None,
+            "duration_ms": _duration_ms(row),
+        }
 
     with session_scope() as s:
         out = {}
         for key, meta in ALL_TARGETS.items():
             out[key] = {**meta, "key": key, "last": last_job(key, s)}
-        return {"ok": True, "targets": out,
-                "seed_targets": list(SEED_TARGETS), "pipeline_targets": list(PIPELINE_TARGETS)}
+        return {
+            "ok": True,
+            "targets": out,
+            "seed_targets": list(SEED_TARGETS),
+            "pipeline_targets": list(PIPELINE_TARGETS),
+        }
 
 
 def _duration_ms(job: SyncJob) -> int | None:
@@ -105,8 +145,9 @@ def _run_script(script: str, extra_args: list[str]) -> tuple[bool, str]:
         return False, f"脚本不存在：{script}"
     cmd = [sys.executable, os.path.join("scripts", os.path.basename(script))] + list(extra_args)
     try:
-        proc = subprocess.run(cmd, cwd=BACKEND_DIR, capture_output=True,
-                              timeout=SCRIPT_TIMEOUT, text=True)
+        proc = subprocess.run(
+            cmd, cwd=BACKEND_DIR, capture_output=True, timeout=SCRIPT_TIMEOUT, text=True
+        )
     except subprocess.TimeoutExpired:
         return False, f"脚本超时（>{SCRIPT_TIMEOUT}s）：{script}"
     except Exception as exc:  # pragma: no cover - 环境异常
@@ -128,8 +169,9 @@ def _seed(targets: list[str], force: bool) -> dict:
     return {"totals": totals, "raw": {k: v for k, v in stats.items() if isinstance(v, dict)}}
 
 
-def run(targets: list[str], force: bool = False, refresh: bool = False,
-        operator: str = "system") -> dict:
+def run(
+    targets: list[str], force: bool = False, refresh: bool = False, operator: str = "system"
+) -> dict:
     """执行同步：每个目标一条 sync_jobs 记录。pipeline 目标会先跑脚本再播种。"""
     seed_keys = [t for t in targets if t in SEED_TARGETS]
     pipe_keys = [t for t in targets if t in PIPELINE_TARGETS]
@@ -147,19 +189,31 @@ def run(targets: list[str], force: bool = False, refresh: bool = False,
     # 2) 纯播种目标
     for key in seed_keys:
         # 已被 pipeline 连带播种过的，不再重复
-        if any(key in PIPELINE_TARGETS[p].get("then_seed", []) for p in pipe_keys
-               if results.get(p, {}).get("ok")):
-            results[key] = {"ok": True, "skipped_reason": f"已由 {[p for p in pipe_keys if key in PIPELINE_TARGETS[p].get('then_seed', [])][0]} 连带播种",
-                            "totals": {"total": 0, "inserted": 0, "updated": 0, "skipped": 0}}
+        if any(
+            key in PIPELINE_TARGETS[p].get("then_seed", [])
+            for p in pipe_keys
+            if results.get(p, {}).get("ok")
+        ):
+            results[key] = {
+                "ok": True,
+                "skipped_reason": f"已由 {[p for p in pipe_keys if key in PIPELINE_TARGETS[p].get('then_seed', [])][0]} 连带播种",
+                "totals": {"total": 0, "inserted": 0, "updated": 0, "skipped": 0},
+            }
             continue
-        results[key] = _run_one(key, SEED_TARGETS[key], force=force, refresh=False,
-                                operator=operator)
+        results[key] = _run_one(
+            key, SEED_TARGETS[key], force=force, refresh=False, operator=operator
+        )
 
     ok = all(v.get("ok") for v in results.values())
-    return {"ok": ok, "results": results, "unknown": unknown,
-            "message": "；".join(f"{ALL_TARGETS.get(k, {}).get('label', k)}: "
-                                 f"{'成功' if v.get('ok') else '失败'}"
-                                 for k, v in results.items())}
+    return {
+        "ok": ok,
+        "results": results,
+        "unknown": unknown,
+        "message": "；".join(
+            f"{ALL_TARGETS.get(k, {}).get('label', k)}: {'成功' if v.get('ok') else '失败'}"
+            for k, v in results.items()
+        ),
+    }
 
 
 def _run_one(key: str, meta: dict, force: bool, refresh: bool, operator: str) -> dict:
@@ -177,21 +231,36 @@ def _run_one(key: str, meta: dict, force: bool, refresh: bool, operator: str) ->
             ok, script_msg = _run_script(meta["script"], args)
             notes.append(f"脚本 {os.path.basename(meta['script'])}：{script_msg}")
             if not ok:
-                _finish(job_id, "failed", {"total": 0, "inserted": 0, "updated": 0, "skipped": 0},
-                        "；".join(notes))
+                _finish(
+                    job_id,
+                    "failed",
+                    {"total": 0, "inserted": 0, "updated": 0, "skipped": 0},
+                    "；".join(notes),
+                )
                 return {"ok": False, "error": script_msg, "job_id": job_id}
             seeded = _seed(meta.get("then_seed", []), force=True)
         else:
             seeded = _seed([key], force=force)
         totals = seeded["totals"]
         _invalidate_cache()
-        notes.append(f"新增 {totals['inserted']} / 更新 {totals['updated']} / 跳过 {totals['skipped']}")
+        notes.append(
+            f"新增 {totals['inserted']} / 更新 {totals['updated']} / 跳过 {totals['skipped']}"
+        )
         _finish(job_id, "success", totals, "；".join(notes))
-        return {"ok": True, "job_id": job_id, "totals": totals, "message": "；".join(notes),
-                "duration_ms": int((time.time() - started) * 1000)}
+        return {
+            "ok": True,
+            "job_id": job_id,
+            "totals": totals,
+            "message": "；".join(notes),
+            "duration_ms": int((time.time() - started) * 1000),
+        }
     except Exception as exc:
-        _finish(job_id, "failed", {"total": 0, "inserted": 0, "updated": 0, "skipped": 0},
-                f"异常：{exc}")
+        _finish(
+            job_id,
+            "failed",
+            {"total": 0, "inserted": 0, "updated": 0, "skipped": 0},
+            f"异常：{exc}",
+        )
         return {"ok": False, "error": str(exc), "job_id": job_id}
 
 
@@ -206,12 +275,13 @@ def _finish(job_id: int, status: str, totals: dict, message: str) -> None:
         job.updated = int(totals.get("updated", 0))
         job.skipped = int(totals.get("skipped", 0))
         job.message = (message or "")[:2000]
-        job.finished_at = datetime.now(timezone.utc)
+        job.finished_at = datetime.now(UTC)
 
 
 def _invalidate_cache() -> None:
     try:
         from services import admission as A
+
         A.invalidate_cache()
     except Exception:  # pragma: no cover
         pass

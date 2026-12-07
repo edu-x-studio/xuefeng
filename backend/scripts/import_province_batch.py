@@ -24,20 +24,20 @@
 公告页 source_url / 原件 URL / 文件名提示 / 科类。缺可点公告页的源一律不收。
 下载字节按 sha256 留档进 ``data/official/archive/``，与手动上传同一入口。
 """
+
 from __future__ import annotations
 
 import argparse
 import json
-import os
 import sys
 from pathlib import Path
 
 BACKEND = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(BACKEND))
 
-from services import school_lines as SL  # noqa: E402
-from services import province_admission_pdf as PAP  # noqa: E402
 from rank_sync.common import http_get, sha256  # noqa: E402
+from services import province_admission_pdf as PAP  # noqa: E402
+from services import school_lines as SL  # noqa: E402
 
 SOURCES_FILE = BACKEND / "data" / "province_admission_sources.json"
 
@@ -51,9 +51,11 @@ def _load_sources() -> list[dict]:
 
 def _print_report(name: str, subject: str, report: dict) -> None:
     mode = "预览" if report.get("dry_run") else "落库"
-    print(f"  [{name}/{subject}] {mode}: 解析 {report.get('parsed', 0)} → "
-          f"接受 {report.get('accepted', 0)} / 拒收 {report.get('rejected', 0)}，"
-          f"新增 {report.get('inserted', 0)} / 更新 {report.get('updated', 0)}")
+    print(
+        f"  [{name}/{subject}] {mode}: 解析 {report.get('parsed', 0)} → "
+        f"接受 {report.get('accepted', 0)} / 拒收 {report.get('rejected', 0)}，"
+        f"新增 {report.get('inserted', 0)} / 更新 {report.get('updated', 0)}"
+    )
     if report.get("provenance_warnings"):
         print(f"      注意：{report['provenance_warnings']} 行来源域名需人工复核")
     cross = report.get("cross_check") or {}
@@ -68,8 +70,7 @@ def run_source(src: dict, args) -> dict:
     source_url, org = src.get("source_url", ""), src.get("source_org", "")
     original_url = src.get("original_url") or source_url
     batch = src.get("batch") or "本科批"
-    out = {"id": sid, "province": province, "year": year, "ok": False,
-           "subjects": {}, "error": ""}
+    out = {"id": sid, "province": province, "year": year, "ok": False, "subjects": {}, "error": ""}
 
     if not source_url.startswith(("http://", "https://")):
         out["error"] = "缺可点官方公告页 source_url"
@@ -86,9 +87,15 @@ def run_source(src: dict, args) -> dict:
     digest = sha256(raw)
     out["sha256"] = digest
 
-    parsed = PAP.parse_zip(raw, year=year, province=province,
-                           source_url=source_url, source_org=org, batch=batch,
-                           subjects=src.get("subjects") or None)
+    parsed = PAP.parse_zip(
+        raw,
+        year=year,
+        province=province,
+        source_url=source_url,
+        source_org=org,
+        batch=batch,
+        subjects=src.get("subjects") or None,
+    )
     if not parsed.get("ok"):
         out["error"] = parsed.get("error", "官方投档表解析失败")
         return out
@@ -99,12 +106,23 @@ def run_source(src: dict, args) -> dict:
             out["subjects"][subject] = {"ok": False, "error": "无有效行"}
             continue
         json_bytes = PAP.to_import_json(
-            pres["rows"], province=province, year=year, subject=subject,
-            batch=batch, source_url=source_url, source_org=org)
+            pres["rows"],
+            province=province,
+            year=year,
+            subject=subject,
+            batch=batch,
+            source_url=source_url,
+            source_org=org,
+        )
         filename = f"{province}_{year}_{subject}_投档表.json"
         report = SL.import_official_table(
-            json_bytes, filename, defaults={}, dry_run=not args.commit,
-            operator=f"batch:{sid}", register=args.commit)
+            json_bytes,
+            filename,
+            defaults={},
+            dry_run=not args.commit,
+            operator=f"batch:{sid}",
+            register=args.commit,
+        )
         out["subjects"][subject] = report
         _print_report(sid, subject, report)
         if report.get("ok") and (report.get("accepted", 0) > 0):
@@ -127,15 +145,18 @@ def main() -> int:
         print(f"官方投档表源清单：{len(sources)} 条（{SOURCES_FILE.relative_to(BACKEND)}）")
         for s in sources:
             mark = "启用" if s.get("enabled", True) else "停用"
-            print(f"  {s.get('id'):<16} {s.get('province')} {s.get('year')} "
-                  f"{s.get('batch', '')} [{mark}]  {s.get('source_url', '')}")
+            print(
+                f"  {s.get('id'):<16} {s.get('province')} {s.get('year')} "
+                f"{s.get('batch', '')} [{mark}]  {s.get('source_url', '')}"
+            )
         return 0
 
     if not args.all and not args.source:
         ap.print_help()
         return 2
-    picked = [s for s in sources if s.get("enabled", True) and
-              (args.all or s.get("id") in args.source)]
+    picked = [
+        s for s in sources if s.get("enabled", True) and (args.all or s.get("id") in args.source)
+    ]
     if not picked:
         print("没有匹配到启用的源", file=sys.stderr)
         return 1

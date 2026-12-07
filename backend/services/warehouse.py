@@ -5,6 +5,7 @@
 - 每个单元独立 try，单个失败不影响其余；
 - DB 不可用/未播种时如实标注 status=unavailable，不冒充已落库。
 """
+
 from __future__ import annotations
 
 import json
@@ -14,7 +15,13 @@ _DATA = os.path.join(os.path.dirname(__file__), "..", "data")
 
 # (单元key, 展示名, 表名, JSON文件, JSON内取数路径)
 _UNITS = (
-    ("university_identities", "院校统一身份", "university_identities", "unified_universities.json", "universities"),
+    (
+        "university_identities",
+        "院校统一身份",
+        "university_identities",
+        "unified_universities.json",
+        "universities",
+    ),
     ("major_catalog", "专业口径目录", "majors", "major_catalog.json", "majors"),
     ("military_sources", "军校三源", "military_sources", "military_registry.json", "sources"),
     ("military_claims", "军校逐校证据", "military_claims", "military_registry.json", "military"),
@@ -39,19 +46,33 @@ def _json_count(fname: str | None, path: str | None) -> int | None:
 def status() -> dict:
     units = []
     try:
+        from sqlalchemy import func, select
+
         from db.database import session_scope
-        from db.models import (UniversityIdentity, Major, MilitarySource, MilitaryClaim,
-                               MilitaryScore, FoundationKv, RankSegment)
-        from sqlalchemy import select, func
+        from db.models import (
+            FoundationKv,
+            Major,
+            MilitaryClaim,
+            MilitaryScore,
+            MilitarySource,
+            RankSegment,
+            UniversityIdentity,
+        )
+
         model_map = {
-            "university_identities": UniversityIdentity, "majors": Major,
-            "military_sources": MilitarySource, "military_claims": MilitaryClaim,
-            "military_scores": MilitaryScore, "foundation_kv": FoundationKv,
+            "university_identities": UniversityIdentity,
+            "majors": Major,
+            "military_sources": MilitarySource,
+            "military_claims": MilitaryClaim,
+            "military_scores": MilitaryScore,
+            "foundation_kv": FoundationKv,
             "rank_segments": RankSegment,
         }
         with session_scope() as s:
-            counts = {name: s.scalar(select(func.count()).select_from(model))
-                      for name, model in model_map.items()}
+            counts = {
+                name: s.scalar(select(func.count()).select_from(model))
+                for name, model in model_map.items()
+            }
     except Exception as exc:  # noqa: BLE001
         counts = {}
         db_error = f"{type(exc).__name__}: {exc}"
@@ -71,17 +92,22 @@ def status() -> dict:
             status_str, note = "empty", "真源与库均空（如军校录取分待补录）"
         else:
             status_str, note = "ok", "DB 副本已落库"
-        units.append({
-            "key": key, "label": label, "table": table,
-            "db_count": db_count, "json_count": jc,
-            "status": status_str, "note": note,
-        })
+        units.append(
+            {
+                "key": key,
+                "label": label,
+                "table": table,
+                "db_count": db_count,
+                "json_count": jc,
+                "status": status_str,
+                "note": note,
+            }
+        )
 
     ok = sum(1 for u in units if u["status"] == "ok")
     return {
         "ok": not db_error,
         "units": units,
-        "summary": {"total": len(units), "ok": ok,
-                    "attention": len(units) - ok},
+        "summary": {"total": len(units), "ok": ok, "attention": len(units) - ok},
         "json_source": _DATA,
     }

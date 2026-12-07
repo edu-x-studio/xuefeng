@@ -15,9 +15,10 @@ source_year（content/employment/civil）/ reviewed_at/expires_at（MAJORS），
 - is_stale()：超过采集窗口（每年 6 月–8 月）未更新则告警；
 - normalize()：把任意来源的时间字段归一到四件套。
 """
+
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 # 采集窗口：每年 6 月 1 日 – 8 月 31 日（高考数据发布季）
 ACQUISITION_WINDOW = (6, 8)
@@ -38,8 +39,11 @@ def normalize(source_year=0, observed_at="", ingested_at="", carried=False, **kw
     兼容别名：fetched_at / imported_at → ingested_at；year → source_year（若无显式）。
     """
     obs = str(observed_at or kwargs.get("observed_at") or "")
-    ing = (str(ingested_at or "") or str(kwargs.get("fetched_at") or "")
-           or str(kwargs.get("imported_at") or ""))
+    ing = (
+        str(ingested_at or "")
+        or str(kwargs.get("fetched_at") or "")
+        or str(kwargs.get("imported_at") or "")
+    )
     yr = int(source_year or 0) or _year_of(obs) or _year_of(ing)
     return {
         "source_year": yr,
@@ -63,12 +67,12 @@ def freshness_label(source_year=0, carried=False, data_source="", observed_at=""
 
 def is_stale(observed_at: str = "", source_year: int = 0, now: datetime | None = None) -> bool:
     """是否过期：距观测日超过 STALE_MONTHS 个月。无观测日时按 source_year 粗判。"""
-    now = now or datetime.now(timezone.utc)
+    now = now or datetime.now(UTC)
     if observed_at:
         try:
             dt = datetime.fromisoformat(str(observed_at).replace("Z", "+00:00"))
             if dt.tzinfo is None:
-                dt = dt.replace(tzinfo=timezone.utc)
+                dt = dt.replace(tzinfo=UTC)
             months = (now.year - dt.year) * 12 + (now.month - dt.month)
             return months > STALE_MONTHS
         except Exception:
@@ -81,7 +85,7 @@ def is_stale(observed_at: str = "", source_year: int = 0, now: datetime | None =
 
 def in_acquisition_window(now: datetime | None = None) -> bool:
     """当前是否处于年度采集窗口（6–8 月）。"""
-    now = now or datetime.now(timezone.utc)
+    now = now or datetime.now(UTC)
     return ACQUISITION_WINDOW[0] <= now.month <= ACQUISITION_WINDOW[1]
 
 

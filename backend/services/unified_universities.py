@@ -13,9 +13,9 @@
 F1 公安身份：公安属教育部名单用真实标识码，司法类 police_type=司法；
 更名旧名（天津/内蒙古警察学院等）在 aliases 里，by_name 自动归一。
 """
+
 from __future__ import annotations
 
-import json
 import os
 import unicodedata
 
@@ -71,8 +71,7 @@ def by_name(name: str) -> dict | None:
     _load()
     key = normalize_name(name)
     # 现役名优先；再查军校旧名别名（归一到现役名）
-    return (_BY_NAME.get(key) or _BY_NAME.get(str(name or ""))
-            or _BY_NAME.get(_ALIAS.get(key, "")))
+    return _BY_NAME.get(key) or _BY_NAME.get(str(name or "")) or _BY_NAME.get(_ALIAS.get(key, ""))
 
 
 def code_of(name: str) -> str:
@@ -132,17 +131,22 @@ def coverage() -> dict:
         "elite_985": sum(1 for u in rows if u.get("is_985")),
         "source": m.get("source", ""),
         # G3a/U2 军校核验：来源覆盖、别名归一、重复检测、身份字段一致性
-        "military_with_source": sum(1 for u in rows
-                                    if u.get("is_military") and str(u.get("source_url", "")).startswith("http")),
-        "military_non_general": sum(1 for u in rows
-                                    if u.get("is_military") and u.get("in_general_pool") is False),
+        "military_with_source": sum(
+            1
+            for u in rows
+            if u.get("is_military") and str(u.get("source_url", "")).startswith("http")
+        ),
+        "military_non_general": sum(
+            1 for u in rows if u.get("is_military") and u.get("in_general_pool") is False
+        ),
         "military_aliases": sum(len(u.get("aliases", [])) for u in rows if u.get("is_military")),
         "military_duplicate_names": _duplicate_names(rows),
         "military_source_url": m.get("military_source_url", ""),
         "military_data_date": m.get("military_data_date", ""),
         # F0/F1/F2 核心字段覆盖
         "website_filled": sum(1 for u in rows if u.get("website")),
-        "website_pending": sum(1 for u in rows if u.get("is_military") or u.get("is_police")) - sum(1 for u in rows if u.get("website") and (u.get("is_military") or u.get("is_police"))),
+        "website_pending": sum(1 for u in rows if u.get("is_military") or u.get("is_police"))
+        - sum(1 for u in rows if u.get("website") and (u.get("is_military") or u.get("is_police"))),
         "police": sum(1 for u in rows if u.get("is_police")),
         "justice": sum(1 for u in rows if u.get("police_type") == "司法"),
         "supervisor_category_dist": _dist(rows, "supervisor_category"),

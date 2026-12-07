@@ -2,18 +2,28 @@
 
 短 TTL 缓存保证高频核验请求不必每次查库，同时同步后最多 30s 自动生效。
 """
+
 from __future__ import annotations
 
 import json
 import os
 import time
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 from sqlalchemy import func, or_, select
 
 from .database import DEFAULT_DB_PATH, session_scope
-from .models import (AdmissionBaseline, DataVersion, EliteUniversity, Major, QueryEvent,
-                     Resource, Setting, SyncJob, University)
+from .models import (
+    AdmissionBaseline,
+    DataVersion,
+    EliteUniversity,
+    Major,
+    QueryEvent,
+    Resource,
+    Setting,
+    SyncJob,
+    University,
+)
 
 _TTL = 30.0
 _threshold_cache: dict[tuple[str, str], tuple[float, dict]] = {}
@@ -27,6 +37,7 @@ def invalidate() -> None:
 
 
 # ---------------------------------------------------------------- 配置
+
 
 def get_setting(key: str, default: str | None = None) -> str | None:
     with session_scope() as s:
@@ -54,6 +65,7 @@ def tier_order() -> list:
 
 # ---------------------------------------------------------------- 数据版本
 
+
 def active_year(dataset: str = "admission") -> int:
     """当前对外生效的数据年份。
 
@@ -70,7 +82,9 @@ def active_year(dataset: str = "admission") -> int:
     with session_scope() as s:
         published = s.scalar(
             select(func.max(DataVersion.year)).where(
-                DataVersion.dataset == dataset, DataVersion.status == "published"))
+                DataVersion.dataset == dataset, DataVersion.status == "published"
+            )
+        )
         if published:
             return int(published)
         max_year = s.scalar(select(func.max(AdmissionBaseline.year)))
@@ -92,23 +106,31 @@ def year_summary(dataset: str = "admission") -> list[dict]:
     """各年份的基线行数概览（管理端数据版本页用）。"""
     with session_scope() as s:
         rows = s.execute(
-            select(AdmissionBaseline.year, func.count()).group_by(AdmissionBaseline.year)
-            .order_by(AdmissionBaseline.year.desc())).all()
-        versions = {(v.year): v for v in s.scalars(
-            select(DataVersion).where(DataVersion.dataset == dataset)).all()}
+            select(AdmissionBaseline.year, func.count())
+            .group_by(AdmissionBaseline.year)
+            .order_by(AdmissionBaseline.year.desc())
+        ).all()
+        versions = {
+            (v.year): v
+            for v in s.scalars(select(DataVersion).where(DataVersion.dataset == dataset)).all()
+        }
         out = []
         for year, count in rows:
             v = versions.get(int(year))
-            out.append({
-                "year": int(year), "rows": int(count),
-                "status": v.status if v else "unmanaged",
-                "revision": v.revision if v else 0,
-                "checksum": v.checksum if v else "",
-            })
+            out.append(
+                {
+                    "year": int(year),
+                    "rows": int(count),
+                    "status": v.status if v else "unmanaged",
+                    "revision": v.revision if v else 0,
+                    "checksum": v.checksum if v else "",
+                }
+            )
         return out
 
 
 # ---------------------------------------------------------------- 录取基线
+
 
 def thresholds(province: str, subject: str, year: int | None = None) -> dict | None:
     """返回 {tier: {min_score, min_rank, data_source, line, school, year}}。
@@ -133,9 +155,12 @@ def thresholds(province: str, subject: str, year: int | None = None) -> dict | N
             return None
         data = {
             r.tier: {
-                "min_score": r.min_score, "min_rank": r.min_rank,
-                "data_source": r.data_source, "line": r.line or None,
-                "school": r.school or None, "year": r.year,
+                "min_score": r.min_score,
+                "min_rank": r.min_rank,
+                "data_source": r.data_source,
+                "line": r.line or None,
+                "school": r.school or None,
+                "year": r.year,
                 # 版本年份 ≠ 数据年份：官方值可能是往年沿用（carried），必须带出真实出处
                 "source_year": r.source_year or r.year,
                 "source_url": r.source_url or None,
@@ -147,8 +172,9 @@ def thresholds(province: str, subject: str, year: int | None = None) -> dict | N
     return data
 
 
-def baseline_rows(province: str | None = None, subject: str | None = None,
-                  year: int | None = None) -> list[dict]:
+def baseline_rows(
+    province: str | None = None, subject: str | None = None, year: int | None = None
+) -> list[dict]:
     with session_scope() as s:
         stmt = select(AdmissionBaseline)
         if year:
@@ -157,23 +183,39 @@ def baseline_rows(province: str | None = None, subject: str | None = None,
             stmt = stmt.where(AdmissionBaseline.province == province)
         if subject:
             stmt = stmt.where(AdmissionBaseline.subject == subject)
-        rows = s.scalars(stmt.order_by(AdmissionBaseline.year.desc(),
-                                       AdmissionBaseline.province, AdmissionBaseline.subject,
-                                       AdmissionBaseline.min_rank)).all()
-        return [{
-            "id": r.id, "province": r.province, "subject": r.subject, "tier": r.tier,
-            "min_score": r.min_score, "min_rank": r.min_rank,
-            "data_source": r.data_source, "line": r.line, "school": r.school,
-            "year": r.year, "source_year": r.source_year,
-            "carried": bool(r.carried), "source_url": r.source_url,
-            "updated_at": r.updated_at.isoformat() if r.updated_at else None,
-        } for r in rows]
+        rows = s.scalars(
+            stmt.order_by(
+                AdmissionBaseline.year.desc(),
+                AdmissionBaseline.province,
+                AdmissionBaseline.subject,
+                AdmissionBaseline.min_rank,
+            )
+        ).all()
+        return [
+            {
+                "id": r.id,
+                "province": r.province,
+                "subject": r.subject,
+                "tier": r.tier,
+                "min_score": r.min_score,
+                "min_rank": r.min_rank,
+                "data_source": r.data_source,
+                "line": r.line,
+                "school": r.school,
+                "year": r.year,
+                "source_year": r.source_year,
+                "carried": bool(r.carried),
+                "source_url": r.source_url,
+                "updated_at": r.updated_at.isoformat() if r.updated_at else None,
+            }
+            for r in rows
+        ]
 
 
 # ---------------------------------------------------------------- 院校
 
-def _uni_filters(stmt, province=None, level=None, tier=None, category=None,
-                 q=None, nature=None):
+
+def _uni_filters(stmt, province=None, level=None, tier=None, category=None, q=None, nature=None):
     if province:
         stmt = stmt.where(University.province == province)
     if level:
@@ -200,6 +242,7 @@ def university_counts() -> dict:
     if hit and now - hit[0] < 60:
         return hit[1]
     with session_scope() as s:
+
         def count(cond=None):
             stmt = select(func.count()).select_from(University)
             if cond is not None:
@@ -218,8 +261,16 @@ def university_counts() -> dict:
     return data
 
 
-def universities(province=None, tier=None, category=None, level=None, q=None,
-                 nature=None, limit: int | None = 500, offset: int = 0) -> dict:
+def universities(
+    province=None,
+    tier=None,
+    category=None,
+    level=None,
+    q=None,
+    nature=None,
+    limit: int | None = 500,
+    offset: int = 0,
+) -> dict:
     """院校检索。
 
     ``limit=None`` 表示**不分页取全量**（供推荐算法构建院校池）：
@@ -227,10 +278,7 @@ def universities(province=None, tier=None, category=None, level=None, q=None,
     否则 1308 所本科 / 1560 所专科会被截断，部分省份院校永远不出现。
     """
     offset = max(0, int(offset or 0))
-    if limit is None:
-        limit = None
-    else:
-        limit = max(1, min(int(limit or 500), 1000))
+    limit = None if limit is None else max(1, min(int(limit or 500), 1000))
     with session_scope() as s:
         stmt = _uni_filters(select(University), province, level, tier, category, q, nature)
         total_matched = int(s.scalar(select(func.count()).select_from(stmt.subquery())) or 0)
@@ -238,19 +286,40 @@ def universities(province=None, tier=None, category=None, level=None, q=None,
         if limit is not None:
             page = page.limit(limit)
         rows = s.scalars(page).all()
-        items = [{
-            "id": r.id, "name": r.name, "province": r.province, "city": r.city,
-            "level": r.level, "nature": r.nature, "supervisor": r.supervisor,
-            "code": r.code, "category": r.category, "is_985": r.is_985,
-            "is_211": r.is_211, "is_dfc": r.is_dfc, "website": r.website,
-        } for r in rows]
+        items = [
+            {
+                "id": r.id,
+                "name": r.name,
+                "province": r.province,
+                "city": r.city,
+                "level": r.level,
+                "nature": r.nature,
+                "supervisor": r.supervisor,
+                "code": r.code,
+                "category": r.category,
+                "is_985": r.is_985,
+                "is_211": r.is_211,
+                "is_dfc": r.is_dfc,
+                "website": r.website,
+            }
+            for r in rows
+        ]
 
     meta = university_counts()
-    return {"ok": True, "count": len(items), "total_matched": total_matched,
-            "offset": offset, "limit": limit, "total": meta["total"],
-            "count_benke": meta["count_benke"], "count_zhuanke": meta["count_zhuanke"],
-            "count_985": meta["count_985"], "count_211": meta["count_211"],
-            "universities": items, "data_source": "db"}
+    return {
+        "ok": True,
+        "count": len(items),
+        "total_matched": total_matched,
+        "offset": offset,
+        "limit": limit,
+        "total": meta["total"],
+        "count_benke": meta["count_benke"],
+        "count_zhuanke": meta["count_zhuanke"],
+        "count_985": meta["count_985"],
+        "count_211": meta["count_211"],
+        "universities": items,
+        "data_source": "db",
+    }
 
 
 def elite_names(tier: str) -> list[str]:
@@ -290,42 +359,81 @@ def category_distribution(limit: int = 8) -> list[dict]:
 
 # ---------------------------------------------------------------- 运营
 
-def record_event(kind: str, province: str = "", subject: str = "", user_rank: int = 0,
-                 major_name: str = "", alignment: str = "", best_tier: str = "") -> None:
+
+def record_event(
+    kind: str,
+    province: str = "",
+    subject: str = "",
+    user_rank: int = 0,
+    major_name: str = "",
+    alignment: str = "",
+    best_tier: str = "",
+) -> None:
     """写入匿名查询事件（失败不影响主流程）。"""
     try:
         with session_scope() as s:
-            s.add(QueryEvent(kind=kind, province=province or "", subject=subject or "",
-                             user_rank=int(user_rank or 0), major_name=major_name or "",
-                             alignment=alignment or "", best_tier=best_tier or ""))
+            s.add(
+                QueryEvent(
+                    kind=kind,
+                    province=province or "",
+                    subject=subject or "",
+                    user_rank=int(user_rank or 0),
+                    major_name=major_name or "",
+                    alignment=alignment or "",
+                    best_tier=best_tier or "",
+                )
+            )
     except Exception:
         pass
 
 
 def query_stats() -> dict:
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     today = now.replace(hour=0, minute=0, second=0, microsecond=0)
     week = today - timedelta(days=6)
     with session_scope() as s:
         total = int(s.scalar(select(func.count()).select_from(QueryEvent)) or 0)
-        today_cnt = int(s.scalar(select(func.count()).select_from(QueryEvent)
-                                 .where(QueryEvent.created_at >= today)) or 0)
-        week_cnt = int(s.scalar(select(func.count()).select_from(QueryEvent)
-                                .where(QueryEvent.created_at >= week)) or 0)
-        verify_cnt = int(s.scalar(select(func.count()).select_from(QueryEvent)
-                                  .where(QueryEvent.kind == "verify")) or 0)
-        search_cnt = int(s.scalar(select(func.count()).select_from(QueryEvent)
-                                  .where(QueryEvent.kind == "search")) or 0)
-    return {"total": total, "today": today_cnt, "week": week_cnt,
-            "verify": verify_cnt, "search": search_cnt}
+        today_cnt = int(
+            s.scalar(
+                select(func.count()).select_from(QueryEvent).where(QueryEvent.created_at >= today)
+            )
+            or 0
+        )
+        week_cnt = int(
+            s.scalar(
+                select(func.count()).select_from(QueryEvent).where(QueryEvent.created_at >= week)
+            )
+            or 0
+        )
+        verify_cnt = int(
+            s.scalar(
+                select(func.count()).select_from(QueryEvent).where(QueryEvent.kind == "verify")
+            )
+            or 0
+        )
+        search_cnt = int(
+            s.scalar(
+                select(func.count()).select_from(QueryEvent).where(QueryEvent.kind == "search")
+            )
+            or 0
+        )
+    return {
+        "total": total,
+        "today": today_cnt,
+        "week": week_cnt,
+        "verify": verify_cnt,
+        "search": search_cnt,
+    }
 
 
 def trend(days: int = 14) -> list[dict]:
     """近 N 天查询趋势（按天聚合 verify / search）。"""
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     start = (now - timedelta(days=days - 1)).replace(hour=0, minute=0, second=0, microsecond=0)
-    buckets = {(start + timedelta(days=i)).strftime("%m-%d"): {"verify": 0, "search": 0}
-               for i in range(days)}
+    buckets = {
+        (start + timedelta(days=i)).strftime("%m-%d"): {"verify": 0, "search": 0}
+        for i in range(days)
+    }
     with session_scope() as s:
         rows = s.execute(
             select(QueryEvent.created_at, QueryEvent.kind).where(QueryEvent.created_at >= start)
@@ -345,26 +453,46 @@ def recent_events(limit: int = 50, kind: str | None = None) -> list[dict]:
         if kind:
             stmt = stmt.where(QueryEvent.kind == kind)
         rows = s.scalars(stmt).all()
-        return [{
-            "id": r.id, "kind": r.kind, "province": r.province, "subject": r.subject,
-            "user_rank": r.user_rank, "major_name": r.major_name,
-            "alignment": r.alignment, "best_tier": r.best_tier,
-            "created_at": r.created_at.isoformat() if r.created_at else None,
-        } for r in rows]
+        return [
+            {
+                "id": r.id,
+                "kind": r.kind,
+                "province": r.province,
+                "subject": r.subject,
+                "user_rank": r.user_rank,
+                "major_name": r.major_name,
+                "alignment": r.alignment,
+                "best_tier": r.best_tier,
+                "created_at": r.created_at.isoformat() if r.created_at else None,
+            }
+            for r in rows
+        ]
 
 
 def recent_jobs(limit: int = 20) -> list[dict]:
     with session_scope() as s:
         rows = s.scalars(select(SyncJob).order_by(SyncJob.id.desc()).limit(min(limit, 100))).all()
-        return [{
-            "id": r.id, "kind": r.kind, "status": r.status, "total": r.total,
-            "inserted": r.inserted, "updated": r.updated, "skipped": r.skipped,
-            "message": r.message, "operator": r.operator,
-            "created_at": r.created_at.isoformat() if r.created_at else None,
-            "finished_at": r.finished_at.isoformat() if r.finished_at else None,
-            "duration_ms": (int((r.finished_at - r.created_at).total_seconds() * 1000)
-                            if r.finished_at and r.created_at else None),
-        } for r in rows]
+        return [
+            {
+                "id": r.id,
+                "kind": r.kind,
+                "status": r.status,
+                "total": r.total,
+                "inserted": r.inserted,
+                "updated": r.updated,
+                "skipped": r.skipped,
+                "message": r.message,
+                "operator": r.operator,
+                "created_at": r.created_at.isoformat() if r.created_at else None,
+                "finished_at": r.finished_at.isoformat() if r.finished_at else None,
+                "duration_ms": (
+                    int((r.finished_at - r.created_at).total_seconds() * 1000)
+                    if r.finished_at and r.created_at
+                    else None
+                ),
+            }
+            for r in rows
+        ]
 
 
 def content_counts() -> dict:
@@ -380,15 +508,30 @@ def db_info() -> dict:
     size = os.path.getsize(path) if os.path.exists(path) else 0
     with session_scope() as s:
         base_rows = int(s.scalar(select(func.count()).select_from(AdmissionBaseline)) or 0)
-        official_rows = int(s.scalar(
-            select(func.count()).select_from(AdmissionBaseline)
-            .where(AdmissionBaseline.data_source == "official")) or 0)
+        official_rows = int(
+            s.scalar(
+                select(func.count())
+                .select_from(AdmissionBaseline)
+                .where(AdmissionBaseline.data_source == "official")
+            )
+            or 0
+        )
     active = active_year()
     with session_scope() as s:
-        active_rows = int(s.scalar(
-            select(func.count()).select_from(AdmissionBaseline)
-            .where(AdmissionBaseline.year == active)) or 0)
-    return {"path": path, "size_kb": round(size / 1024, 1),
-            "baseline_rows": base_rows, "official_rows": official_rows,
-            "estimated_rows": base_rows - official_rows,
-            "active_year": active, "active_rows": active_rows}
+        active_rows = int(
+            s.scalar(
+                select(func.count())
+                .select_from(AdmissionBaseline)
+                .where(AdmissionBaseline.year == active)
+            )
+            or 0
+        )
+    return {
+        "path": path,
+        "size_kb": round(size / 1024, 1),
+        "baseline_rows": base_rows,
+        "official_rows": official_rows,
+        "estimated_rows": base_rows - official_rows,
+        "active_year": active,
+        "active_rows": active_rows,
+    }

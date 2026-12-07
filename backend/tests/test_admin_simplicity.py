@@ -3,6 +3,7 @@
 锁定：导航按业务模块分组（非数据库表）、页面标题自明身份、
 零功能丢失（32 个旧入口全部可达）、写库按钮文案统一。
 """
+
 from __future__ import annotations
 
 import pathlib
@@ -16,33 +17,83 @@ B13_GROUPS = ("总览", "录取数据", "院校与专业", "特殊招生", "内�
 
 # B13-R 终版 18 个导航条目（key 必须全部存在于 main.js）
 B13_NAV_KEYS = (
-    "dashboard", "todos",
-    "score", "school-lines", "source-archive", "release",
-    "universities", "majors-wb",
-    "military-verify", "entity:police", "identity",
-    "graph-wb", "content-wb",
-    "dictionary", "foundation-health", "accounts", "events", "settings",
+    "dashboard",
+    "todos",
+    "score",
+    "school-lines",
+    "source-archive",
+    "release",
+    "universities",
+    "majors-wb",
+    "military-verify",
+    "entity:police",
+    "identity",
+    "graph-wb",
+    "content-wb",
+    "dictionary",
+    "foundation-health",
+    "accounts",
+    "events",
+    "settings",
 )
 
 # 零功能丢失：B11 时代的 32 个导航入口，B13-R 后必须逐一可达
 # （出现在 main.js 源码中：要么仍是导航 key，要么进了工作台 Tab 配置/别名映射）
 # 实体类入口以裸 key 收编进工作台 Tab 配置 / ENTITY_TAB_OWNER 映射
 LEGACY_ENTRY_KEYS = (
-    "dashboard", "todos", "universities",
-    "school_line", "control_line", "rank", "equiv", "major_group", "volunteer",
-    "major", "opinion", "employment", "civil",
-    "military_claim", "police", "exam_authority",
-    "glossary", "school_graph", "resource", "content_source", "diagnose",
-    "school-lines", "rank-sync", "source-archive", "release",
-    "foundation-health", "identity", "military-verify",
-    "events", "dictionary", "accounts", "settings",
+    "dashboard",
+    "todos",
+    "universities",
+    "school_line",
+    "control_line",
+    "rank",
+    "equiv",
+    "major_group",
+    "volunteer",
+    "major",
+    "opinion",
+    "employment",
+    "civil",
+    "military_claim",
+    "police",
+    "exam_authority",
+    "glossary",
+    "school_graph",
+    "resource",
+    "content_source",
+    "diagnose",
+    "school-lines",
+    "rank-sync",
+    "source-archive",
+    "release",
+    "foundation-health",
+    "identity",
+    "military-verify",
+    "events",
+    "dictionary",
+    "accounts",
+    "settings",
 )
 # 原导航 entity:<key> 形式的实体（18 个），必须全部被工作台 Tab 配置或专属页收编
 LEGACY_ENTITY_KEYS = (
-    "school_line", "control_line", "rank", "equiv", "major_group", "volunteer",
-    "major", "opinion", "employment", "civil",
-    "military_claim", "police", "exam_authority",
-    "glossary", "school_graph", "resource", "content_source", "diagnose",
+    "school_line",
+    "control_line",
+    "rank",
+    "equiv",
+    "major_group",
+    "volunteer",
+    "major",
+    "opinion",
+    "employment",
+    "civil",
+    "military_claim",
+    "police",
+    "exam_authority",
+    "glossary",
+    "school_graph",
+    "resource",
+    "content_source",
+    "diagnose",
 )
 
 
@@ -69,12 +120,13 @@ def test_nav_is_grouped_by_business_module():
     assert "navGroups.flatMap" in js
     for label in B13_GROUPS:
         assert f'label: "{label}"' in js, f"缺少业务模块分组：{label}"
-    blocks = re.findall(r'key: "[a-z-]+", label: "[^"]+", items: \[(.*?)\],\n\s*\}',
-                        js, re.S)
+    blocks = re.findall(r'key: "[a-z-]+", label: "[^"]+", items: \[(.*?)\],\n\s*\}', js, re.S)
     counts = [b.count("key: ") for b in blocks]
     assert len(blocks) == len(B13_GROUPS), f"业务组数应为 {len(B13_GROUPS)}，实际 {len(blocks)}"
     assert max(counts) <= 5, f"存在超过 5 项的导航分组：{counts}"
-    assert sum(counts) == len(B13_NAV_KEYS), f"导航总条目应为 {len(B13_NAV_KEYS)}，实际 {sum(counts)}"
+    assert sum(counts) == len(B13_NAV_KEYS), (
+        f"导航总条目应为 {len(B13_NAV_KEYS)}，实际 {sum(counts)}"
+    )
     for key in B13_NAV_KEYS:
         assert f'key: "{key}"' in js, f"缺少导航条目：{key}"
 
@@ -136,8 +188,15 @@ def test_template_renders_nav_groups():
 
 def test_button_copy_is_unified():
     html = _html()
-    for stale in ("上传并预览", "确认导入（写库）", "确认落库（写库）",
-                  "一键落库（写库）", "dry-run", "committed", "预览（未写库）"):
+    for stale in (
+        "上传并预览",
+        "确认导入（写库）",
+        "确认落库（写库）",
+        "一键落库（写库）",
+        "dry-run",
+        "committed",
+        "预览（未写库）",
+    ):
         assert stale not in html, f"仍存在旧按钮文案：{stale}"
     assert "确认写库" in html
     assert "预览" in html

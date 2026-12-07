@@ -1,4 +1,5 @@
 """DATA_DATE 刷新闭环测试：双文件同步、reason 必填、CHANGELOG 可追溯。"""
+
 import json
 import os
 import sys

@@ -26,6 +26,7 @@
 原表字节同时按 sha256 留档进 backend/data/official/archive/（P2）。
 ``--copy-to-landing`` 会把原表复制进落地区，后续可直接用「一键落库」重放。
 """
+
 from __future__ import annotations
 
 import argparse
@@ -44,24 +45,32 @@ SKIP_FILES = {"sources.json", "acquisition_ledger.json", "README.md"}
 def _print_report(report: dict) -> None:
     mode = "预览（未写库）" if report.get("dry_run") else "落库完成"
     print(f"== {mode} ==  文件 {report.get('file')}  格式 {report.get('format', '')}")
-    print(f"解析 {report.get('parsed', 0)} 行 → 可落库 {report.get('accepted', 0)} 行，"
-          f"拒收 {report.get('rejected', 0)} 行")
+    print(
+        f"解析 {report.get('parsed', 0)} 行 → 可落库 {report.get('accepted', 0)} 行，"
+        f"拒收 {report.get('rejected', 0)} 行"
+    )
     if not report.get("dry_run"):
-        print(f"新增 {report.get('inserted', 0)} / 更新 {report.get('updated', 0)} / "
-              f"未变 {report.get('unchanged', 0)}")
+        print(
+            f"新增 {report.get('inserted', 0)} / 更新 {report.get('updated', 0)} / "
+            f"未变 {report.get('unchanged', 0)}"
+        )
     if report.get("provenance_warnings"):
         print(f"注意：{report['provenance_warnings']} 行的来源域名不像考试院机构，已留痕待人工复核")
     cross = report.get("cross_check") or {}
     if cross.get("warnings"):
-        print(f"注意：{cross['warnings']} 行位次与当年一分一段表偏差超 {cross.get('threshold_pct', 25)}%，"
-              f"已写进备注待人工复核")
+        print(
+            f"注意：{cross['warnings']} 行位次与当年一分一段表偏差超 {cross.get('threshold_pct', 25)}%，"
+            f"已写进备注待人工复核"
+        )
     for item in (report.get("rejected_samples") or [])[:10]:
         print(f"  拒收：{item}")
     if report.get("registry", {}).get("ok"):
         e = report["registry"]["entry"]
         archive = f" | 存档 {e['archive']}" if e.get("archive") else ""
-        print(f"溯源已登记：{e['file']} | {e['province']} {e['year']} {e['subject']} | "
-              f"{e['rows']} 行 | sha256 {e['sha256'][:16]}…{archive}")
+        print(
+            f"溯源已登记：{e['file']} | {e['province']} {e['year']} {e['subject']} | "
+            f"{e['rows']} 行 | sha256 {e['sha256'][:16]}…{archive}"
+        )
     elif report.get("registry", {}).get("error"):
         print(f"溯源登记失败：{report['registry']['error']}", file=sys.stderr)
 
@@ -79,9 +88,14 @@ def run_single(args) -> int:
         raw = f.read()
     defaults = _cli_defaults(args)
 
-    report = SL.import_official_table(raw, os.path.basename(path), defaults,
-                                      dry_run=not args.commit, operator="cli",
-                                      register=args.commit)
+    report = SL.import_official_table(
+        raw,
+        os.path.basename(path),
+        defaults,
+        dry_run=not args.commit,
+        operator="cli",
+        register=args.commit,
+    )
     if not report.get("ok"):
         print(f"解析失败：{report.get('error')}", file=sys.stderr)
         if report.get("detected_headers"):
@@ -100,10 +114,18 @@ def run_single(args) -> int:
 
 
 def _cli_defaults(args) -> dict:
-    return {k: v for k, v in {
-        "province": args.province, "year": args.year, "subject": args.subject,
-        "batch": args.batch, "source_url": args.source_url, "source_org": args.source_org,
-    }.items() if v not in (None, "")}
+    return {
+        k: v
+        for k, v in {
+            "province": args.province,
+            "year": args.year,
+            "subject": args.subject,
+            "batch": args.batch,
+            "source_url": args.source_url,
+            "source_org": args.source_org,
+        }.items()
+        if v not in (None, "")
+    }
 
 
 def _landing_files(directory: str) -> list[str]:
@@ -127,9 +149,19 @@ def run_landing(args) -> int:
     if not files:
         print(f"目录里没有可投喂的原表（支持 .csv/.xlsx/.json）：{directory}", file=sys.stderr)
         return 1
-    print(f"扫描 {directory}：{len(files)} 个文件（commit={'是' if args.commit else '否，仅预览'}）")
-    totals = {"files": 0, "ok_files": 0, "parsed": 0, "accepted": 0, "rejected": 0,
-              "inserted": 0, "updated": 0, "cross_warnings": 0}
+    print(
+        f"扫描 {directory}：{len(files)} 个文件（commit={'是' if args.commit else '否，仅预览'}）"
+    )
+    totals = {
+        "files": 0,
+        "ok_files": 0,
+        "parsed": 0,
+        "accepted": 0,
+        "rejected": 0,
+        "inserted": 0,
+        "updated": 0,
+        "cross_warnings": 0,
+    }
     failures: list[str] = []
     for path in files:
         name = os.path.basename(path)
@@ -143,19 +175,26 @@ def run_landing(args) -> int:
                 doc = json.loads(raw.decode("utf-8"))
                 meta = doc.get("meta") if isinstance(doc, dict) else None
                 if isinstance(meta, dict):
-                    defaults.update({k: v for k, v in meta.items()
-                                     if k in ("year", "province", "subject", "batch",
-                                              "source_url", "source_org") and v})
+                    defaults.update(
+                        {
+                            k: v
+                            for k, v in meta.items()
+                            if k
+                            in ("year", "province", "subject", "batch", "source_url", "source_org")
+                            and v
+                        }
+                    )
             except (UnicodeDecodeError, ValueError):
                 pass
         if not defaults.get("source_url"):
-            failures.append(f"{name}：缺来源链接（JSON 请写 meta.source_url，"
-                            f"或用 --source-url 统一指定）")
+            failures.append(
+                f"{name}：缺来源链接（JSON 请写 meta.source_url，或用 --source-url 统一指定）"
+            )
             continue
         try:
-            report = SL.import_official_table(raw, name, defaults,
-                                              dry_run=not args.commit, operator="cli",
-                                              register=args.commit)
+            report = SL.import_official_table(
+                raw, name, defaults, dry_run=not args.commit, operator="cli", register=args.commit
+            )
         except Exception as exc:  # noqa: BLE001 - 单文件失败不中断整批
             failures.append(f"{name}：{type(exc).__name__}: {exc}")
             continue
@@ -169,13 +208,17 @@ def run_landing(args) -> int:
         _print_report(report)
 
     print("\n== 批量汇总 ==")
-    print(f"文件 {totals['files']} 个（成功 {totals['ok_files']}）| "
-          f"解析 {totals['parsed']} 行 | 可落库 {totals['accepted']} / 拒收 {totals['rejected']}")
+    print(
+        f"文件 {totals['files']} 个（成功 {totals['ok_files']}）| "
+        f"解析 {totals['parsed']} 行 | 可落库 {totals['accepted']} / 拒收 {totals['rejected']}"
+    )
     if not args.commit:
         print("预览模式未写库；确认后加 --commit 重新执行")
     else:
-        print(f"新增 {totals['inserted']} / 更新 {totals['updated']} | "
-              f"位次交叉校验告警 {totals['cross_warnings']} 行")
+        print(
+            f"新增 {totals['inserted']} / 更新 {totals['updated']} | "
+            f"位次交叉校验告警 {totals['cross_warnings']} 行"
+        )
     if failures:
         print(f"\n跳过/失败 {len(failures)} 个：")
         for item in failures:
@@ -196,8 +239,11 @@ def main() -> int:
     ap.add_argument("--source-org", default="", help="发布机构，如 广东省教育考试院")
     ap.add_argument("--dry-run", action="store_true", help="只预览，不写库")
     ap.add_argument("--commit", action="store_true", help="真正写库")
-    ap.add_argument("--copy-to-landing", action="store_true",
-                    help="把原表复制进 backend/data/official/，便于重放")
+    ap.add_argument(
+        "--copy-to-landing",
+        action="store_true",
+        help="把原表复制进 backend/data/official/，便于重放",
+    )
     args = ap.parse_args()
 
     if args.landing_dir:

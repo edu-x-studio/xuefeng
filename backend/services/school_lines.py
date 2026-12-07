@@ -13,8 +13,10 @@
 - **幂等**：同一 (年份, 省, 科类, 院校, 专业组) 重复导入只更新，不重复插入；
 - **先 dry-run**：默认只出报告，确认后才 `commit`。
 """
+
 from __future__ import annotations
 
+import contextlib
 import csv
 import difflib
 import io
@@ -22,7 +24,7 @@ import json
 import os
 import re
 import unicodedata
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from urllib.parse import urlparse
 
 from sqlalchemy import func, select
@@ -34,22 +36,89 @@ MAX_SCORE = 750
 MAX_RANK = 2_000_000
 
 PROVINCES = [
-    "北京", "天津", "河北", "山西", "内蒙古", "辽宁", "吉林", "黑龙江", "上海", "江苏",
-    "浙江", "安徽", "福建", "江西", "山东", "河南", "湖北", "湖南", "广东", "广西",
-    "海南", "重庆", "四川", "贵州", "云南", "西藏", "陕西", "甘肃", "青海", "宁夏", "新疆",
+    "北京",
+    "天津",
+    "河北",
+    "山西",
+    "内蒙古",
+    "辽宁",
+    "吉林",
+    "黑龙江",
+    "上海",
+    "江苏",
+    "浙江",
+    "安徽",
+    "福建",
+    "江西",
+    "山东",
+    "河南",
+    "湖北",
+    "湖南",
+    "广东",
+    "广西",
+    "海南",
+    "重庆",
+    "四川",
+    "贵州",
+    "云南",
+    "西藏",
+    "陕西",
+    "甘肃",
+    "青海",
+    "宁夏",
+    "新疆",
 ]
 
 # 表头别名：越多越省事，匹配时统一小写去空格
 HEADER_ALIASES = {
     "university": ["院校", "院校名称", "学校", "学校名称", "高校", "招生院校", "大学", "院校名"],
-    "min_score": ["最低分", "投档分", "最低投档分", "院校最低分", "最低录取分", "投档线", "最低分数线", "分数",
-                  # S8-A：省考试院原表常见写法（投档情况表多为「投档最低分 / 投档最低排位」）
-                  "投档最低分", "最低投档成绩", "出档分", "提档分", "院校投档分", "投档最低成绩"],
-    "min_rank": ["最低位次", "位次", "最低排名", "排名", "最低位次(名次)", "最低分位次", "位次号",
-                  "投档最低排位", "最低排位", "投档位次", "投档最低位次", "最低投档位次", "排位",
-                  "投档最低分排位", "末位投档考生排位"],
-    "group_code": ["专业组", "院校专业组", "专业组代码", "专业组号", "组别", "科类代码",
-                   "院校专业组代码", "院校专业组名称", "专业组名称", "专业代号", "志愿号"],
+    "min_score": [
+        "最低分",
+        "投档分",
+        "最低投档分",
+        "院校最低分",
+        "最低录取分",
+        "投档线",
+        "最低分数线",
+        "分数",
+        # S8-A：省考试院原表常见写法（投档情况表多为「投档最低分 / 投档最低排位」）
+        "投档最低分",
+        "最低投档成绩",
+        "出档分",
+        "提档分",
+        "院校投档分",
+        "投档最低成绩",
+    ],
+    "min_rank": [
+        "最低位次",
+        "位次",
+        "最低排名",
+        "排名",
+        "最低位次(名次)",
+        "最低分位次",
+        "位次号",
+        "投档最低排位",
+        "最低排位",
+        "投档位次",
+        "投档最低位次",
+        "最低投档位次",
+        "排位",
+        "投档最低分排位",
+        "末位投档考生排位",
+    ],
+    "group_code": [
+        "专业组",
+        "院校专业组",
+        "专业组代码",
+        "专业组号",
+        "组别",
+        "科类代码",
+        "院校专业组代码",
+        "院校专业组名称",
+        "专业组名称",
+        "专业代号",
+        "志愿号",
+    ],
     "subject": ["科类", "选科", "文理", "科类名称", "选考科目"],
     "province": ["省份", "生源地", "招生省份", "省"],
     "year": ["年份", "年度", "招生年份"],
@@ -59,9 +128,17 @@ HEADER_ALIASES = {
 }
 
 _SUBJECT_MAP = {
-    "物理": "物理类", "物理类": "物理类", "理科": "物理类", "理工": "物理类",
-    "历史": "历史类", "历史类": "历史类", "文科": "历史类", "文史": "历史类",
-    "综合": "综合", "不分文理": "综合", "综合改革": "综合",
+    "物理": "物理类",
+    "物理类": "物理类",
+    "理科": "物理类",
+    "理工": "物理类",
+    "历史": "历史类",
+    "历史类": "历史类",
+    "文科": "历史类",
+    "文史": "历史类",
+    "综合": "综合",
+    "不分文理": "综合",
+    "综合改革": "综合",
 }
 
 # 校名里的「办学性质/收费类型」后缀，匹配前先剥掉
@@ -76,6 +153,7 @@ _LINES_CACHE: dict[tuple, float] = {}
 
 
 # ---------------------------------------------------------------- 名称规范化
+
 
 def norm_text(text: str) -> str:
     """全角转半角 + 去所有空白（校名里常混全角括号和空格）。"""
@@ -147,6 +225,7 @@ def match_university(name: str) -> tuple[str | None, str, float]:
     # 军校现役名 + 旧名别名都归一到现役名，method 标 military，不混入普通池。
     try:
         from services import unified_universities as UU
+
         canon = UU.canonical_military_name(bare or clean)
         if canon:
             return canon, "military", 1.0
@@ -154,7 +233,9 @@ def match_university(name: str) -> tuple[str | None, str, float]:
         pass
 
     # 包含关系：输入是官方名的子串（或反之），且长度差不超过 6 字，避免「北京大学」命中「北京大学医学部」
-    candidates = [n for n in names if (bare and (bare in n or n in bare)) and abs(len(n) - len(bare)) <= 6]
+    candidates = [
+        n for n in names if (bare and (bare in n or n in bare)) and abs(len(n) - len(bare)) <= 6
+    ]
     if len(candidates) == 1:
         return candidates[0], "contains", 0.95
     if len(candidates) > 1:
@@ -172,6 +253,7 @@ def _university_code(name: str) -> str:
     """规范校名 → 统一院校主键（G1）。查不到返回空，不臆造。"""
     try:
         from services import unified_universities as U
+
         return U.code_of(name)
     except Exception:
         return ""
@@ -193,7 +275,11 @@ def official_url_audit() -> dict:
     domain_only_rows: list[int] = []
     non_official_rows: list[int] = []
     with session_scope() as s:
-        rows = s.execute(select(SchoolLine).where(SchoolLine.data_source == "official")).scalars().all()
+        rows = (
+            s.execute(select(SchoolLine).where(SchoolLine.data_source == "official"))
+            .scalars()
+            .all()
+        )
         for r in rows:
             total += 1
             url = r.source_url or ""
@@ -239,8 +325,12 @@ def backfill_official_homepage() -> dict:
             if home and EA.is_official(home):
                 row.source_url = home
                 updated += 1
-    return {"ok": True, "updated": updated, "remaining": len(audit["domain_only_ids"]) - updated,
-            "note": "已升级为考试院官网首页；具体原表页待人工补录（不臆造路径）。"}
+    return {
+        "ok": True,
+        "updated": updated,
+        "remaining": len(audit["domain_only_ids"]) - updated,
+        "note": "已升级为考试院官网首页；具体原表页待人工补录（不臆造路径）。",
+    }
 
 
 def fix_mislabeled_official() -> dict:
@@ -251,7 +341,7 @@ def fix_mislabeled_official() -> dict:
     绝不允许第三方来源冒充 official。降级不删数据，只改口径标签。
     """
     try:
-        from services import exam_authorities as EA
+        pass
     except Exception:
         return {"ok": False, "error": "考试院注册中心不可用"}
     audit = official_url_audit()
@@ -262,12 +352,17 @@ def fix_mislabeled_official() -> dict:
             row = s.get(SchoolLine, rid)
             if not row:
                 continue
-            note = (row.note or "") + " | G2 校验：来源非官方域名，由 official 降级为 estimated_real"
+            note = (
+                row.note or ""
+            ) + " | G2 校验：来源非官方域名，由 official 降级为 estimated_real"
             row.data_source = "estimated_real"
             row.note = note[:500]
             downgraded += 1
-    return {"ok": True, "downgraded": downgraded,
-            "note": "第三方来源的伪 official 行已降级；宁可少标官方，也不乱标。"}
+    return {
+        "ok": True,
+        "downgraded": downgraded,
+        "note": "第三方来源的伪 official 行已降级；宁可少标官方，也不乱标。",
+    }
 
 
 def backfill_university_codes() -> dict:
@@ -293,6 +388,7 @@ def backfill_university_codes() -> dict:
 
 
 # ---------------------------------------------------------------- 解析
+
 
 def _decode(raw: bytes) -> str:
     for enc in ("utf-8-sig", "utf-8", "gb18030", "gbk"):
@@ -388,17 +484,25 @@ def parse_table(raw: bytes, filename: str = "") -> dict:
             header_idx, mapping = i, m
             break
     if header_idx < 0:
-        return {"ok": False,
-                "error": "未识别到表头：至少需要「院校名称」+「最低分」或「最低位次」列",
-                "detected_headers": [str(c) for c in rows[0][:12]]}
+        return {
+            "ok": False,
+            "error": "未识别到表头：至少需要「院校名称」+「最低分」或「最低位次」列",
+            "detected_headers": [str(c) for c in rows[0][:12]],
+        }
 
-    data = [r for r in rows[header_idx + 1:] if any(str(c or "").strip() for c in r)]
-    return {"ok": True, "mapping": mapping, "header": [str(c or "") for c in rows[header_idx]],
-            "rows": data, "header_index": header_idx}
+    data = [r for r in rows[header_idx + 1 :] if any(str(c or "").strip() for c in r)]
+    return {
+        "ok": True,
+        "mapping": mapping,
+        "header": [str(c or "") for c in rows[header_idx]],
+        "rows": data,
+        "header_index": header_idx,
+    }
 
 
 def normalize_row(row: list, mapping: dict, defaults: dict) -> dict:
     """单行 → 结构化记录（含校验错误）。"""
+
     def cell(field: str):
         idx = mapping.get(field)
         if idx is None or idx >= len(row):
@@ -458,35 +562,58 @@ def normalize_row(row: list, mapping: dict, defaults: dict) -> dict:
 
 # ---------------------------------------------------------------- 导入
 
-def import_table(raw: bytes, filename: str, defaults: dict, dry_run: bool = True,
-                 operator: str = "system", mode: str = "merge") -> dict:
+
+def import_table(
+    raw: bytes,
+    filename: str,
+    defaults: dict,
+    dry_run: bool = True,
+    operator: str = "system",
+    mode: str = "merge",
+) -> dict:
     """解析 + 校验 + 匹配 + （可选）落库，返回完整报告。"""
     parsed = parse_table(raw, filename)
     if not parsed.get("ok"):
         return parsed
 
     mapping = parsed["mapping"]
-    unknown_headers = [h for h in parsed["header"] if h and not any(
-        _canon_header(h) == _canon_header(a) or _canon_header(h).endswith(_canon_header(a))
-        for aliases in HEADER_ALIASES.values() for a in aliases)]
+    unknown_headers = [
+        h
+        for h in parsed["header"]
+        if h
+        and not any(
+            _canon_header(h) == _canon_header(a) or _canon_header(h).endswith(_canon_header(a))
+            for aliases in HEADER_ALIASES.values()
+            for a in aliases
+        )
+    ]
 
     records, invalid, unmatched, seen = [], [], [], {}
     for offset, row in enumerate(parsed["rows"], start=1):
         rec = normalize_row(row, mapping, defaults)
         if not rec["ok"]:
-            invalid.append({"row": offset + parsed["header_index"] + 1,
-                            "university": rec.get("university_input", ""),
-                            "errors": rec["errors"]})
+            invalid.append(
+                {
+                    "row": offset + parsed["header_index"] + 1,
+                    "university": rec.get("university_input", ""),
+                    "errors": rec["errors"],
+                }
+            )
             continue
         if not rec["university"]:
-            unmatched.append({"row": offset + parsed["header_index"] + 1,
-                              "university": rec["university_input"]})
+            unmatched.append(
+                {"row": offset + parsed["header_index"] + 1, "university": rec["university_input"]}
+            )
             continue
         key = (rec["year"], rec["province"], rec["subject"], rec["university"], rec["group_code"])
         if key in seen:
-            invalid.append({"row": offset + parsed["header_index"] + 1,
-                            "university": rec["university_input"],
-                            "errors": [f"文件内重复：与第 {seen[key]} 行同院校同专业组"]})
+            invalid.append(
+                {
+                    "row": offset + parsed["header_index"] + 1,
+                    "university": rec["university_input"],
+                    "errors": [f"文件内重复：与第 {seen[key]} 行同院校同专业组"],
+                }
+            )
             continue
         seen[key] = offset + parsed["header_index"] + 1
         records.append(rec)
@@ -503,49 +630,82 @@ def import_table(raw: bytes, filename: str, defaults: dict, dry_run: bool = True
         "unmatched": unmatched[:200],
         "unknown_headers": unknown_headers,
         "matched_methods": {},
-        "inserted": 0, "updated": 0, "unchanged": 0, "deleted": 0,
+        "inserted": 0,
+        "updated": 0,
+        "unchanged": 0,
+        "deleted": 0,
         "scope": sorted({(r["year"], r["province"], r["subject"]) for r in records}),
         "preview": records[:10],
     }
     for r in records:
-        report["matched_methods"][r["match_method"]] = report["matched_methods"].get(r["match_method"], 0) + 1
+        report["matched_methods"][r["match_method"]] = (
+            report["matched_methods"].get(r["match_method"], 0) + 1
+        )
     report["match_rate"] = round(len(records) / max(1, len(records) + len(unmatched)), 4)
 
     if dry_run or not records:
         return report
 
-    source_url = defaults.get("source_url") or next((r["source_url"] for r in records if r["source_url"]), "")
+    source_url = defaults.get("source_url") or next(
+        (r["source_url"] for r in records if r["source_url"]), ""
+    )
     data_source = defaults.get("data_source") or ("official" if source_url else "imported")
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     with session_scope() as s:
         for rec in records:
-            row = s.scalar(select(SchoolLine).where(
-                SchoolLine.year == rec["year"], SchoolLine.province == rec["province"],
-                SchoolLine.subject == rec["subject"], SchoolLine.university == rec["university"],
-                SchoolLine.group_code == rec["group_code"]))
+            row = s.scalar(
+                select(SchoolLine).where(
+                    SchoolLine.year == rec["year"],
+                    SchoolLine.province == rec["province"],
+                    SchoolLine.subject == rec["subject"],
+                    SchoolLine.university == rec["university"],
+                    SchoolLine.group_code == rec["group_code"],
+                )
+            )
             if row is None:
-                s.add(SchoolLine(
-                    year=rec["year"], province=rec["province"], subject=rec["subject"],
-                    batch=rec["batch"], university=rec["university"],
-                    university_code=rec.get("university_code", ""),
-                    university_input=rec["university_input"], group_code=rec["group_code"],
-                    min_score=rec["min_score"], min_rank=rec["min_rank"],
-                    data_source=data_source, match_method=rec["match_method"],
-                    source_url=rec["source_url"] or source_url, note=rec["note"],
-                    operator=operator, updated_at=now))
+                s.add(
+                    SchoolLine(
+                        year=rec["year"],
+                        province=rec["province"],
+                        subject=rec["subject"],
+                        batch=rec["batch"],
+                        university=rec["university"],
+                        university_code=rec.get("university_code", ""),
+                        university_input=rec["university_input"],
+                        group_code=rec["group_code"],
+                        min_score=rec["min_score"],
+                        min_rank=rec["min_rank"],
+                        data_source=data_source,
+                        match_method=rec["match_method"],
+                        source_url=rec["source_url"] or source_url,
+                        note=rec["note"],
+                        operator=operator,
+                        updated_at=now,
+                    )
+                )
                 report["inserted"] += 1
                 continue
-            changed = (row.min_score != rec["min_score"] or row.min_rank != rec["min_rank"]
-                       or row.batch != rec["batch"])
+            changed = (
+                row.min_score != rec["min_score"]
+                or row.min_rank != rec["min_rank"]
+                or row.batch != rec["batch"]
+            )
             if not changed:
                 report["unchanged"] += 1
                 continue
-            s.add(DataChange(dataset="school_lines", year=rec["year"], action="import",
-                             entity=f"{rec['province']}/{rec['subject']}/{rec['university']}",
-                             field="min_score/min_rank",
-                             old_value=f"{row.min_score}/{row.min_rank}",
-                             new_value=f"{rec['min_score']}/{rec['min_rank']}",
-                             reason=f"导入 {filename}", operator=operator))
+            s.add(
+                DataChange(
+                    dataset="school_lines",
+                    year=rec["year"],
+                    action="import",
+                    entity=f"{rec['province']}/{rec['subject']}/{rec['university']}",
+                    field="min_score/min_rank",
+                    old_value=f"{row.min_score}/{row.min_rank}",
+                    new_value=f"{rec['min_score']}/{rec['min_rank']}",
+                    reason=f"导入 {filename}",
+                    operator=operator,
+                )
+            )
             row.min_score = rec["min_score"]
             row.min_rank = rec["min_rank"]
             row.batch = rec["batch"] or row.batch
@@ -565,14 +725,18 @@ def import_table(raw: bytes, filename: str, defaults: dict, dry_run: bool = True
             # 用全局 keep 会让「本 scope 已不存在、但别的 scope 里有」的旧行漏删。
             keep_by_scope: dict[tuple, set] = {}
             for r in records:
-                keep_by_scope.setdefault(
-                    (r["year"], r["province"], r["subject"]), set()).add(
-                    (r["university"], r["group_code"]))
+                keep_by_scope.setdefault((r["year"], r["province"], r["subject"]), set()).add(
+                    (r["university"], r["group_code"])
+                )
             for year, province, subject in scopes:
                 keep = keep_by_scope.get((year, province, subject), set())
-                rows = s.scalars(select(SchoolLine).where(
-                    SchoolLine.year == year, SchoolLine.province == province,
-                    SchoolLine.subject == subject)).all()
+                rows = s.scalars(
+                    select(SchoolLine).where(
+                        SchoolLine.year == year,
+                        SchoolLine.province == province,
+                        SchoolLine.subject == subject,
+                    )
+                ).all()
                 for row in rows:
                     if (row.university, row.group_code) not in keep:
                         s.delete(row)
@@ -585,46 +749,77 @@ def import_table(raw: bytes, filename: str, defaults: dict, dry_run: bool = True
 
 # ---------------------------------------------------------------- 查询
 
+
 def invalidate_cache() -> None:
     _LINES_CACHE.clear()
 
 
-def lines_for(province: str, subject: str, university: str = None, year: int = None,
-              limit: int = 200) -> dict:
+def lines_for(
+    province: str,
+    subject: str,
+    university: str | None = None,
+    year: int | None = None,
+    limit: int = 200,
+) -> dict:
     """查询某省/科类的投档线；可按院校过滤。"""
     with session_scope() as s:
-        stmt = select(SchoolLine).where(SchoolLine.province == province,
-                                        SchoolLine.subject == subject)
+        stmt = select(SchoolLine).where(
+            SchoolLine.province == province, SchoolLine.subject == subject
+        )
         if university:
             stmt = stmt.where(SchoolLine.university == university)
         if year:
             stmt = stmt.where(SchoolLine.year == year)
-        rows = s.scalars(stmt.order_by(SchoolLine.year.desc(), SchoolLine.min_rank)
-                         .limit(max(1, min(limit, 1000)))).all()
-        return {"ok": True, "count": len(rows), "rows": [{
-            "year": r.year, "province": r.province, "subject": r.subject, "batch": r.batch,
-            "university": r.university, "group_code": r.group_code,
-            "min_score": r.min_score, "min_rank": r.min_rank,
-            "data_source": r.data_source, "match_method": r.match_method,
-            "source_url": r.source_url,
-        } for r in rows]}
+        rows = s.scalars(
+            stmt.order_by(SchoolLine.year.desc(), SchoolLine.min_rank).limit(
+                max(1, min(limit, 1000))
+            )
+        ).all()
+        return {
+            "ok": True,
+            "count": len(rows),
+            "rows": [
+                {
+                    "year": r.year,
+                    "province": r.province,
+                    "subject": r.subject,
+                    "batch": r.batch,
+                    "university": r.university,
+                    "group_code": r.group_code,
+                    "min_score": r.min_score,
+                    "min_rank": r.min_rank,
+                    "data_source": r.data_source,
+                    "match_method": r.match_method,
+                    "source_url": r.source_url,
+                }
+                for r in rows
+            ],
+        }
 
 
 def coverage() -> dict:
     """导入覆盖概况：哪些年份/省份有院校级数据、共多少行。"""
     with session_scope() as s:
-        rows = s.execute(select(SchoolLine.year, SchoolLine.province, SchoolLine.subject,
-                                SchoolLine.university)).all()
+        rows = s.execute(
+            select(SchoolLine.year, SchoolLine.province, SchoolLine.subject, SchoolLine.university)
+        ).all()
     by_year: dict[int, dict] = {}
-    for year, province, subject, uni in rows:
+    for year, province, _subject, uni in rows:
         node = by_year.setdefault(int(year), {"rows": 0, "provinces": set(), "schools": set()})
         node["rows"] += 1
         node["provinces"].add(province)
         node["schools"].add(uni)
     return {
         "total": len(rows),
-        "years": [{"year": y, "rows": v["rows"], "provinces": sorted(v["provinces"]),
-                   "schools": len(v["schools"])} for y, v in sorted(by_year.items(), reverse=True)],
+        "years": [
+            {
+                "year": y,
+                "rows": v["rows"],
+                "provinces": sorted(v["provinces"]),
+                "schools": len(v["schools"]),
+            }
+            for y, v in sorted(by_year.items(), reverse=True)
+        ],
     }
 
 
@@ -647,9 +842,13 @@ def source_counts() -> dict:
     official = counts.get("official", 0)
     estimated = counts.get("estimated_real", 0)
     # M07 修复：三态互斥展开（同 verify.py——原短路写法使 mixed 永远不可达）。
-    grade = ("official" if (official and not estimated)
-             else "mixed" if (official and estimated)
-             else "estimated_real")
+    grade = (
+        "official"
+        if (official and not estimated)
+        else "mixed"
+        if (official and estimated)
+        else "estimated_real"
+    )
     return {
         "total": sum(counts.values()),
         "by_source": counts,
@@ -690,10 +889,17 @@ def official_coverage() -> dict:
     total_schools = len(schools)
     ratio = round(official_groups / total_groups, 4) if total_groups else 0.0
     return {
-        "groups": {"official": official_groups, "total": total_groups,
-                   "ratio": ratio, "ratio_pct": round(ratio * 100, 1)},
-        "schools": {"official": len(official_schools), "total": total_schools,
-                    "ratio": round(len(official_schools) / total_schools, 4) if total_schools else 0.0},
+        "groups": {
+            "official": official_groups,
+            "total": total_groups,
+            "ratio": ratio,
+            "ratio_pct": round(ratio * 100, 1),
+        },
+        "schools": {
+            "official": len(official_schools),
+            "total": total_schools,
+            "ratio": round(len(official_schools) / total_schools, 4) if total_schools else 0.0,
+        },
     }
 
 
@@ -706,12 +912,13 @@ def latest_year(province: str, subject: str) -> int | None:
     with session_scope() as s:
         v = s.execute(
             select(func.max(SchoolLine.year)).where(
-                SchoolLine.province == province, SchoolLine.subject == subject)
+                SchoolLine.province == province, SchoolLine.subject == subject
+            )
         ).scalar()
     return int(v) if v else None
 
 
-def map_for(province: str, subject: str, names: list[str], year: int = None) -> dict:
+def map_for(province: str, subject: str, names: list[str], year: int | None = None) -> dict:
     """给推荐用：一次取出某省/科类的院校线，返回 {校名: 记录}。
 
     同一院校多条记录时按「最新年份 → 官方优先 → 位次最优（数值最小）」挑一条：
@@ -722,8 +929,9 @@ def map_for(province: str, subject: str, names: list[str], year: int = None) -> 
         return {}
     wanted = set(names)
     with session_scope() as s:
-        stmt = select(SchoolLine).where(SchoolLine.province == province,
-                                        SchoolLine.subject == subject)
+        stmt = select(SchoolLine).where(
+            SchoolLine.province == province, SchoolLine.subject == subject
+        )
         if year:
             stmt = stmt.where(SchoolLine.year == year)
         rows = s.execute(stmt).scalars().all()
@@ -732,14 +940,22 @@ def map_for(province: str, subject: str, names: list[str], year: int = None) -> 
         if r.university not in wanted:
             continue
         cur = out.get(r.university)
-        cand = {"year": r.year, "min_score": r.min_score, "min_rank": r.min_rank,
-                "group_code": r.group_code, "batch": r.batch,
-                "data_source": r.data_source or "school_line",
-                "source_url": r.source_url or ""}
+        cand = {
+            "year": r.year,
+            "min_score": r.min_score,
+            "min_rank": r.min_rank,
+            "group_code": r.group_code,
+            "batch": r.batch,
+            "data_source": r.data_source or "school_line",
+            "source_url": r.source_url or "",
+        }
         # 元组越大越优：年份新 → official 优先 → 位次数值小（门槛低）
         cand_key = (cand["year"], cand["data_source"] == "official", -cand["min_rank"])
-        if cur is None or cand_key > (cur["year"], cur["data_source"] == "official",
-                                      -cur["min_rank"]):
+        if cur is None or cand_key > (
+            cur["year"],
+            cur["data_source"] == "official",
+            -cur["min_rank"],
+        ):
             out[r.university] = cand
     return out
 
@@ -771,14 +987,30 @@ _URL_RE = re.compile(r"https?://[^\s；;，,）)]+")
 
 # 看起来像省级招生考试机构的域名片段（软校验：不在其中只告警，不阻断）
 _OFFICIAL_HOST_HINTS = (
-    "gov.cn", "edu.cn", "eea.", "zsks", "zk.", "ksy.", "jseea", "sceea", "haeea",
-    "eeafj", "ahzsks", "hneeb", "cqksy", "sdzk", "hebeea", "ganseea", "gseea",
+    "gov.cn",
+    "edu.cn",
+    "eea.",
+    "zsks",
+    "zk.",
+    "ksy.",
+    "jseea",
+    "sceea",
+    "haeea",
+    "eeafj",
+    "ahzsks",
+    "hneeb",
+    "cqksy",
+    "sdzk",
+    "hebeea",
+    "ganseea",
+    "gseea",
 )
 
 
 def _seed_open_write(path: str):
     if path.endswith(".gz"):
         import gzip
+
         return gzip.open(path, "wt", encoding="utf-8")
     return open(path, "w", encoding="utf-8")
 
@@ -786,6 +1018,7 @@ def _seed_open_write(path: str):
 def _seed_open_read(path: str):
     if path.endswith(".gz"):
         import gzip
+
         return gzip.open(path, "rt", encoding="utf-8")
     return open(path, encoding="utf-8")
 
@@ -801,6 +1034,7 @@ def _resolve_seed() -> str:
 
 def sha256_of(path: str) -> str:
     import hashlib
+
     h = hashlib.sha256()
     with open(path, "rb") as f:
         for chunk in iter(lambda: f.read(1 << 20), b""):
@@ -811,6 +1045,7 @@ def sha256_of(path: str) -> str:
 def sha256_bytes(raw: bytes) -> str:
     """内存字节流的 sha256（S8-A：给上传的官方原表留校验和）。"""
     import hashlib
+
     return hashlib.sha256(raw or b"").hexdigest()
 
 
@@ -836,8 +1071,15 @@ def seed_meta() -> dict:
 def verify_seed(path: str | None = None) -> dict:
     """校验种子完整性：文件在、JSON 可解析、sha256 与清单一致。"""
     path = path or _resolve_seed()
-    out = {"path": path, "exists": os.path.exists(path), "rows": 0,
-           "sha256": "", "size_bytes": 0, "ok": False, "errors": []}
+    out = {
+        "path": path,
+        "exists": os.path.exists(path),
+        "rows": 0,
+        "sha256": "",
+        "size_bytes": 0,
+        "ok": False,
+        "errors": [],
+    }
     if not out["exists"]:
         out["errors"].append("种子文件缺失")
         return out
@@ -857,8 +1099,12 @@ def verify_seed(path: str | None = None) -> dict:
     return out
 
 
-def export_seed(path: str = SEED_ESTIMATED, data_source: str = "estimated_real",
-                write_manifest: bool | None = None, year: int | None = None) -> dict:
+def export_seed(
+    path: str = SEED_ESTIMATED,
+    data_source: str = "estimated_real",
+    write_manifest: bool | None = None,
+    year: int | None = None,
+) -> dict:
     """把库里的院校投档线导出成仓库自带的种子文件（默认只导真实抓取的 estimated_real）。
 
     导出的种子让仓库自持一份可复现的数据副本，摆脱对上游爬虫仓库的运行时依赖。
@@ -872,7 +1118,7 @@ def export_seed(path: str = SEED_ESTIMATED, data_source: str = "estimated_real",
             stmt = stmt.where(SchoolLine.year == year)
         rows = s.scalars(stmt).all()
         meta = {
-            "generated_at": datetime.now(timezone.utc).isoformat(),
+            "generated_at": datetime.now(UTC).isoformat(),
             "data_source": data_source or "all",
             "year": year,
             "rows": len(rows),
@@ -880,21 +1126,34 @@ def export_seed(path: str = SEED_ESTIMATED, data_source: str = "estimated_real",
         }
         payload = {
             "meta": meta,
-            "rows": [{
-                "year": r.year, "province": r.province, "subject": r.subject,
-                "batch": r.batch, "university": r.university,
-                "university_input": r.university_input, "group_code": r.group_code,
-                "min_score": r.min_score, "min_rank": r.min_rank,
-                "data_source": r.data_source, "match_method": r.match_method,
-                "source_url": r.source_url, "note": r.note,
-            } for r in rows],
+            "rows": [
+                {
+                    "year": r.year,
+                    "province": r.province,
+                    "subject": r.subject,
+                    "batch": r.batch,
+                    "university": r.university,
+                    "university_input": r.university_input,
+                    "group_code": r.group_code,
+                    "min_score": r.min_score,
+                    "min_rank": r.min_rank,
+                    "data_source": r.data_source,
+                    "match_method": r.match_method,
+                    "source_url": r.source_url,
+                    "note": r.note,
+                }
+                for r in rows
+            ],
         }
     if path:
         with _seed_open_write(path) as f:
             json.dump(payload, f, ensure_ascii=False, separators=(",", ":"))
         # S7-B：默认只在导出「仓库种子」时更新校验和清单，避免临时导出覆盖正式清单
-        should_manifest = write_manifest if write_manifest is not None else (
-            os.path.abspath(path) == os.path.abspath(SEED_ESTIMATED))
+        should_manifest = (
+            write_manifest
+            if write_manifest is not None
+            else (os.path.abspath(path) == os.path.abspath(SEED_ESTIMATED))
+        )
         if should_manifest:
             try:
                 manifest = {
@@ -945,18 +1204,25 @@ def official_seed_rows() -> list[dict]:
                 canonical, method, sim = match_university(school)
                 if not canonical:
                     continue
-                out.append({
-                    "year": year, "province": province, "subject": subject,
-                    "batch": "普通类本科批",
-                    "university": canonical, "university_input": school[:128],
-                    "group_code": tier,
-                    "min_score": int(item.get("score") or 0),
-                    "min_rank": int(item.get("rank") or 0),
-                    "data_source": "official", "match_method": method, "match_score": sim,
-                    "source_url": source_url,
-                    "note": f"省考试院官方{tier}入门投档（普通类本科批）：{item.get('line', '')}；"
-                            f"入门院校={school}",
-                })
+                out.append(
+                    {
+                        "year": year,
+                        "province": province,
+                        "subject": subject,
+                        "batch": "普通类本科批",
+                        "university": canonical,
+                        "university_input": school[:128],
+                        "group_code": tier,
+                        "min_score": int(item.get("score") or 0),
+                        "min_rank": int(item.get("rank") or 0),
+                        "data_source": "official",
+                        "match_method": method,
+                        "match_score": sim,
+                        "source_url": source_url,
+                        "note": f"省考试院官方{tier}入门投档（普通类本科批）：{item.get('line', '')}；"
+                        f"入门院校={school}",
+                    }
+                )
     return out
 
 
@@ -1088,23 +1354,35 @@ def validate_official_rows(rows: list[dict], defaults: dict | None = None) -> di
         if method == "military":
             try:
                 from services import special_admission as SP
+
                 note = (note + "；" if note else "") + SP.qualification_for("军校")
             except Exception:  # noqa: BLE001
                 note = (note + "；" if note else "") + "军校提前批，需政审/体检/面试，位次仅供参考"
             in_general_pool = False
 
-        accepted.append({
-            "year": int(year), "province": province, "subject": subject,
-            "batch": batch, "university": canonical, "university_input": university[:128],
-            "group_code": group_code or "官方投档",
-            "min_score": int(score or 0), "min_rank": int(rank or 0),
-            "data_source": "official", "match_method": method or "exact",
-            "source_url": source_url,
-            "note": note or (f"官方原表落库（{source_org or '省考试院'}）"),
-            "trusted_host": trusted, "in_general_pool": in_general_pool,
-        })
+        accepted.append(
+            {
+                "year": int(year),
+                "province": province,
+                "subject": subject,
+                "batch": batch,
+                "university": canonical,
+                "university_input": university[:128],
+                "group_code": group_code or "官方投档",
+                "min_score": int(score or 0),
+                "min_rank": int(rank or 0),
+                "data_source": "official",
+                "match_method": method or "exact",
+                "source_url": source_url,
+                "note": note or (f"官方原表落库（{source_org or '省考试院'}）"),
+                "trusted_host": trusted,
+                "in_general_pool": in_general_pool,
+            }
+        )
     return {
-        "total": len(rows or []), "accepted": accepted, "rejected": rejected,
+        "total": len(rows or []),
+        "accepted": accepted,
+        "rejected": rejected,
         "provenance_warnings": [r for r in accepted if not r["trusted_host"]],
     }
 
@@ -1118,20 +1396,35 @@ def official_landing_rows(directory: str | None = None) -> dict:
     per_file: list[dict] = []
     for path in files:
         rows, meta = _official_rows_from_file(path)
-        defaults = {k: meta[k] for k in ("year", "province", "subject", "batch",
-                                         "source_url", "source_org") if meta.get(k)}
+        defaults = {
+            k: meta[k]
+            for k in ("year", "province", "subject", "batch", "source_url", "source_org")
+            if meta.get(k)
+        }
         res = validate_official_rows(rows, defaults)
         accepted.extend(res["accepted"])
         for item in res["rejected"]:
             item["file"] = os.path.basename(path)
         rejected.extend(res["rejected"])
-        per_file.append({"file": os.path.basename(path), "total": res["total"],
-                         "accepted": len(res["accepted"]), "rejected": len(res["rejected"]),
-                         "error": meta.get("error", "")})
-    return {"dir": d, "dir_exists": os.path.isdir(d), "files": per_file,
-            "accepted": accepted, "rejected": rejected,
-            "accepted_count": len(accepted), "rejected_count": len(rejected),
-            "provenance_warnings": len([r for r in accepted if not r["trusted_host"]])}
+        per_file.append(
+            {
+                "file": os.path.basename(path),
+                "total": res["total"],
+                "accepted": len(res["accepted"]),
+                "rejected": len(res["rejected"]),
+                "error": meta.get("error", ""),
+            }
+        )
+    return {
+        "dir": d,
+        "dir_exists": os.path.isdir(d),
+        "files": per_file,
+        "accepted": accepted,
+        "rejected": rejected,
+        "accepted_count": len(accepted),
+        "rejected_count": len(rejected),
+        "provenance_warnings": len([r for r in accepted if not r["trusted_host"]]),
+    }
 
 
 # ---------------------------------------------------------------- 官方溯源登记（S8-A）
@@ -1150,24 +1443,44 @@ def official_registry() -> dict:
             items = list(doc.get("files") or [])
         except (OSError, ValueError):
             items = []
-    return {"path": OFFICIAL_REGISTRY, "files": items, "count": len(items),
-            "rows": sum(int(it.get("rows") or 0) for it in items),
-            "provinces": sorted({it.get("province") for it in items if it.get("province")}),
-            "sources": sorted({it.get("source_url") for it in items if it.get("source_url")})}
+    return {
+        "path": OFFICIAL_REGISTRY,
+        "files": items,
+        "count": len(items),
+        "rows": sum(int(it.get("rows") or 0) for it in items),
+        "provinces": sorted({it.get("province") for it in items if it.get("province")}),
+        "sources": sorted({it.get("source_url") for it in items if it.get("source_url")}),
+    }
 
 
-def record_official_source(filename: str, province: str = "", year: int | None = None,
-                           subject: str = "", source_url: str = "", source_org: str = "",
-                           rows: int = 0, rejected: int = 0, sha256: str = "",
-                           archive: str = "", operator: str = "system") -> dict:
+def record_official_source(
+    filename: str,
+    province: str = "",
+    year: int | None = None,
+    subject: str = "",
+    source_url: str = "",
+    source_org: str = "",
+    rows: int = 0,
+    rejected: int = 0,
+    sha256: str = "",
+    archive: str = "",
+    operator: str = "system",
+) -> dict:
     """登记一条官方文件溯源（按文件名去重，重复登记只更新）。"""
     reg = official_registry()
     entry = {
-        "file": filename, "province": province, "year": year, "subject": subject,
-        "source_url": source_url, "source_org": source_org, "rows": int(rows or 0),
-        "rejected": int(rejected or 0), "sha256": sha256, "archive": archive,
+        "file": filename,
+        "province": province,
+        "year": year,
+        "subject": subject,
+        "source_url": source_url,
+        "source_org": source_org,
+        "rows": int(rows or 0),
+        "rejected": int(rejected or 0),
+        "sha256": sha256,
+        "archive": archive,
         "operator": operator,
-        "imported_at": datetime.now(timezone.utc).isoformat(),
+        "imported_at": datetime.now(UTC).isoformat(),
     }
     items = [it for it in reg["files"] if it.get("file") != filename]
     items.append(entry)
@@ -1175,15 +1488,18 @@ def record_official_source(filename: str, province: str = "", year: int | None =
     try:
         os.makedirs(os.path.dirname(OFFICIAL_REGISTRY), exist_ok=True)
         with open(OFFICIAL_REGISTRY, "w", encoding="utf-8") as f:
-            json.dump({"updated_at": entry["imported_at"], "files": items},
-                      f, ensure_ascii=False, indent=2)
+            json.dump(
+                {"updated_at": entry["imported_at"], "files": items},
+                f,
+                ensure_ascii=False,
+                indent=2,
+            )
     except OSError:  # 台账写失败不阻断落库，但要在返回值里说实话
         return {"ok": False, "error": "溯源台账写入失败", "entry": entry}
     return {"ok": True, "entry": entry, "count": len(items)}
 
 
-def parse_official_table(raw: bytes, filename: str = "",
-                         defaults: dict | None = None) -> dict:
+def parse_official_table(raw: bytes, filename: str = "", defaults: dict | None = None) -> dict:
     """把省考试院原表（CSV / XLSX / JSON）解析成可校验的官方行（S8-A）。
 
     与 ``parse_table`` 的区别：这里直接用 ``normalize_row`` 产结构化记录（含校名匹配），
@@ -1205,30 +1521,50 @@ def parse_official_table(raw: bytes, filename: str = "",
             for k in ("year", "province", "subject", "batch", "source_url", "source_org"):
                 if doc["meta"].get(k) and not defaults.get(k):
                     defaults[k] = doc["meta"][k]
-        return {"ok": True, "rows": rows, "defaults": defaults,
-                "parsed": len(rows), "format": "json"}
+        return {
+            "ok": True,
+            "rows": rows,
+            "defaults": defaults,
+            "parsed": len(rows),
+            "format": "json",
+        }
     try:
         parsed = parse_table(raw, filename)
     except RuntimeError as exc:  # 旧版 .xls 等
         return {"ok": False, "error": str(exc), "rows": [], "defaults": defaults}
     if not parsed.get("ok"):
-        return {"ok": False, "error": parsed.get("error", "表头无法识别"),
-                "detected_headers": parsed.get("detected_headers", []),
-                "rows": [], "defaults": defaults}
+        return {
+            "ok": False,
+            "error": parsed.get("error", "表头无法识别"),
+            "detected_headers": parsed.get("detected_headers", []),
+            "rows": [],
+            "defaults": defaults,
+        }
     mapping = parsed["mapping"]
     records = []
     for r in parsed["rows"]:
         rec = normalize_row(r, mapping, defaults)
         rec["source_url"] = rec.get("source_url") or str(defaults.get("source_url") or "")
         records.append(rec)
-    return {"ok": True, "rows": records, "defaults": defaults,
-            "parsed": len(records), "header": parsed.get("header", []),
-            "format": "xlsx" if lower.endswith((".xlsx", ".xlsm")) else "csv"}
+    return {
+        "ok": True,
+        "rows": records,
+        "defaults": defaults,
+        "parsed": len(records),
+        "header": parsed.get("header", []),
+        "format": "xlsx" if lower.endswith((".xlsx", ".xlsm")) else "csv",
+    }
 
 
-def import_official_table(raw: bytes, filename: str = "", defaults: dict | None = None,
-                          dry_run: bool = True, operator: str = "admin",
-                          register: bool = True, archive: bool = True) -> dict:
+def import_official_table(
+    raw: bytes,
+    filename: str = "",
+    defaults: dict | None = None,
+    dry_run: bool = True,
+    operator: str = "admin",
+    register: bool = True,
+    archive: bool = True,
+) -> dict:
     """官方原表一键落库（S8-A）：解析 → 强校验 → 幂等写 official → 写溯源台账。
 
     ``dry_run=True`` 只报「可落库 / 拒收」明细，不写库也不登记。
@@ -1237,24 +1573,40 @@ def import_official_table(raw: bytes, filename: str = "", defaults: dict | None 
     """
     parsed = parse_official_table(raw, filename, defaults)
     if not parsed.get("ok"):
-        return {"ok": False, "error": parsed.get("error", "解析失败"),
-                "detected_headers": parsed.get("detected_headers", []),
-                "file": filename, "parsed": 0}
-    report = import_official(rows=parsed["rows"], defaults=parsed["defaults"],
-                             dry_run=dry_run, operator=operator)
+        return {
+            "ok": False,
+            "error": parsed.get("error", "解析失败"),
+            "detected_headers": parsed.get("detected_headers", []),
+            "file": filename,
+            "parsed": 0,
+        }
+    report = import_official(
+        rows=parsed["rows"], defaults=parsed["defaults"], dry_run=dry_run, operator=operator
+    )
     report["file"] = filename
     report["parsed"] = parsed["parsed"]
     report["format"] = parsed.get("format", "")
-    if register and not dry_run and report.get("ok") and report.get("inserted", 0) + report.get("updated", 0) > 0:
+    if (
+        register
+        and not dry_run
+        and report.get("ok")
+        and report.get("inserted", 0) + report.get("updated", 0) > 0
+    ):
         digest = sha256_bytes(raw)
         archive_path = archive_official_table(raw, filename, digest) if archive else ""
         rec = record_official_source(
-            filename=filename or "upload", province=parsed["defaults"].get("province", ""),
-            year=parsed["defaults"].get("year"), subject=parsed["defaults"].get("subject", ""),
+            filename=filename or "upload",
+            province=parsed["defaults"].get("province", ""),
+            year=parsed["defaults"].get("year"),
+            subject=parsed["defaults"].get("subject", ""),
             source_url=parsed["defaults"].get("source_url", ""),
             source_org=parsed["defaults"].get("source_org", ""),
-            rows=report.get("accepted", 0), rejected=report.get("rejected", 0),
-            sha256=digest, archive=archive_path, operator=operator)
+            rows=report.get("accepted", 0),
+            rejected=report.get("rejected", 0),
+            sha256=digest,
+            archive=archive_path,
+            operator=operator,
+        )
         report["registry"] = rec
         if archive_path:
             report["archive"] = archive_path
@@ -1281,8 +1633,9 @@ def archive_official_table(raw: bytes, filename: str, sha256: str = "") -> str:
         return ""
 
 
-def import_official(rows: list[dict], defaults: dict | None = None, dry_run: bool = True,
-                    operator: str = "admin") -> dict:
+def import_official(
+    rows: list[dict], defaults: dict | None = None, dry_run: bool = True, operator: str = "admin"
+) -> dict:
     """官方原表一键落库（S7-A）：强校验 → 幂等写 ``data_source=official``。
 
     ``dry_run=True`` 只报「可落库 / 拒收」明细，不写库。
@@ -1291,15 +1644,25 @@ def import_official(rows: list[dict], defaults: dict | None = None, dry_run: boo
     """
     res = validate_official_rows(rows, defaults)
     from services import data_quality as DQ  # 局部导入避免环
+
     cross = DQ.annotate_cross_check(res["accepted"])
     report = {
-        "ok": True, "dry_run": dry_run, "operator": operator,
-        "total": res["total"], "accepted": len(res["accepted"]), "rejected": len(res["rejected"]),
-        "inserted": 0, "updated": 0, "unchanged": 0,
+        "ok": True,
+        "dry_run": dry_run,
+        "operator": operator,
+        "total": res["total"],
+        "accepted": len(res["accepted"]),
+        "rejected": len(res["rejected"]),
+        "inserted": 0,
+        "updated": 0,
+        "unchanged": 0,
         "provenance_warnings": len(res["provenance_warnings"]),
         "rejected_samples": res["rejected"][:20],
-        "cross_check": {"checked": cross["checked"], "warnings": len(cross["warnings"]),
-                        "samples": cross["warnings"][:20]},
+        "cross_check": {
+            "checked": cross["checked"],
+            "warnings": len(cross["warnings"]),
+            "samples": cross["warnings"][:20],
+        },
     }
     if dry_run or not res["accepted"]:
         return report
@@ -1310,37 +1673,63 @@ def import_official(rows: list[dict], defaults: dict | None = None, dry_run: boo
 
 def _upsert(records: list[dict], operator: str, report: dict) -> None:
     """按 (年, 省, 科类, 院校, 专业组/层次) 幂等写库，统计写进 ``report``。"""
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     with session_scope() as s:
         for rec in records:
-            row = s.scalar(select(SchoolLine).where(
-                SchoolLine.year == rec["year"], SchoolLine.province == rec["province"],
-                SchoolLine.subject == rec["subject"], SchoolLine.university == rec["university"],
-                SchoolLine.group_code == rec["group_code"]))
+            row = s.scalar(
+                select(SchoolLine).where(
+                    SchoolLine.year == rec["year"],
+                    SchoolLine.province == rec["province"],
+                    SchoolLine.subject == rec["subject"],
+                    SchoolLine.university == rec["university"],
+                    SchoolLine.group_code == rec["group_code"],
+                )
+            )
             if row is None:
-                s.add(SchoolLine(
-                    year=rec["year"], province=rec["province"], subject=rec["subject"],
-                    batch=rec.get("batch", ""), university=rec["university"],
-                    university_code=rec.get("university_code") or _university_code(rec["university"]),
-                    university_input=rec.get("university_input", ""),
-                    group_code=rec.get("group_code", ""),
-                    min_score=rec["min_score"], min_rank=rec["min_rank"],
-                    data_source=rec["data_source"], match_method=rec.get("match_method", "exact"),
-                    source_url=rec.get("source_url", ""), note=rec.get("note", ""),
-                    operator=operator, updated_at=now))
+                s.add(
+                    SchoolLine(
+                        year=rec["year"],
+                        province=rec["province"],
+                        subject=rec["subject"],
+                        batch=rec.get("batch", ""),
+                        university=rec["university"],
+                        university_code=rec.get("university_code")
+                        or _university_code(rec["university"]),
+                        university_input=rec.get("university_input", ""),
+                        group_code=rec.get("group_code", ""),
+                        min_score=rec["min_score"],
+                        min_rank=rec["min_rank"],
+                        data_source=rec["data_source"],
+                        match_method=rec.get("match_method", "exact"),
+                        source_url=rec.get("source_url", ""),
+                        note=rec.get("note", ""),
+                        operator=operator,
+                        updated_at=now,
+                    )
+                )
                 report["inserted"] += 1
                 continue
-            changed = (row.min_score != rec["min_score"] or row.min_rank != rec["min_rank"]
-                       or row.batch != rec.get("batch", ""))
+            changed = (
+                row.min_score != rec["min_score"]
+                or row.min_rank != rec["min_rank"]
+                or row.batch != rec.get("batch", "")
+            )
             if not changed:
                 report["unchanged"] += 1
                 continue
-            s.add(DataChange(dataset="school_lines", year=rec["year"], action="import",
-                             entity=f"{rec['province']}/{rec['subject']}/{rec['university']}",
-                             field="min_score/min_rank",
-                             old_value=f"{row.min_score}/{row.min_rank}",
-                             new_value=f"{rec['min_score']}/{rec['min_rank']}",
-                             reason="一键落库（自托管种子）", operator=operator))
+            s.add(
+                DataChange(
+                    dataset="school_lines",
+                    year=rec["year"],
+                    action="import",
+                    entity=f"{rec['province']}/{rec['subject']}/{rec['university']}",
+                    field="min_score/min_rank",
+                    old_value=f"{row.min_score}/{row.min_rank}",
+                    new_value=f"{rec['min_score']}/{rec['min_rank']}",
+                    reason="一键落库（自托管种子）",
+                    operator=operator,
+                )
+            )
             row.min_score = rec["min_score"]
             row.min_rank = rec["min_rank"]
             row.batch = rec.get("batch", "") or row.batch
@@ -1369,31 +1758,45 @@ def seed_status() -> dict:
             rows = len(read_seed(path).get("rows") or [])
         except Exception:  # 种子损坏时不阻塞页面
             rows = 0
-        try:
+        with contextlib.suppress(OSError):
             checksum, size = sha256_of(path), os.path.getsize(path)
-        except OSError:
-            pass
     official = official_seed_rows()
     landing = official_landing_rows()
     db_rows = source_counts().get("estimated_real", 0)
     return {
-        "estimated": {"path": path, "exists": exists, "rows": rows,
-                      "data_source": "estimated_real", "sha256": checksum,
-                      "size_bytes": size, "compressed": path.endswith(".gz"),
-                      "manifest": seed_meta(), "db_rows": db_rows,
-                      "consistent": bool(exists and rows and rows == db_rows)},
-        "official": {"path": OFFICIAL_ADMISSION, "exists": os.path.exists(OFFICIAL_ADMISSION),
-                     "rows": len(official), "data_source": "official"},
-        "official_dir": {"path": landing["dir"], "exists": landing["dir_exists"],
-                         "files": landing["files"], "rows": landing["accepted_count"],
-                         "rejected": landing["rejected_count"],
-                         "provenance_warnings": landing["provenance_warnings"]},
+        "estimated": {
+            "path": path,
+            "exists": exists,
+            "rows": rows,
+            "data_source": "estimated_real",
+            "sha256": checksum,
+            "size_bytes": size,
+            "compressed": path.endswith(".gz"),
+            "manifest": seed_meta(),
+            "db_rows": db_rows,
+            "consistent": bool(exists and rows and rows == db_rows),
+        },
+        "official": {
+            "path": OFFICIAL_ADMISSION,
+            "exists": os.path.exists(OFFICIAL_ADMISSION),
+            "rows": len(official),
+            "data_source": "official",
+        },
+        "official_dir": {
+            "path": landing["dir"],
+            "exists": landing["dir_exists"],
+            "files": landing["files"],
+            "rows": landing["accepted_count"],
+            "rejected": landing["rejected_count"],
+            "provenance_warnings": landing["provenance_warnings"],
+        },
         "total_seed_rows": rows + len(official) + landing["accepted_count"],
     }
 
 
-def import_seed(commit: bool = True, operator: str = "system",
-                include: list[str] | None = None) -> dict:
+def import_seed(
+    commit: bool = True, operator: str = "system", include: list[str] | None = None
+) -> dict:
     """一键落库：把仓库自带的种子数据写进 ``school_lines``（幂等，无需联网）。
 
     - ``estimated``：``school_lines_estimated_real.json``（真实抓取快照，标 estimated_real）
@@ -1404,10 +1807,20 @@ def import_seed(commit: bool = True, operator: str = "system",
     """
     include = include or ["estimated", "official"]
     report = {
-        "ok": True, "dry_run": not commit, "operator": operator,
-        "estimated": {"inserted": 0, "updated": 0, "unchanged": 0, "available": 0, "skipped": False},
+        "ok": True,
+        "dry_run": not commit,
+        "operator": operator,
+        "estimated": {
+            "inserted": 0,
+            "updated": 0,
+            "unchanged": 0,
+            "available": 0,
+            "skipped": False,
+        },
         "official": {"inserted": 0, "updated": 0, "unchanged": 0, "available": 0, "skipped": False},
-        "inserted": 0, "updated": 0, "unchanged": 0,
+        "inserted": 0,
+        "updated": 0,
+        "unchanged": 0,
     }
 
     est_records: list[dict] = []
@@ -1422,11 +1835,13 @@ def import_seed(commit: bool = True, operator: str = "system",
     off_records: list[dict] = []
     if "official" in include:
         off_records += official_seed_rows()
-        landing = official_landing_rows()          # S7-A：官方落地区里的逐校原表
+        landing = official_landing_rows()  # S7-A：官方落地区里的逐校原表
         off_records += landing["accepted"]
         report["official"]["landing"] = {
-            "dir": landing["dir"], "files": landing["files"],
-            "accepted": landing["accepted_count"], "rejected": landing["rejected_count"],
+            "dir": landing["dir"],
+            "files": landing["files"],
+            "accepted": landing["accepted_count"],
+            "rejected": landing["rejected_count"],
             "provenance_warnings": landing["provenance_warnings"],
             "rejected_samples": landing["rejected"][:20],
         }
@@ -1444,9 +1859,15 @@ def import_seed(commit: bool = True, operator: str = "system",
     return report
 
 
-def import_pdf_table(raw: bytes, filename: str = "", defaults: dict | None = None,
-                     dry_run: bool = True, operator: str = "admin",
-                     register: bool = True, archive: bool = True) -> dict:
+def import_pdf_table(
+    raw: bytes,
+    filename: str = "",
+    defaults: dict | None = None,
+    dry_run: bool = True,
+    operator: str = "admin",
+    register: bool = True,
+    archive: bool = True,
+) -> dict:
     """考试院投档表 PDF/ZIP 一键落库（A1）：解析 → 强校验 → 幂等写 official。
 
     - 单份 PDF：按 defaults 的 subject 解析一次；
@@ -1463,42 +1884,67 @@ def import_pdf_table(raw: bytes, filename: str = "", defaults: dict | None = Non
     parsed_reports: list[dict] = []
     if lower.endswith(".zip"):
         zip_res = PAP.parse_zip(
-            raw, year=int(defaults.get("year") or 0),
+            raw,
+            year=int(defaults.get("year") or 0),
             province=str(defaults.get("province") or ""),
             source_url=str(defaults.get("source_url") or ""),
             source_org=str(defaults.get("source_org") or ""),
-            batch=str(defaults.get("batch") or "本科批"))
+            batch=str(defaults.get("batch") or "本科批"),
+        )
         if not zip_res.get("ok"):
-            return {"ok": False, "error": zip_res.get("error", "ZIP 解析失败"),
-                    "file": filename, "parsed": 0}
+            return {
+                "ok": False,
+                "error": zip_res.get("error", "ZIP 解析失败"),
+                "file": filename,
+                "parsed": 0,
+            }
         for subj, res in zip_res.get("by_subject", {}).items():
             if res.get("ok") and res.get("rows"):
-                parsed_reports.append({"subject": subj, "rows": res["rows"],
-                                       "rejected": res.get("rejected", []),
-                                       "stats": res.get("stats", {})})
+                parsed_reports.append(
+                    {
+                        "subject": subj,
+                        "rows": res["rows"],
+                        "rejected": res.get("rejected", []),
+                        "stats": res.get("stats", {}),
+                    }
+                )
     else:
         pdf_res = PAP.parse_pdf(
-            raw, subject=str(defaults.get("subject") or ""),
+            raw,
+            subject=str(defaults.get("subject") or ""),
             year=int(defaults.get("year") or 0),
             province=str(defaults.get("province") or ""),
             batch=str(defaults.get("batch") or "本科批"),
             source_url=str(defaults.get("source_url") or ""),
-            source_org=str(defaults.get("source_org") or ""))
+            source_org=str(defaults.get("source_org") or ""),
+        )
         if not pdf_res.get("ok"):
-            return {"ok": False, "error": pdf_res.get("error", "PDF 解析失败"),
-                    "file": filename, "parsed": 0}
-        parsed_reports.append({"subject": str(defaults.get("subject") or ""),
-                               "rows": pdf_res["rows"], "rejected": pdf_res.get("rejected", []),
-                               "stats": pdf_res.get("stats", {})})
+            return {
+                "ok": False,
+                "error": pdf_res.get("error", "PDF 解析失败"),
+                "file": filename,
+                "parsed": 0,
+            }
+        parsed_reports.append(
+            {
+                "subject": str(defaults.get("subject") or ""),
+                "rows": pdf_res["rows"],
+                "rejected": pdf_res.get("rejected", []),
+                "stats": pdf_res.get("stats", {}),
+            }
+        )
 
     if not parsed_reports:
-        return {"ok": False, "error": "未解析出任何可落库行（检查文件是否为考试院投档表）",
-                "file": filename, "parsed": 0}
+        return {
+            "ok": False,
+            "error": "未解析出任何可落库行（检查文件是否为考试院投档表）",
+            "file": filename,
+            "parsed": 0,
+        }
 
     all_rows = [r for p in parsed_reports for r in p["rows"]]
     all_rejected = [dict(r, subject=p["subject"]) for p in parsed_reports for r in p["rejected"]]
-    report = import_official(rows=all_rows, defaults=defaults,
-                             dry_run=dry_run, operator=operator)
+    report = import_official(rows=all_rows, defaults=defaults, dry_run=dry_run, operator=operator)
     report["file"] = filename
     report["parsed"] = len(all_rows)
     report["format"] = "zip" if lower.endswith(".zip") else "pdf"
@@ -1506,16 +1952,27 @@ def import_pdf_table(raw: bytes, filename: str = "", defaults: dict | None = Non
     report["parse_rejected"] = all_rejected[:20]
     report["parse_rejected_count"] = len(all_rejected)
 
-    if register and not dry_run and report.get("ok") and (report.get("inserted", 0) + report.get("updated", 0)) > 0:
+    if (
+        register
+        and not dry_run
+        and report.get("ok")
+        and (report.get("inserted", 0) + report.get("updated", 0)) > 0
+    ):
         digest = sha256_bytes(raw)
         archive_path = archive_official_table(raw, filename, digest) if archive else ""
         rec = record_official_source(
-            filename=filename or "upload", province=str(defaults.get("province") or ""),
-            year=defaults.get("year"), subject=str(defaults.get("subject") or ""),
+            filename=filename or "upload",
+            province=str(defaults.get("province") or ""),
+            year=defaults.get("year"),
+            subject=str(defaults.get("subject") or ""),
             source_url=str(defaults.get("source_url") or ""),
             source_org=str(defaults.get("source_org") or ""),
-            rows=report.get("accepted", 0), rejected=report.get("rejected", 0),
-            sha256=digest, archive=archive_path, operator=operator)
+            rows=report.get("accepted", 0),
+            rejected=report.get("rejected", 0),
+            sha256=digest,
+            archive=archive_path,
+            operator=operator,
+        )
         report["registry"] = rec
         if archive_path:
             report["archive"] = archive_path

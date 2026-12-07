@@ -1,7 +1,8 @@
 """S10-B 志愿个数上限：服务 + 端点测试。运行：pytest -q。"""
-import main
+
 from fastapi.testclient import TestClient
 
+import main
 from services import volunteer_limits as VL
 
 c = TestClient(main.app)

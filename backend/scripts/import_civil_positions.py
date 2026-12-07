@@ -30,6 +30,7 @@
 ``data/civil_service_official.json``，结构 ``{meta, summaries, by_major}``；
 seed 优先读它，第三方 civil_service.json 退为兜底。
 """
+
 from __future__ import annotations
 
 import argparse
@@ -40,12 +41,11 @@ import re
 import shutil
 import sys
 from collections import defaultdict
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from urllib.parse import urlparse
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from services import data_contract as DC  # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 BACKEND = os.path.dirname(HERE)
@@ -100,16 +100,21 @@ def _read_rows(path: str) -> list[dict]:
     ext = os.path.splitext(path)[1].lower()
     if ext in (".xlsx", ".xlsm"):
         import openpyxl
+
         wb = openpyxl.load_workbook(path, read_only=True, data_only=True)
         ws = wb.active
         rows = list(ws.values)
         if not rows:
             return []
         header = [str(c or "").strip() for c in rows[0]]
-        return [dict(zip(header, [str(c or "").strip() for c in r]))
-                for r in rows[1:] if any(c for c in r)]
+        return [
+            dict(zip(header, [str(c or "").strip() for c in r]))
+            for r in rows[1:]
+            if any(c for c in r)
+        ]
     # CSV
     import csv
+
     with open(path, encoding="utf-8-sig", newline="") as f:
         return list(csv.DictReader(f))
 
@@ -136,9 +141,14 @@ def aggregate(path: str, year: int, exam: str, source_url: str) -> tuple[dict, d
     """聚合职位表 → (输出 JSON 契约, 评估报告)。不写库、不联网。"""
     rows = _read_rows(path)
     report: dict = {
-        "ok": True, "file": os.path.basename(path), "raw_rows": len(rows),
-        "accepted_rows": 0, "rejected_rows": 0, "reject_reasons": [],
-        "by_major": {}, "total_recruits": 0,
+        "ok": True,
+        "file": os.path.basename(path),
+        "raw_rows": len(rows),
+        "accepted_rows": 0,
+        "rejected_rows": 0,
+        "reject_reasons": [],
+        "by_major": {},
+        "total_recruits": 0,
     }
     major_counts: dict[str, int] = defaultdict(int)
     major_positions: dict[str, int] = defaultdict(int)
@@ -171,30 +181,47 @@ def aggregate(path: str, year: int, exam: str, source_url: str) -> tuple[dict, d
             sha.update(chunk)
     digest = sha.hexdigest()
 
-    summaries = [{
-        "exam": exam, "year": year, "scope": "summary",
-        "positions": positions, "recruits": total_recruits,
-        "applicants": 0, "ratio": 0, "ease": "",
-        "data_source": "official", "source_year": year, "source_url": source_url,
-        "source_sha256": digest,
-        "note": f"国家公务员局官方职位表逐岗位聚合（{positions} 职位 / {total_recruits} 人）；原件 sha256={digest[:12]}…",
-    }]
+    summaries = [
+        {
+            "exam": exam,
+            "year": year,
+            "scope": "summary",
+            "positions": positions,
+            "recruits": total_recruits,
+            "applicants": 0,
+            "ratio": 0,
+            "ease": "",
+            "data_source": "official",
+            "source_year": year,
+            "source_url": source_url,
+            "source_sha256": digest,
+            "note": f"国家公务员局官方职位表逐岗位聚合（{positions} 职位 / {total_recruits} 人）；原件 sha256={digest[:12]}…",
+        }
+    ]
     by_major = []
     for cat, recruits in sorted(major_counts.items(), key=lambda x: -x[1]):
-        by_major.append({
-            "exam": exam, "year": year, "major": cat,
-            "recruits": recruits, "positions": major_positions[cat],
-            "ease": "", "data_source": "official", "source_year": year,
-            "source_url": source_url, "source_sha256": digest,
-            "note": f"官方职位表按「专业」列关键词聚合；同一岗位可能接受多个专业类，各类不可加总。sha256={digest[:12]}…",
-        })
+        by_major.append(
+            {
+                "exam": exam,
+                "year": year,
+                "major": cat,
+                "recruits": recruits,
+                "positions": major_positions[cat],
+                "ease": "",
+                "data_source": "official",
+                "source_year": year,
+                "source_url": source_url,
+                "source_sha256": digest,
+                "note": f"官方职位表按「专业」列关键词聚合；同一岗位可能接受多个专业类，各类不可加总。sha256={digest[:12]}…",
+            }
+        )
     report["by_major"] = {m["major"]: m["recruits"] for m in by_major}
     report["total_recruits"] = total_recruits
     report["positions"] = positions
 
     contract = {
         "meta": {
-            "data_date": datetime.now(timezone.utc).strftime("%Y-%m-%d"),
+            "data_date": datetime.now(UTC).strftime("%Y-%m-%d"),
             "basis": "国家公务员局官方职位表逐岗位聚合（official）",
             "ease_rule": "",
             "source_type": "official_position_table",
@@ -225,14 +252,18 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--exam", default="国考")
     p.add_argument("--source-url", required=True, help="官方公告/职位表页链接（必填，官方域名）")
     p.add_argument("--dry-run", action="store_true", help="只预览，不写库")
-    p.add_argument("--commit", action="store_true", help="真正写 civil_service_official.json 并留档")
+    p.add_argument(
+        "--commit", action="store_true", help="真正写 civil_service_official.json 并留档"
+    )
     args = p.parse_args(argv)
 
     if not os.path.isfile(args.xlsx):
         print(f"[拒绝] 文件不存在: {args.xlsx}")
         return 2
     if not is_official_url(args.source_url):
-        print(f"[拒绝] source_url 非官方域名（允许: {', '.join(OFFICIAL_DOMAINS)}）: {args.source_url}")
+        print(
+            f"[拒绝] source_url 非官方域名（允许: {', '.join(OFFICIAL_DOMAINS)}）: {args.source_url}"
+        )
         return 2
     if not args.dry_run and not args.commit:
         print("[提示] 请指定 --dry-run 或 --commit")
@@ -254,8 +285,10 @@ def main(argv: list[str] | None = None) -> int:
     contract["meta"]["archive_path"] = archived
     with open(LEDGER, "w", encoding="utf-8") as f:
         json.dump(contract, f, ensure_ascii=False, indent=2)
-    print(f"\n[落库完成] {os.path.relpath(LEDGER, BACKEND)}  "
-          f"summary=1 major={len(contract['by_major'])} 原件={archived}")
+    print(
+        f"\n[落库完成] {os.path.relpath(LEDGER, BACKEND)}  "
+        f"summary=1 major={len(contract['by_major'])} 原件={archived}"
+    )
     return 0
 
 

@@ -15,6 +15,7 @@
 - 反查结果标 ``data_source=official``、``line=官方投档表反查``、带 source_year；
 - 可回滚：删掉本模块的调用即可回到 seed 门槛。
 """
+
 from __future__ import annotations
 
 from sqlalchemy import select
@@ -31,6 +32,7 @@ def _elite_names() -> tuple[set[str], set[str]]:
     try:
         from db.database import session_scope as ss
         from db.models import EliteUniversity
+
         with ss() as s:
             rows = s.execute(select(EliteUniversity)).scalars().all()
         names_985 = {r.name for r in rows if r.is_985}
@@ -40,9 +42,9 @@ def _elite_names() -> tuple[set[str], set[str]]:
         return set(), set()
 
 
-def threshold_from_official(province: str, subject: str,
-                            year: int | None = None,
-                            min_samples: int = MIN_SAMPLES) -> dict | None:
+def threshold_from_official(
+    province: str, subject: str, year: int | None = None, min_samples: int = MIN_SAMPLES
+) -> dict | None:
     """返回 ``{"985": {...}, "211": {...}}`` 官方反查门槛，或 None（样本不足/无数据）。
 
     每项含 ``min_rank``（最宽投档位次=门槛）、``min_score``、``source_year``、
@@ -53,8 +55,10 @@ def threshold_from_official(province: str, subject: str,
         return None
     with session_scope() as s:
         stmt = select(SchoolLine).where(
-            SchoolLine.province == province, SchoolLine.subject == subject,
-            SchoolLine.data_source == "official")
+            SchoolLine.province == province,
+            SchoolLine.subject == subject,
+            SchoolLine.data_source == "official",
+        )
         if year:
             stmt = stmt.where(SchoolLine.year == year)
         rows = s.execute(stmt).scalars().all()
@@ -64,8 +68,9 @@ def threshold_from_official(province: str, subject: str,
     # 按层次分组：取每个院校的最低投档行（同校多专业组取位次最宽的作入门门槛）
     by_tier: dict[str, dict[str, SchoolLine]] = {"985": {}, "211": {}}
     for r in rows:
-        tier = "985" if r.university in names_985 else (
-            "211" if r.university in names_211 else None)
+        tier = (
+            "985" if r.university in names_985 else ("211" if r.university in names_211 else None)
+        )
         if not tier:
             continue
         cur = by_tier[tier].get(r.university)

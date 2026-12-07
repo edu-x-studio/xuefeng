@@ -1,4 +1,5 @@
 """后台表单与写库操作约束（S3）。"""
+
 from __future__ import annotations
 
 import pathlib

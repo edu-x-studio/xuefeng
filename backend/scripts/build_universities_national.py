@@ -17,6 +17,7 @@
 
 输出：backend/data/universities_national.json
 """
+
 import argparse
 import json
 import os
@@ -24,22 +25,46 @@ import re
 import sys
 import urllib.request
 
-MOE_XLS_URL = ("http://www.moe.gov.cn/jyb_xxgk/s5743/s5744/A03/202406/"
-               "W020240621412769813275.xls")
-CSV_URL = "https://raw.githubusercontent.com/luhuadong/open-edu-data/main/data/china-universities.csv"
+MOE_XLS_URL = "http://www.moe.gov.cn/jyb_xxgk/s5743/s5744/A03/202406/W020240621412769813275.xls"
+CSV_URL = (
+    "https://raw.githubusercontent.com/luhuadong/open-edu-data/main/data/china-universities.csv"
+)
 
 DATA_DIR = os.path.join(os.path.dirname(__file__), "..", "data")
 
 # 官方省分组名 → 项目统一简称
 PROVINCE_MAP = {
-    "北京市": "北京", "天津市": "天津", "河北省": "河北", "山西省": "山西",
-    "内蒙古自治区": "内蒙古", "辽宁省": "辽宁", "吉林省": "吉林", "黑龙江省": "黑龙江",
-    "上海市": "上海", "江苏省": "江苏", "浙江省": "浙江", "安徽省": "安徽",
-    "福建省": "福建", "江西省": "江西", "山东省": "山东", "河南省": "河南",
-    "湖北省": "湖北", "湖南省": "湖南", "广东省": "广东", "广西壮族自治区": "广西",
-    "海南省": "海南", "重庆市": "重庆", "四川省": "四川", "贵州省": "贵州",
-    "云南省": "云南", "西藏自治区": "西藏", "陕西省": "陕西", "甘肃省": "甘肃",
-    "青海省": "青海", "宁夏回族自治区": "宁夏", "新疆维吾尔自治区": "新疆",
+    "北京市": "北京",
+    "天津市": "天津",
+    "河北省": "河北",
+    "山西省": "山西",
+    "内蒙古自治区": "内蒙古",
+    "辽宁省": "辽宁",
+    "吉林省": "吉林",
+    "黑龙江省": "黑龙江",
+    "上海市": "上海",
+    "江苏省": "江苏",
+    "浙江省": "浙江",
+    "安徽省": "安徽",
+    "福建省": "福建",
+    "江西省": "江西",
+    "山东省": "山东",
+    "河南省": "河南",
+    "湖北省": "湖北",
+    "湖南省": "湖南",
+    "广东省": "广东",
+    "广西壮族自治区": "广西",
+    "海南省": "海南",
+    "重庆市": "重庆",
+    "四川省": "四川",
+    "贵州省": "贵州",
+    "云南省": "云南",
+    "西藏自治区": "西藏",
+    "陕西省": "陕西",
+    "甘肃省": "甘肃",
+    "青海省": "青海",
+    "宁夏回族自治区": "宁夏",
+    "新疆维吾尔自治区": "新疆",
 }
 
 
@@ -86,7 +111,7 @@ def _load_authoritative():
     auth_path = os.path.join(DATA_DIR, "universities.json")
     by_name = {}
     if os.path.exists(auth_path):
-        with open(auth_path, "r", encoding="utf-8") as f:
+        with open(auth_path, encoding="utf-8") as f:
             for u in json.load(f).get("universities", []):
                 by_name[u["name"]] = u
     csv_by_name = {}
@@ -194,10 +219,12 @@ def build(xls_path=None, use_website=True):
             "count_zhuanke": count_zhuanke,
             "count_985": count_985,
             "count_211": count_211,
-            "note": ("教育部官方全国普通高等学校名单，含本科 1308 + 高职专科 1560。"
-                     "is_985/is_211/is_dfc 由权威 985/211 清单(112 所)及公开本科数据交叉标注；"
-                     "category(门类) 仅 985/211 院校有，专科及普通本科未细分；"
-                     "nature 依官方备注区分 公办/民办/中外合作办学/境外办学。"),
+            "note": (
+                "教育部官方全国普通高等学校名单，含本科 1308 + 高职专科 1560。"
+                "is_985/is_211/is_dfc 由权威 985/211 清单(112 所)及公开本科数据交叉标注；"
+                "category(门类) 仅 985/211 院校有，专科及普通本科未细分；"
+                "nature 依官方备注区分 公办/民办/中外合作办学/境外办学。"
+            ),
         },
         "universities": records,
     }
@@ -205,8 +232,10 @@ def build(xls_path=None, use_website=True):
     with open(out_path, "w", encoding="utf-8") as f:
         json.dump(out, f, ensure_ascii=False, indent=1)
     print(f"[ok] 写出 {out_path}")
-    print(f"[ok] 总计 {len(records)} 所（本科 {count_benke} / 专科 {count_zhuanke}），"
-          f"985 {count_985}、211 {count_211}")
+    print(
+        f"[ok] 总计 {len(records)} 所（本科 {count_benke} / 专科 {count_zhuanke}），"
+        f"985 {count_985}、211 {count_211}"
+    )
     return out_path
 
 

@@ -1,4 +1,5 @@
 """军校图谱（用户端）回归：三源核实 + 10 军种分组 + 22 所 + 可点来源。"""
+
 from fastapi.testclient import TestClient
 
 from main import app

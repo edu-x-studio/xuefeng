@@ -22,13 +22,16 @@ S7-C 增补「证据门槛 + 单侧降级」：一条校线就敢说「支持/�
   - ``sources``：对置版式的双来源——观点来源（content.json）+ 数据来源（真实校线），
     每条都带可点击的原始数据链接（``source_url``），满足"逐条展示两种来源、原始数据点击可达"。
 """
-from .admission import analyze_major, validate_user_rank
-from .content import VIEW_LABEL
-from . import school_lines as SL
+
 from sqlalchemy import select
+
+from db import repository as _repo
 from db.database import session_scope
 from db.models import SchoolLine
-from db import repository as _repo
+
+from . import school_lines as SL
+from .admission import analyze_major, validate_user_rank
+from .content import VIEW_LABEL
 
 # 高危低位次批次：在这些批次读到「推荐」专业，原 bias 提示的风险会被放大
 LOW_TIERS = {"普通二本", "专科"}
@@ -66,36 +69,48 @@ def _reachability_message(major_name: str, view: str, best: dict, reach: str) ->
     """可及性提示：只描述「你的位次能摸到哪个层次」，不宣称数据支持/反驳观点。"""
     if reach == "out_of_reach":
         floor = best["min_rank"] if best else "—"
-        return (f"你的位次在所有批次都够不到「{major_name}」"
-                f"（最易批次门槛位次 {floor}），"
-                f"建议优先看冲稳保梯度内的专业。")
+        return (
+            f"你的位次在所有批次都够不到「{major_name}」"
+            f"（最易批次门槛位次 {floor}），"
+            f"建议优先看冲稳保梯度内的专业。"
+        )
     tier = best["tier"]
     level = best["level"]
     rank = best["min_rank"]
     if view == "recommend":
         if reach == "low":
-            return (f"「{major_name}」观点为<b>推荐</b>，但你的位次只能摸到"
-                    f"<b>{tier}</b>层次（门槛位次 {rank}，判定「{level}」）。"
-                    f"推荐通常假设进入较优质培养单位，低位次段就读时原 bias 提示的风险会被放大。"
-                    f"这是<b>可及性</b>提示，不代表数据否定该观点。")
-        return (f"「{major_name}」观点为<b>推荐</b>，且你的位次可够到"
-                f"<b>{tier}</b>层次（门槛位次 {rank}，判定「{level}」）——"
-                f"推荐所隐含的「较优质培养单位」前提成立。这是<b>可及性</b>提示，"
-                f"数据侧暂无法核验观点本身。")
+            return (
+                f"「{major_name}」观点为<b>推荐</b>，但你的位次只能摸到"
+                f"<b>{tier}</b>层次（门槛位次 {rank}，判定「{level}」）。"
+                f"推荐通常假设进入较优质培养单位，低位次段就读时原 bias 提示的风险会被放大。"
+                f"这是<b>可及性</b>提示，不代表数据否定该观点。"
+            )
+        return (
+            f"「{major_name}」观点为<b>推荐</b>，且你的位次可够到"
+            f"<b>{tier}</b>层次（门槛位次 {rank}，判定「{level}」）——"
+            f"推荐所隐含的「较优质培养单位」前提成立。这是<b>可及性</b>提示，"
+            f"数据侧暂无法核验观点本身。"
+        )
     if view == "caution":
-        return (f"「{major_name}」观点为<b>慎选</b>，你的位次可摸到"
-                f"<b>{tier}</b>层次（判定「{level}」）。"
-                f"该专业并非完全不可，但需满足条件（如深造/转方向）才成立。"
-                f"这是<b>可及性</b>提示，数据侧暂无法核验观点本身。")
+        return (
+            f"「{major_name}」观点为<b>慎选</b>，你的位次可摸到"
+            f"<b>{tier}</b>层次（判定「{level}」）。"
+            f"该专业并非完全不可，但需满足条件（如深造/转方向）才成立。"
+            f"这是<b>可及性</b>提示，数据侧暂无法核验观点本身。"
+        )
     # avoid
     if reach == "low":
-        return (f"「{major_name}」观点为<b>避坑</b>，而你的位次正好落在"
-                f"<b>{tier}</b>层次——这恰是该观点最不推荐的处境，"
-                f"需重点评估 bias 例外方向。这是<b>可及性</b>提示，数据侧暂无法核验观点本身。")
-    return (f"「{major_name}」观点为<b>避坑</b>，但你的位次能摸到"
-            f"<b>{tier}</b>层次（判定「{level}」）。"
-            f"若你确有资源/热爱，可在充分了解风险后谨慎考虑。"
-            f"这是<b>可及性</b>提示，数据侧暂无法核验观点本身。")
+        return (
+            f"「{major_name}」观点为<b>避坑</b>，而你的位次正好落在"
+            f"<b>{tier}</b>层次——这恰是该观点最不推荐的处境，"
+            f"需重点评估 bias 例外方向。这是<b>可及性</b>提示，数据侧暂无法核验观点本身。"
+        )
+    return (
+        f"「{major_name}」观点为<b>避坑</b>，但你的位次能摸到"
+        f"<b>{tier}</b>层次（判定「{level}」）。"
+        f"若你确有资源/热爱，可在充分了解风险后谨慎考虑。"
+        f"这是<b>可及性</b>提示，数据侧暂无法核验观点本身。"
+    )
 
 
 def _suggestions(view: str, bias: str, reach: str) -> list:
@@ -129,9 +144,19 @@ def _suggestions(view: str, bias: str, reach: str) -> list:
     ]
 
 
-def verify(province: str, subject: str, user_rank: int, major_name: str, major_cat: str,
-           view: str, reason: str, bias: str,
-           view_source: str = "", evidence_grade: str = "", source_url: str = "") -> dict:
+def verify(
+    province: str,
+    subject: str,
+    user_rank: int,
+    major_name: str,
+    major_cat: str,
+    view: str,
+    reason: str,
+    bias: str,
+    view_source: str = "",
+    evidence_grade: str = "",
+    source_url: str = "",
+) -> dict:
     """交叉核验单个专业（语义分层版，S2 起接入真实校线）。"""
     ana = analyze_major(province, subject, user_rank, major_name, major_cat)
     if not ana["ok"]:
@@ -143,15 +168,36 @@ def verify(province: str, subject: str, user_rank: int, major_name: str, major_c
 
     # S2：真实校线可达性 + 可计算的 alignment（证据一致性=可及性核验）
     real = real_reachability(province, subject, user_rank)
-    alignment, alignment_label, alignment_msg, raw_records, alignment_basis = _alignment_of(view, real)
+    alignment, alignment_label, alignment_msg, raw_records, alignment_basis = _alignment_of(
+        view, real
+    )
 
     sources = _build_sources(major_name, view_source, evidence_grade, source_url, real)
 
     suggestions = _suggestions(view, bias, reach)
-    return _pack(province, subject, user_rank, major_name, view, reason, bias, ana,
-                 reach, reach_msg, alignment, alignment_label, alignment_msg, suggestions,
-                 view_source, evidence_grade, source_url, real, sources, raw_records,
-                 alignment_basis)
+    return _pack(
+        province,
+        subject,
+        user_rank,
+        major_name,
+        view,
+        reason,
+        bias,
+        ana,
+        reach,
+        reach_msg,
+        alignment,
+        alignment_label,
+        alignment_msg,
+        suggestions,
+        view_source,
+        evidence_grade,
+        source_url,
+        real,
+        sources,
+        raw_records,
+        alignment_basis,
+    )
 
 
 # ---------------------------------------------------------------- 真实校线可达性（S2）
@@ -171,8 +217,9 @@ def _elite_sets() -> tuple[set, set]:
     return _ELITE_CACHE
 
 
-def real_reachability(province: str, subject: str, user_rank: int,
-                      year: int | None = None) -> dict | None:
+def real_reachability(
+    province: str, subject: str, user_rank: int, year: int | None = None
+) -> dict | None:
     """查询真实校线（掌上高考 2025 真实抓取 + 考试院官方表，若已导入）下候选位次的可及性。
 
     M09：``reachable`` 清单按位次全局排序后取「最易触及」，这是跨行位次比较——
@@ -192,8 +239,7 @@ def real_reachability(province: str, subject: str, user_rank: int,
     s985, s211 = _elite_sets()
     with session_scope() as s:
         rows = s.scalars(
-            select(SchoolLine).where(
-                SchoolLine.province == province, SchoolLine.subject == subject)
+            select(SchoolLine).where(SchoolLine.province == province, SchoolLine.subject == subject)
         ).all()
     # M09：钉单一年份——显式传入优先；缺省取数据里最新的一年，跨年行不参与位次比较
     if year is None:
@@ -211,13 +257,19 @@ def real_reachability(province: str, subject: str, user_rank: int,
         if not r.min_rank or r.min_rank < user_rank:
             continue
         tier = "985" if r.university in s985 else ("211" if r.university in s211 else "")
-        reachable.append({
-            "university": r.university, "min_rank": r.min_rank, "min_score": r.min_score,
-            "year": r.year, "batch": r.batch, "tier": tier,
-            "source_url": r.source_url,
-            "data_source": ds,
-            "source_label": "官方" if ds == "official" else "真实抓取",
-        })
+        reachable.append(
+            {
+                "university": r.university,
+                "min_rank": r.min_rank,
+                "min_score": r.min_score,
+                "year": r.year,
+                "batch": r.batch,
+                "tier": tier,
+                "source_url": r.source_url,
+                "data_source": ds,
+                "source_label": "官方" if ds == "official" else "真实抓取",
+            }
+        )
     reachable.sort(key=lambda x: (x["data_source"] != "official", x["min_rank"]))
     # S7-C：样本量（校线条数 / 覆盖院校数）是「敢不敢下判断」的前提，随结果一并返回
     total_schools = len({r.university for r in rows})
@@ -238,23 +290,36 @@ def real_reachability(province: str, subject: str, user_rank: int,
     estimated = src_counts["estimated_real"]
     # M07 修复：三态必须互斥展开。原写法 `official if official else (mixed if official and estimated …)`
     # 的第二分支要求 official>0，但 official>0 已被第一分支截走，mixed 永远不可达。
-    grade = ("official" if (official and not estimated)
-             else "mixed" if (official and estimated)
-             else "estimated_real")
+    grade = (
+        "official"
+        if (official and not estimated)
+        else "mixed"
+        if (official and estimated)
+        else "estimated_real"
+    )
     return {
-        "has_data": True, "province": province, "subject": subject, "year": year,
-        "total_lines": len(rows), "reachable": len(reachable),
-        "total_schools": total_schools, "reachable_schools": reachable_schools,
-        "tiers": tiers, "best": best, "reachable_sample": reachable[:10],
+        "has_data": True,
+        "province": province,
+        "subject": subject,
+        "year": year,
+        "total_lines": len(rows),
+        "reachable": len(reachable),
+        "total_schools": total_schools,
+        "reachable_schools": reachable_schools,
+        "tiers": tiers,
+        "best": best,
+        "reachable_sample": reachable[:10],
         "data_source_summary": {
-            "official": official, "estimated_real": estimated,
-            "other": src_counts["other"], "total": len(rows),
+            "official": official,
+            "estimated_real": estimated,
+            "other": src_counts["other"],
+            "total": len(rows),
             # S9-D：官方覆盖专业组占比，避免把「少数 official 行」误读成「数据都官方」
             "official_coverage": SL.official_coverage(),
         },
         "grade": grade,
         "upstream": "掌上高考 gaokao.cn（2025 真实录取记录，经 gaokao-admission-crawler 整理，MIT）"
-                    + ("；含考试院官方投档表（official）" if official else ""),
+        + ("；含考试院官方投档表（official）" if official else ""),
     }
 
 
@@ -265,17 +330,24 @@ def real_reachability(province: str, subject: str, user_rank: int,
 #   none —— 近乎没样本，完全不下判断；
 #   thin —— 有样本但不够厚，只给方向性事实，不判「支持 / 反驳」；
 #   full —— 够厚，允许判断。
-MIN_EVIDENCE_LINES = 10      # 一般强判断：至少这么多条真实校线（S7-C 原始值，实测最低 46 条）
-MIN_EVIDENCE_SCHOOLS = 5     # 且至少覆盖这么多所不同院校（实测最低 46 所）
-MIN_THIN_LINES = 3           # 低于此视为「近乎无样本」
+MIN_EVIDENCE_LINES = 10  # 一般强判断：至少这么多条真实校线（S7-C 原始值，实测最低 46 条）
+MIN_EVIDENCE_SCHOOLS = 5  # 且至少覆盖这么多所不同院校（实测最低 46 所）
+MIN_THIN_LINES = 3  # 低于此视为「近乎无样本」
 MIN_THIN_SCHOOLS = 2
 # 「够不到任何院校」是**全称否定**断言，比「够得到某一所」（存在性断言）需要更多证据：
 # 少几条校线就能证明「有一所够得到」，但要说「所有都够不到」必须覆盖足够多。
 MIN_REFUTE_LINES = 20
 MIN_REFUTE_SCHOOLS = 10
-GRADE_LABEL = {"official": "考试院官方", "mixed": "官方 + 真实抓取", "estimated_real": "真实抓取（非官方）"}
-BAND_LABEL = {"full": "样本充足（可判断）", "thin": "样本偏薄（仅方向性提示）",
-              "none": "样本近乎为零（不下判断）"}
+GRADE_LABEL = {
+    "official": "考试院官方",
+    "mixed": "官方 + 真实抓取",
+    "estimated_real": "真实抓取（非官方）",
+}
+BAND_LABEL = {
+    "full": "样本充足（可判断）",
+    "thin": "样本偏薄（仅方向性提示）",
+    "none": "样本近乎为零（不下判断）",
+}
 
 
 def _evidence_band(real: dict) -> tuple[str, dict]:
@@ -294,19 +366,25 @@ def _evidence_band(real: dict) -> tuple[str, dict]:
     else:
         band = "thin"
     basis = {
-        "total_lines": lines, "min_lines": MIN_EVIDENCE_LINES,
-        "total_schools": schools, "min_schools": MIN_EVIDENCE_SCHOOLS,
+        "total_lines": lines,
+        "min_lines": MIN_EVIDENCE_LINES,
+        "total_schools": schools,
+        "min_schools": MIN_EVIDENCE_SCHOOLS,
         "reachable": int(real.get("reachable") or 0),
         "reachable_schools": int(real.get("reachable_schools") or 0),
         "grade": real.get("grade", ""),
         "grade_label": GRADE_LABEL.get(real.get("grade", ""), real.get("grade", "")),
-        "gate_passed": band == "full",           # 保持向后兼容（S7-C 语义）
-        "band": band, "band_label": BAND_LABEL[band],
+        "gate_passed": band == "full",  # 保持向后兼容（S7-C 语义）
+        "band": band,
+        "band_label": BAND_LABEL[band],
         "refute_gate_passed": lines >= MIN_REFUTE_LINES and schools >= MIN_REFUTE_SCHOOLS,
-        "min_refute_lines": MIN_REFUTE_LINES, "min_refute_schools": MIN_REFUTE_SCHOOLS,
-        "thresholds": {"thin": [MIN_THIN_LINES, MIN_THIN_SCHOOLS],
-                       "full": [MIN_EVIDENCE_LINES, MIN_EVIDENCE_SCHOOLS],
-                       "refute": [MIN_REFUTE_LINES, MIN_REFUTE_SCHOOLS]},
+        "min_refute_lines": MIN_REFUTE_LINES,
+        "min_refute_schools": MIN_REFUTE_SCHOOLS,
+        "thresholds": {
+            "thin": [MIN_THIN_LINES, MIN_THIN_SCHOOLS],
+            "full": [MIN_EVIDENCE_LINES, MIN_EVIDENCE_SCHOOLS],
+            "refute": [MIN_REFUTE_LINES, MIN_REFUTE_SCHOOLS],
+        },
     }
     return band, basis
 
@@ -323,8 +401,9 @@ def gate_profile() -> dict:
     用来回答「10/5 到底合不合理」：把真实分布摆出来，而不是拍脑袋。
     """
     with session_scope() as s:
-        rows = s.execute(select(SchoolLine.province, SchoolLine.subject,
-                                SchoolLine.university)).all()
+        rows = s.execute(
+            select(SchoolLine.province, SchoolLine.subject, SchoolLine.university)
+        ).all()
     agg: dict[tuple, dict] = {}
     for p, subj, uni in rows:
         key = (p, subj)
@@ -342,16 +421,28 @@ def gate_profile() -> dict:
         else:
             band = "thin"
         bands[band] += 1
-        detail.append({"province": p, "subject": subj, "lines": lines,
-                       "schools": schools, "band": band,
-                       "refute_ok": lines >= MIN_REFUTE_LINES and schools >= MIN_REFUTE_SCHOOLS})
-    return {"thresholds": {"thin": [MIN_THIN_LINES, MIN_THIN_SCHOOLS],
-                           "full": [MIN_EVIDENCE_LINES, MIN_EVIDENCE_SCHOOLS],
-                           "refute": [MIN_REFUTE_LINES, MIN_REFUTE_SCHOOLS]},
-            "combos": len(agg), "bands": bands,
-            "min_lines_observed": min((d["lines"] for d in detail), default=0),
-            "min_schools_observed": min((d["schools"] for d in detail), default=0),
-            "detail": detail}
+        detail.append(
+            {
+                "province": p,
+                "subject": subj,
+                "lines": lines,
+                "schools": schools,
+                "band": band,
+                "refute_ok": lines >= MIN_REFUTE_LINES and schools >= MIN_REFUTE_SCHOOLS,
+            }
+        )
+    return {
+        "thresholds": {
+            "thin": [MIN_THIN_LINES, MIN_THIN_SCHOOLS],
+            "full": [MIN_EVIDENCE_LINES, MIN_EVIDENCE_SCHOOLS],
+            "refute": [MIN_REFUTE_LINES, MIN_REFUTE_SCHOOLS],
+        },
+        "combos": len(agg),
+        "bands": bands,
+        "min_lines_observed": min((d["lines"] for d in detail), default=0),
+        "min_schools_observed": min((d["schools"] for d in detail), default=0),
+        "detail": detail,
+    }
 
 
 def _alignment_of(view: str, real: dict | None):
@@ -363,69 +454,108 @@ def _alignment_of(view: str, real: dict | None):
     返回 ``(alignment, label, message, raw_records, basis)``，``basis`` 写清判断依据
     （校线条数 / 覆盖院校数 / 数据等级 / 是否过门槛），让「为什么是这个结论」可查。
     """
-    empty_basis = {"total_lines": 0, "min_lines": MIN_EVIDENCE_LINES, "total_schools": 0,
-                   "min_schools": MIN_EVIDENCE_SCHOOLS, "reachable": 0, "reachable_schools": 0,
-                   "grade": "", "grade_label": "", "gate_passed": False,
-                   "band": "none", "band_label": BAND_LABEL["none"], "refute_gate_passed": False}
+    empty_basis = {
+        "total_lines": 0,
+        "min_lines": MIN_EVIDENCE_LINES,
+        "total_schools": 0,
+        "min_schools": MIN_EVIDENCE_SCHOOLS,
+        "reachable": 0,
+        "reachable_schools": 0,
+        "grade": "",
+        "grade_label": "",
+        "gate_passed": False,
+        "band": "none",
+        "band_label": BAND_LABEL["none"],
+        "refute_gate_passed": False,
+    }
     if real is None or not real.get("has_data"):
-        return (ALIGNMENT_UNVERIFIED, ALIGNMENT_LABEL[ALIGNMENT_UNVERIFIED],
-                "该 (省/科类) 暂无真实校线佐证，无法核验可及性；以上为批次门槛估算的可及性提示，"
-                "不等于数据支持或反驳该观点。", [], empty_basis)
+        return (
+            ALIGNMENT_UNVERIFIED,
+            ALIGNMENT_LABEL[ALIGNMENT_UNVERIFIED],
+            "该 (省/科类) 暂无真实校线佐证，无法核验可及性；以上为批次门槛估算的可及性提示，"
+            "不等于数据支持或反驳该观点。",
+            [],
+            empty_basis,
+        )
 
     band, basis = _evidence_band(real)
     grade_note = f"；数据等级：{basis['grade_label']}" if basis["grade_label"] else ""
 
     if band == "none":
         # 样本近乎为零：连方向性事实都谈不上，只说明为什么不判。
-        return (ALIGNMENT_UNVERIFIED, ALIGNMENT_LABEL[ALIGNMENT_UNVERIFIED],
-                f"该 (省/科类) 只有 {basis['total_lines']} 条真实校线、覆盖 {basis['total_schools']} 所院校，"
-                f"低于最低观察量（≥{MIN_THIN_LINES} 条 / ≥{MIN_THIN_SCHOOLS} 所）。样本近乎为零时"
-                "任何判断都没有信息量，因此这里**不下判断**，仅提示可及性参考。", [], basis)
+        return (
+            ALIGNMENT_UNVERIFIED,
+            ALIGNMENT_LABEL[ALIGNMENT_UNVERIFIED],
+            f"该 (省/科类) 只有 {basis['total_lines']} 条真实校线、覆盖 {basis['total_schools']} 所院校，"
+            f"低于最低观察量（≥{MIN_THIN_LINES} 条 / ≥{MIN_THIN_SCHOOLS} 所）。样本近乎为零时"
+            "任何判断都没有信息量，因此这里**不下判断**，仅提示可及性参考。",
+            [],
+            basis,
+        )
 
     if band == "thin":
         # S8-B：偏薄档——不下强判断，但把「看到的事实」摆出来，而不是一句「不知道」了事。
         seen = ""
         if real.get("reachable"):
             b = real["best"]
-            seen = (f"已收录的校线里，最容易触及的是 {b['university']}（门槛位次 {b['min_rank']}），"
-                    f"共 {basis['reachable']} 条记录可及——这是事实陈述，不作为「支持该观点」的判断。")
+            seen = (
+                f"已收录的校线里，最容易触及的是 {b['university']}（门槛位次 {b['min_rank']}），"
+                f"共 {basis['reachable']} 条记录可及——这是事实陈述，不作为「支持该观点」的判断。"
+            )
         else:
-            seen = ("已收录的校线里没有一所的门槛位次在你之后，但这**不等于**你够不到所有院校。")
-        return (ALIGNMENT_UNVERIFIED, ALIGNMENT_LABEL[ALIGNMENT_UNVERIFIED],
-                f"该 (省/科类) 只有 {basis['total_lines']} 条真实校线、覆盖 {basis['total_schools']} 所院校，"
-                f"未达判定门槛（≥{MIN_EVIDENCE_LINES} 条 / ≥{MIN_EVIDENCE_SCHOOLS} 所），属「样本偏薄」。"
-                f"{seen}数据侧**不下判断**，仅作方向性参考{grade_note}。", [], basis)
+            seen = "已收录的校线里没有一所的门槛位次在你之后，但这**不等于**你够不到所有院校。"
+        return (
+            ALIGNMENT_UNVERIFIED,
+            ALIGNMENT_LABEL[ALIGNMENT_UNVERIFIED],
+            f"该 (省/科类) 只有 {basis['total_lines']} 条真实校线、覆盖 {basis['total_schools']} 所院校，"
+            f"未达判定门槛（≥{MIN_EVIDENCE_LINES} 条 / ≥{MIN_EVIDENCE_SCHOOLS} 所），属「样本偏薄」。"
+            f"{seen}数据侧**不下判断**，仅作方向性参考{grade_note}。",
+            [],
+            basis,
+        )
 
     if not real.get("reachable"):
         # 「够不到任何」是全称否定，需要比「够得到某一所」更厚的样本才敢说。
         if not basis["refute_gate_passed"]:
-            return (ALIGNMENT_UNVERIFIED, ALIGNMENT_LABEL[ALIGNMENT_UNVERIFIED],
-                    f"已收录的 {basis['total_lines']} 条真实校线里，没有一所的门槛位次在你之后。"
-                    f"但「所有院校都够不到」是全称否定，本项目要求 ≥{MIN_REFUTE_LINES} 条 / "
-                    f"≥{MIN_REFUTE_SCHOOLS} 所才敢这么断言（当前 {basis['total_schools']} 所），"
-                    f"因此这里**不下「够不到」的判断**{grade_note}。", [], basis)
-        msg = ("真实校线显示：你的位次够不到该 (省/科类) 下任何真实院校开设的项目层次。"
-               "这是**可及性**层面的事实，不代表该专业「没有价值」——只是以你当前位次，"
-               f"数据侧看不到你能踏入开设它的院校{grade_note}。")
+            return (
+                ALIGNMENT_UNVERIFIED,
+                ALIGNMENT_LABEL[ALIGNMENT_UNVERIFIED],
+                f"已收录的 {basis['total_lines']} 条真实校线里，没有一所的门槛位次在你之后。"
+                f"但「所有院校都够不到」是全称否定，本项目要求 ≥{MIN_REFUTE_LINES} 条 / "
+                f"≥{MIN_REFUTE_SCHOOLS} 所才敢这么断言（当前 {basis['total_schools']} 所），"
+                f"因此这里**不下「够不到」的判断**{grade_note}。",
+                [],
+                basis,
+            )
+        msg = (
+            "真实校线显示：你的位次够不到该 (省/科类) 下任何真实院校开设的项目层次。"
+            "这是**可及性**层面的事实，不代表该专业「没有价值」——只是以你当前位次，"
+            f"数据侧看不到你能踏入开设它的院校{grade_note}。"
+        )
         return "refuted", ALIGNMENT_LABEL["refuted"], msg, [], basis
     best = real["best"]
     best_tier = best["tier"]
     if best_tier in ("985", "211"):
-        level_note = f"可触及 {best_tier} 层次院校（如 {best['university']}，门槛位次 {best['min_rank']}）"
+        level_note = (
+            f"可触及 {best_tier} 层次院校（如 {best['university']}，门槛位次 {best['min_rank']}）"
+        )
     elif real["tiers"]["benke"]:
         level_note = f"可触及普通本科院校（最易 {best['university']}，门槛位次 {best['min_rank']}）"
     else:
         level_note = f"仅可触及专科层次（最易 {best['university']}，门槛位次 {best['min_rank']}）"
-    msg = (f"真实校线显示：{level_note}。数据侧仅核验**可及性**（你能否读到开设该专业的院校），"
-           "**不能**核验专业就业价值本身；以下为事实陈述，观点是否成立仍须结合就业判断"
-           f"{grade_note}。")
+    msg = (
+        f"真实校线显示：{level_note}。数据侧仅核验**可及性**（你能否读到开设该专业的院校），"
+        "**不能**核验专业就业价值本身；以下为事实陈述，观点是否成立仍须结合就业判断"
+        f"{grade_note}。"
+    )
     return "supported", ALIGNMENT_LABEL["supported"], msg, real["reachable_sample"], basis
 
 
 def _build_sources(major_name, view_source, evidence_grade, source_url, real) -> list:
     """对置版式双来源：观点来源 + 数据来源。"""
     opinion = {
-        "kind": "opinion", "label": "观点来源",
+        "kind": "opinion",
+        "label": "观点来源",
         "source": view_source or "就业确定性优先（观点整理）",
         "evidence_grade": evidence_grade or "",
         "url": source_url or "",
@@ -436,29 +566,41 @@ def _build_sources(major_name, view_source, evidence_grade, source_url, real) ->
         official = summ.get("official", 0)
         estimated = summ.get("estimated_real", 0)
         if official and estimated:
-            auth_note = (f"共 {real['total_lines']} 条，其中官方 {official} 条、真实抓取 {estimated} 条；"
-                        "官方数据来自考试院投档原表，其余为掌上高考 2025 真实抓取（estimated_real）。")
+            auth_note = (
+                f"共 {real['total_lines']} 条，其中官方 {official} 条、真实抓取 {estimated} 条；"
+                "官方数据来自考试院投档原表，其余为掌上高考 2025 真实抓取（estimated_real）。"
+            )
         elif official:
-            auth_note = (f"共 {real['total_lines']} 条，全部为考试院官方投档原表（official）；"
-                        "以各省考试院公布为准。")
+            auth_note = (
+                f"共 {real['total_lines']} 条，全部为考试院官方投档原表（official）；"
+                "以各省考试院公布为准。"
+            )
         else:
-            auth_note = (f"真实录取记录 {real['total_lines']} 条，其中你的位次可触及 {real['reachable']} 条；"
-                        "全部来自掌上高考 2025 真实抓取（estimated_real），非考试院官方发布。"
-                        "官方性升级需在管理端「校线导入」上传各省考试院投档原表。")
+            auth_note = (
+                f"真实录取记录 {real['total_lines']} 条，其中你的位次可触及 {real['reachable']} 条；"
+                "全部来自掌上高考 2025 真实抓取（estimated_real），非考试院官方发布。"
+                "官方性升级需在管理端「校线导入」上传各省考试院投档原表。"
+            )
         data = {
-            "kind": "data", "label": "数据来源",
+            "kind": "data",
+            "label": "数据来源",
             "source": real["upstream"],
             "url": real["best"]["source_url"] if real.get("best") else "",
             "note": auth_note,
-            "reachable": real["reachable"], "tiers": real["tiers"],
+            "reachable": real["reachable"],
+            "tiers": real["tiers"],
             "data_source_summary": summ,
             "grade": real.get("grade", "estimated_real"),
         }
     else:
         data = {
-            "kind": "data", "label": "数据来源",
+            "kind": "data",
+            "label": "数据来源",
             "source": "（该省/科类暂无真实校线，单侧降级）",
-            "url": "", "note": "未导入真实校线，无法展示数据侧。", "reachable": 0, "tiers": {},
+            "url": "",
+            "note": "未导入真实校线，无法展示数据侧。",
+            "reachable": 0,
+            "tiers": {},
         }
     return [opinion, data]
 
@@ -469,9 +611,14 @@ MAX_BATCH = 20
 def verify_major_entry(province, subject, user_rank, major) -> dict:
     """按专业条目（content.json 里的 dict）执行一次核验。"""
     return verify(
-        province=province, subject=subject, user_rank=user_rank,
-        major_name=major["name"], major_cat=major["cat"], view=major["view"],
-        reason=major["reason"], bias=major["bias"],
+        province=province,
+        subject=subject,
+        user_rank=user_rank,
+        major_name=major["name"],
+        major_cat=major["cat"],
+        view=major["view"],
+        reason=major["reason"],
+        bias=major["bias"],
         view_source=major.get("view_source", ""),
         evidence_grade=major.get("evidence_grade", ""),
         source_url=major.get("source_url", ""),
@@ -500,17 +647,30 @@ def verify_many(province: str, subject: str, user_rank: int, majors: list[dict])
 
     # S3：批量排序 —— 先按 alignment（反驳→无证据→支持，风险优先），再按 reachability
     ALIGN_ORDER = {"refuted": 0, "unverified": 1, "supported": 2}
-    results.sort(key=lambda r: (ALIGN_ORDER.get(r["alignment"], 9),
-                                REACHABILITY_ORDER.get(r["reachability"], 9), r["major"]))
-    summary = {"total": len(results), "out_of_reach": 0, "low": 0, "mid": 0, "high": 0,
-               "alignment": {"refuted": 0, "unverified": 0, "supported": 0}}
+    results.sort(
+        key=lambda r: (
+            ALIGN_ORDER.get(r["alignment"], 9),
+            REACHABILITY_ORDER.get(r["reachability"], 9),
+            r["major"],
+        )
+    )
+    summary = {
+        "total": len(results),
+        "out_of_reach": 0,
+        "low": 0,
+        "mid": 0,
+        "high": 0,
+        "alignment": {"refuted": 0, "unverified": 0, "supported": 0},
+    }
     for r in results:
         summary[r["reachability"]] = summary.get(r["reachability"], 0) + 1
         summary["alignment"][r["alignment"]] = summary["alignment"].get(r["alignment"], 0) + 1
 
     return {
         "ok": True,
-        "province": province, "subject": subject, "user_rank": user_rank,
+        "province": province,
+        "subject": subject,
+        "user_rank": user_rank,
         "count": len(results),
         "summary": summary,
         "results": results,
@@ -519,17 +679,42 @@ def verify_many(province: str, subject: str, user_rank: int, majors: list[dict])
     }
 
 
-def _pack(province, subject, user_rank, major_name, view, reason, bias, ana,
-          reach, reach_msg, alignment, alignment_label, alignment_msg, suggestions,
-          view_source, evidence_grade, source_url, real, sources, raw_records,
-          alignment_basis=None) -> dict:
+def _pack(
+    province,
+    subject,
+    user_rank,
+    major_name,
+    view,
+    reason,
+    bias,
+    ana,
+    reach,
+    reach_msg,
+    alignment,
+    alignment_label,
+    alignment_msg,
+    suggestions,
+    view_source,
+    evidence_grade,
+    source_url,
+    real,
+    sources,
+    raw_records,
+    alignment_basis=None,
+) -> dict:
     return {
         "ok": True,
-        "province": province, "subject": subject, "user_rank": user_rank,
+        "province": province,
+        "subject": subject,
+        "user_rank": user_rank,
         "major": major_name,
-        "view": view, "view_label": VIEW_LABEL.get(view, view),
-        "view_source": view_source, "evidence_grade": evidence_grade, "source_url": source_url,
-        "reason": reason, "bias": bias,
+        "view": view,
+        "view_label": VIEW_LABEL.get(view, view),
+        "view_source": view_source,
+        "evidence_grade": evidence_grade,
+        "source_url": source_url,
+        "reason": reason,
+        "bias": bias,
         "best_reachable": ana["best_reachable"],
         "tiers": ana["tiers"],
         "reachability": reach,

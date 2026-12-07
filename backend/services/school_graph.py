@@ -3,27 +3,36 @@
 数据从 school_graph_nodes 表按 kind 聚合，返回与 shared/school_graph.json 同形：
 {meta, tiers, leagues, provinces, schools}。表未建/未播种返回空结构。
 """
+
 from __future__ import annotations
 
 import json
+from typing import Any
 
 
 def _load_rows() -> list[dict] | None:
     try:
+        from sqlalchemy import select
+
         from db.database import session_scope
         from db.models import SchoolGraphNode
-        from sqlalchemy import select
+
         with session_scope() as s:
-            return [{"kind": r.kind, "name": r.name, "payload": json.loads(r.payload or "{}")}
-                    for r in s.scalars(select(SchoolGraphNode).order_by(
-                        SchoolGraphNode.kind, SchoolGraphNode.sort_order)).all()]
+            return [
+                {"kind": r.kind, "name": r.name, "payload": json.loads(r.payload or "{}")}
+                for r in s.scalars(
+                    select(SchoolGraphNode).order_by(
+                        SchoolGraphNode.kind, SchoolGraphNode.sort_order
+                    )
+                ).all()
+            ]
     except Exception:  # noqa: BLE001 - 建表前/无库
         return None
 
 
 def all() -> dict:
     rows = _load_rows()
-    out = {"meta": {}, "tiers": [], "leagues": [], "provinces": [], "schools": []}
+    out: dict[str, Any] = {"meta": {}, "tiers": [], "leagues": [], "provinces": [], "schools": []}
     if not rows:
         return out
     for r in rows:

@@ -6,6 +6,7 @@
 - 血统硬约束：无有效来源时 cannot verify（专业补码路径）
 - 统一 API 鉴权 / health 端点
 """
+
 import os
 
 os.environ.setdefault("XUEFENG_DB_PATH", "/tmp/xf_test.db")
@@ -21,10 +22,12 @@ client = TestClient(app)
 
 def _admin_headers():
     from tests.helpers import ready_headers
+
     return ready_headers(client)
 
 
 # ---------------------------------------------------------------- 注册表结构
+
 
 def test_registry_is_static_config_no_db_table():
     """注册表是代码内 dict，实体清单非空且字段齐全。"""
@@ -84,16 +87,18 @@ def test_detail_missing_entity():
 
 # ---------------------------------------------------------------- 血统硬约束
 
+
 def test_major_verify_rejects_empty_codes():
     """无有效官方代码却要清除待核标记 → 被原 service 硬拒绝（不臆造）。"""
     from services import major_catalog as MC
-    result = MC.set_codes("中医学", codes=[""], needs_verification=False,
-                          operator="tester")
+
+    result = MC.set_codes("中医学", codes=[""], needs_verification=False, operator="tester")
     assert result["ok"] is False
     assert "不能清除待核" in result["error"]
 
 
 # ---------------------------------------------------------------- 统一 API
+
 
 def test_entities_endpoint_requires_auth():
     assert client.get("/api/admin/entities").status_code == 401
@@ -108,16 +113,16 @@ def test_entities_endpoint():
 
 
 def test_entity_list_endpoint():
-    r = client.get("/api/admin/entities/major?page=1&page_size=5",
-                   headers=_admin_headers())
+    r = client.get("/api/admin/entities/major?page=1&page_size=5", headers=_admin_headers())
     assert r.status_code == 200
     data = r.json()
     assert data["ok"] and len(data["items"]) <= 5
 
 
 def test_entity_detail_endpoint():
-    r = client.get("/api/admin/entities/major/%E4%B8%AD%E5%8C%BB%E5%AD%A6",
-                   headers=_admin_headers())
+    r = client.get(
+        "/api/admin/entities/major/%E4%B8%AD%E5%8C%BB%E5%AD%A6", headers=_admin_headers()
+    )
     assert r.status_code == 200
     assert r.json()["ok"] is True
 
@@ -139,7 +144,8 @@ def test_health_endpoint():
 
 def test_write_unsupported_entity_rejected():
     """只读实体（如 university）在线编辑被拒，提示走作业入口。"""
-    r = client.post("/api/admin/entities/university/4111010001",
-                    json={"payload": {}}, headers=_admin_headers())
+    r = client.post(
+        "/api/admin/entities/university/4111010001", json={"payload": {}}, headers=_admin_headers()
+    )
     assert r.status_code == 400
     assert "不支持" in r.json()["detail"]

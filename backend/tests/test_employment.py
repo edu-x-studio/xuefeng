@@ -1,10 +1,11 @@
 """查就业（S2）测试：正向查询、反向查询、职业族列表、全量映射、来源标注、空数据、API。"""
+
 import json
 
-import main
 from fastapi.testclient import TestClient
 from sqlalchemy import delete
 
+import main
 from db import session_scope
 from db.models import EmploymentPath
 
@@ -20,16 +21,35 @@ def _seed():
     with session_scope() as s:
         s.execute(delete(EmploymentPath).where(EmploymentPath.major.like("测试专业%")))
         rows = [
-            (MAJOR, "互联网与AI", ["算法工程师", "后端开发工程师", "数据分析师"],
-             "test evidence", 2026, "estimated"),
+            (
+                MAJOR,
+                "互联网与AI",
+                ["算法工程师", "后端开发工程师", "数据分析师"],
+                "test evidence",
+                2026,
+                "estimated",
+            ),
             (MAJOR, "数理与基础科研", ["算法研究"], "test evidence 2", 2025, "estimated"),
-            (MAJOR2, "互联网与AI", ["后端开发工程师", "测试开发工程师"],
-             "test evidence 3", 2026, "estimated"),
+            (
+                MAJOR2,
+                "互联网与AI",
+                ["后端开发工程师", "测试开发工程师"],
+                "test evidence 3",
+                2026,
+                "estimated",
+            ),
         ]
         for major, family, jobs, ev, yr, ds in rows:
-            s.add(EmploymentPath(major=major, family=family,
-                                 jobs=json.dumps(jobs, ensure_ascii=False),
-                                 evidence=ev, source_year=yr, data_source=ds))
+            s.add(
+                EmploymentPath(
+                    major=major,
+                    family=family,
+                    jobs=json.dumps(jobs, ensure_ascii=False),
+                    evidence=ev,
+                    source_year=yr,
+                    data_source=ds,
+                )
+            )
 
 
 def _cleanup():

@@ -1,19 +1,19 @@
 """P5 高校官方就业质量报告测试：数据文件契约、落库、官方优先透传、API。"""
+
 import json
 import os
 
-import main
 from fastapi.testclient import TestClient
 from sqlalchemy import select
 
+import main
 from db import session_scope
 from db.models import EmploymentReport
 from services import employment as EM
 
 c = TestClient(main.app)
 
-DATA = os.path.join(os.path.dirname(os.path.dirname(__file__)), "data",
-                    "employment_reports.json")
+DATA = os.path.join(os.path.dirname(os.path.dirname(__file__)), "data", "employment_reports.json")
 
 
 def _load():
@@ -28,11 +28,14 @@ def test_manifest_has_enough_official_reports():
     assert len(reports) >= 20
     assert d["meta"]["source_tier"] == "official"
     for r in reports:
-        assert r.get("source_url", "").startswith("https://") or r.get("source_url", "").startswith("http://")
+        assert r.get("source_url", "").startswith("https://") or r.get("source_url", "").startswith(
+            "http://"
+        )
         assert r.get("university") and r.get("report_title")
         # 来源必须是高校官网（*.edu.cn）或教育部官方平台（ncss.cn / chsi.com.cn）
-        assert any(h in r["source_url"] for h in (".edu.cn", "ncss.cn", "chsi.com.cn")), \
-            r["source_url"]
+        assert any(h in r["source_url"] for h in (".edu.cn", "ncss.cn", "chsi.com.cn")), r[
+            "source_url"
+        ]
 
 
 def test_manifest_paths_have_evidence_and_jobs():
@@ -51,9 +54,12 @@ def test_manifest_paths_have_evidence_and_jobs():
 def test_official_rows_cover_subject_majors():
     """存在真正的「专业→行业/岗位」逐专业行（非仅全校汇总）。"""
     d = _load()
-    major_specific = [(r["university"], p["major"])
-                      for r in d["reports"] for p in r.get("paths", [])
-                      if not p["major"].startswith("全校")]
+    major_specific = [
+        (r["university"], p["major"])
+        for r in d["reports"]
+        for p in r.get("paths", [])
+        if not p["major"].startswith("全校")
+    ]
     assert len(major_specific) >= 10
     # 湖北工程学院报告逐条给出机械电子工程/软件工程等
     assert any(m == "机械电子工程" for _, m in major_specific)
@@ -90,8 +96,7 @@ def test_paths_stats_include_official():
     assert r["official_count"] >= 30
     assert r["official_universities"] >= 20
     # 官方行统一 official 档，无野值
-    assert all(p["data_source"] in ("official", "derived", "estimated")
-               for p in r["paths"])
+    assert all(p["data_source"] in ("official", "derived", "estimated") for p in r["paths"])
 
 
 def test_db_seed_persists_official_reports():

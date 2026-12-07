@@ -4,12 +4,14 @@
 - 有数据源的缺口（官网/军校证据/专业补码）映射到可管理实体
 - 前端：默认落地待办、goTodo 支持 entity 直达
 """
+
 import os
 from pathlib import Path
 
 os.environ.setdefault("XUEFENG_DB_PATH", "/tmp/xf_test.db")
 
 from fastapi.testclient import TestClient
+
 from main import app
 from services import admin_todos as TODOS
 
@@ -19,10 +21,12 @@ ADMIN = Path(__file__).resolve().parents[1] / "admin"
 
 def _admin_headers():
     from tests.helpers import ready_headers
+
     return ready_headers(client)
 
 
 # ---------------------------------------------------------------- 后端：待办映射
+
 
 def test_todos_action_carries_entity_and_legacy():
     data = TODOS.overview()
@@ -58,6 +62,7 @@ def test_todos_endpoint_exposes_entity():
 
 
 # ---------------------------------------------------------------- 前端：任务闭环接线
+
 
 def test_default_landing_page_is_object_library():
     """B3：默认落地页必须是院校库对象列表，不是待办卡片看板。"""

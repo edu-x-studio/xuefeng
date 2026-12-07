@@ -17,11 +17,12 @@
 （从 school_lines / rank_tables / 省控线文件推导），防止台账与实际两张皮：
 状态说「已落库」但库里没有行的格子在页面上会被看穿。
 """
+
 from __future__ import annotations
 
 import json
 import os
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from sqlalchemy import func, select
 
@@ -32,9 +33,37 @@ CATEGORIES = {"control_lines": "省控线", "school_lines": "逐校投档", "ran
 STATUSES = {"pending": "待采集", "collected": "已采集", "ingested": "已落库", "na": "当年无公布"}
 
 PROVINCES = [
-    "北京", "天津", "河北", "山西", "内蒙古", "辽宁", "吉林", "黑龙江", "上海", "江苏",
-    "浙江", "安徽", "福建", "江西", "山东", "河南", "湖北", "湖南", "广东", "广西",
-    "海南", "重庆", "四川", "贵州", "云南", "西藏", "陕西", "甘肃", "青海", "宁夏", "新疆",
+    "北京",
+    "天津",
+    "河北",
+    "山西",
+    "内蒙古",
+    "辽宁",
+    "吉林",
+    "黑龙江",
+    "上海",
+    "江苏",
+    "浙江",
+    "安徽",
+    "福建",
+    "江西",
+    "山东",
+    "河南",
+    "湖北",
+    "湖南",
+    "广东",
+    "广西",
+    "海南",
+    "重庆",
+    "四川",
+    "贵州",
+    "云南",
+    "西藏",
+    "陕西",
+    "甘肃",
+    "青海",
+    "宁夏",
+    "新疆",
 ]
 
 _BACKEND_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -63,9 +92,16 @@ def load_ledger() -> dict:
         return {"updated_at": None, "cells": []}
 
 
-def upsert(year: int, province: str, category: str, status: str,
-           source_url: str = "", source_org: str = "", note: str = "",
-           operator: str = "system") -> dict:
+def upsert(
+    year: int,
+    province: str,
+    category: str,
+    status: str,
+    source_url: str = "",
+    source_org: str = "",
+    note: str = "",
+    operator: str = "system",
+) -> dict:
     """登记/更新一格采集进度（按 年|省|数据类 幂等）。"""
     if category not in CATEGORIES:
         return {"ok": False, "error": f"未知数据类：{category}"}
@@ -78,15 +114,29 @@ def upsert(year: int, province: str, category: str, status: str,
     ledger = load_ledger()
     key = _cell_key(year, province, category)
     entry = {
-        "year": int(year), "province": province, "category": category, "status": status,
-        "source_url": str(source_url or ""), "source_org": str(source_org or ""),
-        "note": str(note or ""), "operator": operator,
-        "updated_at": datetime.now(timezone.utc).isoformat(),
+        "year": int(year),
+        "province": province,
+        "category": category,
+        "status": status,
+        "source_url": str(source_url or ""),
+        "source_org": str(source_org or ""),
+        "note": str(note or ""),
+        "operator": operator,
+        "updated_at": datetime.now(UTC).isoformat(),
     }
-    cells = [c for c in ledger["cells"] if _cell_key(c.get("year"), c.get("province", ""),
-                                                     c.get("category", "")) != key]
+    cells = [
+        c
+        for c in ledger["cells"]
+        if _cell_key(c.get("year"), c.get("province", ""), c.get("category", "")) != key
+    ]
     cells.append(entry)
-    cells.sort(key=lambda c: (int(c.get("year") or 0), PROVINCES.index(c.get("province", "")) if c.get("province") in PROVINCES else 99, c.get("category", "")))
+    cells.sort(
+        key=lambda c: (
+            int(c.get("year") or 0),
+            PROVINCES.index(c.get("province", "")) if c.get("province") in PROVINCES else 99,
+            c.get("category", ""),
+        )
+    )
     doc = {"updated_at": entry["updated_at"], "cells": cells}
     try:
         os.makedirs(DATA_DIR, exist_ok=True)
@@ -109,18 +159,22 @@ def _actual_coverage() -> dict:
         rows = s.execute(
             select(SchoolLine.year, SchoolLine.province, func.count())
             .where(SchoolLine.data_source == "official")
-            .group_by(SchoolLine.year, SchoolLine.province)).all()
+            .group_by(SchoolLine.year, SchoolLine.province)
+        ).all()
     for year, prov, cnt in rows:
         actual[_cell_key(year, prov, "school_lines")] = {"rows": int(cnt)}
 
     from services import rank_tables as RT
+
     for ynode in RT.years():
         for pnode in ynode["provinces"]:
             actual[_cell_key(ynode["year"], pnode["province"], "rank_table")] = {
-                "subjects": pnode["subjects"], "rows": pnode["rows"],
+                "subjects": pnode["subjects"],
+                "rows": pnode["rows"],
                 # 真实来源与抓取时间：自动标定的格子也有可追溯的时间信号
                 "source_url": pnode.get("source_url", ""),
-                "imported_at": pnode.get("fetched_at", "")}
+                "imported_at": pnode.get("fetched_at", ""),
+            }
 
     control_path = os.path.join(DATA_DIR, "admission_control_lines_2022_2026.json")
     try:
@@ -149,8 +203,7 @@ def matrix() -> dict:
         _cell_key(c.get("year"), c.get("province", ""), c.get("category", "")): c
         for c in ledger["cells"]
     }
-    years = sorted({int(k.split("|")[0]) for k in list(registered) + list(actual)},
-                   reverse=True)
+    years = sorted({int(k.split("|")[0]) for k in list(registered) + list(actual)}, reverse=True)
     # 没有任何登记与实测时给默认窗口，页面不至于一片空白
     if not years:
         years = list(range(datetime.now().year, DEFAULT_YEAR_FROM - 1, -1))
@@ -160,10 +213,17 @@ def matrix() -> dict:
         cell = registered.get(key)
         if cell is None:
             registered[key] = {
-                "year": int(key.split("|")[0]), "province": key.split("|")[1],
-                "category": key.split("|")[2], "status": "ingested",
-                "source_url": "", "source_org": "", "note": "库内已有数据（自动标定）",
-                "operator": "auto", "updated_at": None, "auto": True, **info,
+                "year": int(key.split("|")[0]),
+                "province": key.split("|")[1],
+                "category": key.split("|")[2],
+                "status": "ingested",
+                "source_url": "",
+                "source_org": "",
+                "note": "库内已有数据（自动标定）",
+                "operator": "auto",
+                "updated_at": None,
+                "auto": True,
+                **info,
             }
             # 自动标定的格子用实测数据的真实抓取时间作时效信号（无则不填）
             imported = info.get("imported_at")
@@ -171,10 +231,11 @@ def matrix() -> dict:
                 registered[key]["updated_at"] = imported
         else:
             cell["actual"] = info
-    cells = {k: c for k, c in registered.items()}
+    cells = dict(registered.items())
     # 顶层 updated_at：人工登记时间与自动标定时间的最大值（真实信号，不造假）
     timestamps = [ledger["updated_at"]] + [
-        c.get("updated_at") for c in cells.values() if c.get("updated_at")]
+        c.get("updated_at") for c in cells.values() if c.get("updated_at")
+    ]
     timestamps = [t for t in timestamps if t]
     top_updated = max(timestamps) if timestamps else None
     return {

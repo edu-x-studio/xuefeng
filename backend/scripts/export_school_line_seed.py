@@ -15,6 +15,7 @@
 
 种子一旦入库，后续刷新流程：重新入库（爬虫导入）→ 本脚本导出 → 提交新的种子文件。
 """
+
 from __future__ import annotations
 
 import argparse
@@ -35,10 +36,12 @@ from services import school_lines as SL  # noqa: E402
 
 def main() -> int:
     ap = argparse.ArgumentParser(description="导出院校投档线种子（摆脱对上游爬虫仓库的依赖）")
-    ap.add_argument("--path", default=SL.SEED_ESTIMATED,
-                    help=f"输出路径（默认 {SL.SEED_ESTIMATED}）")
-    ap.add_argument("--data-source", default="estimated_real",
-                    help="只导出该来源的行；传空字符串导出全部")
+    ap.add_argument(
+        "--path", default=SL.SEED_ESTIMATED, help=f"输出路径（默认 {SL.SEED_ESTIMATED}）"
+    )
+    ap.add_argument(
+        "--data-source", default="estimated_real", help="只导出该来源的行；传空字符串导出全部"
+    )
     args = ap.parse_args()
 
     from db.database import init_db

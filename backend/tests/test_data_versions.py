@@ -1,8 +1,9 @@
 """数据版本管理测试：年度更新 / 校验 / 补丁 / 发布 / 回滚 / 审计。"""
-import main
+
 from fastapi.testclient import TestClient
 from sqlalchemy import delete, select
 
+import main
 from db import repository as repo
 from db import session_scope
 from db.models import AdmissionBaseline, DataChange, DataVersion
@@ -47,8 +48,11 @@ def test_baselines_are_year_scoped():
 def test_clone_year_creates_draft_with_carried_rows():
     _cleanup()
     src = repo.active_year()
-    r = c.post("/api/admin/versions/clone", json={"from_year": src, "to_year": TEST_YEAR,
-                                                  "note": "pytest 年度更新"}, headers=_auth())
+    r = c.post(
+        "/api/admin/versions/clone",
+        json={"from_year": src, "to_year": TEST_YEAR, "note": "pytest 年度更新"},
+        headers=_auth(),
+    )
     assert r.status_code == 200, r.text
     j = r.json()
     assert j["ok"] is True and j["status"] == "draft"
@@ -56,9 +60,9 @@ def test_clone_year_creates_draft_with_carried_rows():
 
     detail = c.get("/api/admin/versions", headers=_auth()).json()
     v = next(x for x in detail["versions"] if x["year"] == TEST_YEAR)
-    assert v["status"] != "published"          # 草稿对外不可见
+    assert v["status"] != "published"  # 草稿对外不可见
     assert v["is_active"] is False
-    assert repo.active_year() == src           # 生效年份未被改变
+    assert repo.active_year() == src  # 生效年份未被改变
 
 
 def test_pending_updates_lists_carried_rows():
@@ -73,27 +77,39 @@ def test_validate_reports_no_error_for_cloned_year():
     assert j["ok"] is True, j.get("errors")
     assert j["stats"]["rows"] == 280
     # 校验通过后草稿升级为 validated
-    v = next(x for x in c.get("/api/admin/versions", headers=_auth()).json()["versions"]
-             if x["year"] == TEST_YEAR)
+    v = next(
+        x
+        for x in c.get("/api/admin/versions", headers=_auth()).json()["versions"]
+        if x["year"] == TEST_YEAR
+    )
     assert v["status"] in ("validated", "published")
 
 
 def test_patch_records_field_level_audit_and_undo():
     with session_scope() as s:
-        row = s.scalar(select(AdmissionBaseline).where(
-            AdmissionBaseline.year == TEST_YEAR, AdmissionBaseline.province == "河南",
-            AdmissionBaseline.subject == "物理类", AdmissionBaseline.tier == "普通一本"))
+        row = s.scalar(
+            select(AdmissionBaseline).where(
+                AdmissionBaseline.year == TEST_YEAR,
+                AdmissionBaseline.province == "河南",
+                AdmissionBaseline.subject == "物理类",
+                AdmissionBaseline.tier == "普通一本",
+            )
+        )
         row_id, old_rank = row.id, row.min_rank
 
-    r = c.patch(f"/api/admin/baselines/{row_id}",
-                json={"min_rank": old_rank + 1000, "source_year": TEST_YEAR,
-                      "reason": "pytest 补丁"}, headers=_auth())
+    r = c.patch(
+        f"/api/admin/baselines/{row_id}",
+        json={"min_rank": old_rank + 1000, "source_year": TEST_YEAR, "reason": "pytest 补丁"},
+        headers=_auth(),
+    )
     assert r.status_code == 200, r.text
     j = r.json()
     assert j["ok"] is True and j["row"]["min_rank"] == old_rank + 1000
     assert any(ch["field"] == "min_rank" for ch in j["changes"])
 
-    changes = c.get("/api/admin/changes", params={"year": TEST_YEAR}, headers=_auth()).json()["rows"]
+    changes = c.get("/api/admin/changes", params={"year": TEST_YEAR}, headers=_auth()).json()[
+        "rows"
+    ]
     change = next(x for x in changes if x["field"] == "min_rank" and x["action"] == "patch")
     assert change["old_value"] == str(old_rank) and change["new_value"] == str(old_rank + 1000)
     assert change["operator"] == READY_USER
@@ -120,4 +136,7 @@ def test_publish_switches_active_year_and_rollback_restores():
 
 def test_versions_require_auth():
     assert c.get("/api/admin/versions").status_code == 401
-    assert c.post("/api/admin/versions/clone", json={"from_year": 2026, "to_year": 2098}).status_code == 401
+    assert (
+        c.post("/api/admin/versions/clone", json={"from_year": 2026, "to_year": 2098}).status_code
+        == 401
+    )

@@ -3,6 +3,7 @@
 纪律：不重造判定逻辑——每个子项直接调用对应服务的 ``coverage()`` / ``contract()``，
 管理端只做聚合与口径标注。任一子项失败都被隔离，不影响其余项展示。
 """
+
 from __future__ import annotations
 
 from services import (
@@ -42,6 +43,7 @@ def overview() -> dict:
             if key == "special_admission":
                 try:
                     from services import military_graph as MG
+
                     mx = MG.matrix()
                     data = dict(data)
                     data["military_evidence"] = {
@@ -54,10 +56,18 @@ def overview() -> dict:
                     }
                 except Exception:
                     pass
-            items.append({"key": key, "label": label,
-                          "ok": bool(data.get("ok", True)), "data": data})
+            items.append(
+                {"key": key, "label": label, "ok": bool(data.get("ok", True)), "data": data}
+            )
         except Exception as exc:  # noqa: BLE001 - 单项失败不拖垮整页
-            items.append({"key": key, "label": label, "ok": False,
-                          "error": f"{type(exc).__name__}: {exc}", "data": None})
+            items.append(
+                {
+                    "key": key,
+                    "label": label,
+                    "ok": False,
+                    "error": f"{type(exc).__name__}: {exc}",
+                    "data": None,
+                }
+            )
     ok_count = sum(1 for i in items if i["ok"])
     return {"ok": True, "items": items, "total": len(items), "ok_count": ok_count}

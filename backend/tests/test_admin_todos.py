@@ -1,11 +1,12 @@
 """今日待办聚合端点与后台接线（S1）。"""
+
 from __future__ import annotations
 
 import pathlib
 
 from fastapi.testclient import TestClient
-from main import app
 
+from main import app
 from tests.helpers import ready_headers
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
@@ -56,7 +57,7 @@ def test_todos_ui_wired():
     assert "useTodos" in js
     html = (admin / "index.html").read_text()
     assert "page === 'todos'" in html
-    assert "@click=\"goTodo(t)\"" in html
+    assert '@click="goTodo(t)"' in html
     main = (admin / "src/main.js").read_text()
     assert "useTodos" in main
-    assert "key: \"todos\"" in main
+    assert 'key: "todos"' in main

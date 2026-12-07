@@ -1,4 +1,5 @@
 """P1 考公官方化单测：官方职位表聚合 + 来源降级纪律。"""
+
 import csv
 import json
 import os
@@ -17,33 +18,41 @@ import import_civil_positions as ICP  # noqa: E402
 def gk_csv(tmp_path):
     p = tmp_path / "positions.csv"
     with open(p, "w", newline="", encoding="utf-8-sig") as f:
-        csv.writer(f).writerows([
-            ["招录机关", "用人司局", "招考职位", "招考人数", "专业", "学历"],
-            ["国家税务总局", "北京税务局", "执法员", 3, "财政学类", "本科"],
-            ["国家税务总局", "广东税务局", "执法员", 5, "经济学类", "本科"],
-            ["海关总署", "深圳海关", "监管员", 2, "计算机类", "本科"],
-            ["某机关", "某司", "异常", 999999, "财政学类", "本科"],
-            ["某机关", "某司", "零人", 0, "金融学类", "本科"],
-        ])
+        csv.writer(f).writerows(
+            [
+                ["招录机关", "用人司局", "招考职位", "招考人数", "专业", "学历"],
+                ["国家税务总局", "北京税务局", "执法员", 3, "财政学类", "本科"],
+                ["国家税务总局", "广东税务局", "执法员", 5, "经济学类", "本科"],
+                ["海关总署", "深圳海关", "监管员", 2, "计算机类", "本科"],
+                ["某机关", "某司", "异常", 999999, "财政学类", "本科"],
+                ["某机关", "某司", "零人", 0, "金融学类", "本科"],
+            ]
+        )
     return str(p)
 
 
 class TestOfficialUrl:
-    @pytest.mark.parametrize("url", [
-        "https://www.scs.gov.cn/gk/2026.html",
-        "https://www.gov.cn/xinwen/2026/",
-        "https://www.12371.cn/special/2026gk/",
-        "https://scs.gov.cn/a",
-    ])
+    @pytest.mark.parametrize(
+        "url",
+        [
+            "https://www.scs.gov.cn/gk/2026.html",
+            "https://www.gov.cn/xinwen/2026/",
+            "https://www.12371.cn/special/2026gk/",
+            "https://scs.gov.cn/a",
+        ],
+    )
     def test_official_domains(self, url):
         assert ICP.is_official_url(url) is True
 
-    @pytest.mark.parametrize("url", [
-        "https://www.eol.cn/baokao/x",
-        "https://www.huatu.com/2026/",
-        "https://m.ah.huatu.com/x",
-        "",
-    ])
+    @pytest.mark.parametrize(
+        "url",
+        [
+            "https://www.eol.cn/baokao/x",
+            "https://www.huatu.com/2026/",
+            "https://m.ah.huatu.com/x",
+            "",
+        ],
+    )
     def test_third_party_rejected(self, url):
         assert ICP.is_official_url(url) is False
 
@@ -67,15 +76,17 @@ class TestAggregate:
         assert all(len(r["source_sha256"]) == 64 for r in rows)
 
     def test_main_rejects_non_official_url(self, gk_csv):
-        rc = ICP.main([gk_csv, "--year", "2026", "--source-url",
-                       "https://www.eol.cn/x", "--dry-run"])
+        rc = ICP.main(
+            [gk_csv, "--year", "2026", "--source-url", "https://www.eol.cn/x", "--dry-run"]
+        )
         assert rc == 2
 
 
 class TestOfficialJson:
     def test_official_announcement_file(self):
-        with open(os.path.join(BACKEND, "data", "civil_service_official.json"),
-                  encoding="utf-8") as f:
+        with open(
+            os.path.join(BACKEND, "data", "civil_service_official.json"), encoding="utf-8"
+        ) as f:
             d = json.load(f)
         assert d["meta"]["source_type"] == "official_announcement"
         assert all(s["data_source"] == "official" for s in d["summaries"])
@@ -89,10 +100,11 @@ class TestOfficialJson:
 class TestSeedPriority:
     def test_official_summary_wins_third_party(self):
         """官方公告数字优先于第三方同键 summary，第三方大类降级。"""
+        from sqlalchemy import select
+
         from db.database import init_db, session_scope
         from db.models import CivilServiceStat
         from db.seed import sync_civil_service
-        from sqlalchemy import select
 
         init_db(seed=False)
         with session_scope() as s:

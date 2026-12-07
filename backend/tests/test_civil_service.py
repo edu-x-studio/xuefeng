@@ -1,7 +1,8 @@
 """查考公（S3）测试：总览结构、by_major 精确/大类/模糊/未命中、ranking 排序、来源标注、空数据、API。"""
-import main
+
 from fastapi.testclient import TestClient
 
+import main
 from services import civil_service as CS
 
 c = TestClient(main.app)
@@ -79,7 +80,15 @@ def test_ranking_ease_consistency():
     r = CS.ranking(scope="major", year=2026)
     for row in r["rows"]:
         n = row["recruits"]
-        expect = "岗位充裕" if n >= 10000 else "较易" if n >= 7500 else "中等" if n >= 6000 else "竞争集中"
+        expect = (
+            "岗位充裕"
+            if n >= 10000
+            else "较易"
+            if n >= 7500
+            else "中等"
+            if n >= 6000
+            else "竞争集中"
+        )
         assert row["ease"] == expect
 
 

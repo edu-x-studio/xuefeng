@@ -12,9 +12,10 @@
 诚实边界：一分一段表本身也是转录数据，交叉校验通过 ≠ 绝对正确；
 它只回答「两个独立转录是否互相印证」。
 """
+
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from sqlalchemy import select
 
@@ -29,8 +30,9 @@ CROSS_CHECK_MAX_DEVIATION = 0.25
 YOY_MAX_CHANGE = 0.5
 
 
-def _expected_rank(year: int, province: str, subject: str, score: int,
-                   batch: str = "") -> int | None:
+def _expected_rank(
+    year: int, province: str, subject: str, score: int, batch: str = ""
+) -> int | None:
     """分数 → 该省当年一分一段表的累计位次；表缺失返回 None。
 
     档位选择（审核局限②修复）：专科批校线用 ``cum_zhuan``（专科档累计），
@@ -51,16 +53,19 @@ def cross_check(rec: dict) -> dict | None:
     rank = rec.get("min_rank") or 0
     if not score or not rank:
         return None
-    expected = _expected_rank(rec.get("year"), rec.get("province", ""),
-                              rec.get("subject", ""), score,
-                              batch=rec.get("batch") or "")
+    expected = _expected_rank(
+        rec.get("year"),
+        rec.get("province", ""),
+        rec.get("subject", ""),
+        score,
+        batch=rec.get("batch") or "",
+    )
     if not expected:
         return None
     deviation = abs(expected - rank) / max(1, expected)
     if deviation <= CROSS_CHECK_MAX_DEVIATION:
         return None
-    return {"expected_rank": expected, "min_rank": int(rank),
-            "deviation": round(deviation, 4)}
+    return {"expected_rank": expected, "min_rank": int(rank), "deviation": round(deviation, 4)}
 
 
 def annotate_cross_check(records: list[dict]) -> dict:
@@ -76,14 +81,20 @@ def annotate_cross_check(records: list[dict]) -> dict:
         if w is None:
             continue
         checked += 1
-        item = {"year": rec.get("year"), "province": rec.get("province"),
-                "subject": rec.get("subject"), "university": rec.get("university"), **w}
+        item = {
+            "year": rec.get("year"),
+            "province": rec.get("province"),
+            "subject": rec.get("subject"),
+            "university": rec.get("university"),
+            **w,
+        }
         warnings.append(item)
         note = rec.get("note") or ""
         rec["note"] = (note + "；" if note else "") + (
             f"位次交叉校验：按 {rec.get('year')} 年一分一段表 {rec.get('min_score')} 分"
             f"≈{w['expected_rank']} 位，原表位次 {rec.get('min_rank')} "
-            f"偏差 {w['deviation'] * 100:.0f}%，需人工复核")
+            f"偏差 {w['deviation'] * 100:.0f}%，需人工复核"
+        )
     return {"checked": checked, "warnings": warnings}
 
 
@@ -91,12 +102,24 @@ def year_over_year_anomalies(threshold: float = YOY_MAX_CHANGE) -> list[dict]:
     """同校同专业组相邻两年位次突变清单（按变化幅度降序）。"""
     with session_scope() as s:
         rows = s.execute(
-            select(SchoolLine.province, SchoolLine.subject, SchoolLine.university,
-                   SchoolLine.group_code, SchoolLine.year, SchoolLine.min_rank,
-                   SchoolLine.data_source)
+            select(
+                SchoolLine.province,
+                SchoolLine.subject,
+                SchoolLine.university,
+                SchoolLine.group_code,
+                SchoolLine.year,
+                SchoolLine.min_rank,
+                SchoolLine.data_source,
+            )
             .where(SchoolLine.min_rank > 0)
-            .order_by(SchoolLine.province, SchoolLine.subject, SchoolLine.university,
-                      SchoolLine.group_code, SchoolLine.year)).all()
+            .order_by(
+                SchoolLine.province,
+                SchoolLine.subject,
+                SchoolLine.university,
+                SchoolLine.group_code,
+                SchoolLine.year,
+            )
+        ).all()
     series: dict[tuple, list] = {}
     for prov, subj, uni, grp, year, rank, ds in rows:
         series.setdefault((prov, subj, uni, grp), []).append((int(year), int(rank), ds or ""))
@@ -109,11 +132,20 @@ def year_over_year_anomalies(threshold: float = YOY_MAX_CHANGE) -> list[dict]:
             change = abs(r1 - r0) / max(1, r0)
             if change <= threshold:
                 continue
-            anomalies.append({
-                "province": prov, "subject": subj, "university": uni, "group_code": grp,
-                "from_year": y0, "from_rank": r0, "to_year": y1, "to_rank": r1,
-                "change_pct": round(change * 100, 1), "sources": f"{ds0}→{ds1}",
-            })
+            anomalies.append(
+                {
+                    "province": prov,
+                    "subject": subj,
+                    "university": uni,
+                    "group_code": grp,
+                    "from_year": y0,
+                    "from_rank": r0,
+                    "to_year": y1,
+                    "to_rank": r1,
+                    "change_pct": round(change * 100, 1),
+                    "sources": f"{ds0}→{ds1}",
+                }
+            )
     anomalies.sort(key=lambda a: -a["change_pct"])
     return anomalies
 
@@ -138,17 +170,24 @@ def control_line_violations() -> list[dict]:
             by_year[int(y)] = r["data"]
 
     def _lowest(block: dict, keyword: str) -> int | None:
-        scores = [v.get("score") for k, v in (block or {}).items()
-                  if keyword in k and isinstance(v, dict)]
+        scores = [
+            v.get("score") for k, v in (block or {}).items() if keyword in k and isinstance(v, dict)
+        ]
         scores = [int(s) for s in scores if s is not None]
         return min(scores) if scores else None
 
     with session_scope() as s:
         rows = s.execute(
-            select(SchoolLine.year, SchoolLine.province, SchoolLine.subject,
-                   SchoolLine.university, SchoolLine.batch, SchoolLine.min_score,
-                   SchoolLine.data_source)
-            .where(SchoolLine.min_score > 0)).all()
+            select(
+                SchoolLine.year,
+                SchoolLine.province,
+                SchoolLine.subject,
+                SchoolLine.university,
+                SchoolLine.batch,
+                SchoolLine.min_score,
+                SchoolLine.data_source,
+            ).where(SchoolLine.min_score > 0)
+        ).all()
 
     out: list[dict] = []
     for year, prov, subj, uni, batch, score, ds in rows:
@@ -168,9 +207,18 @@ def control_line_violations() -> list[dict]:
             continue
         if control is None or score >= control:
             continue
-        out.append({"year": year, "province": prov, "subject": subj,
-                    "university": uni, "batch": b, "min_score": score,
-                    "control_line": control, "data_source": ds or "estimated_real"})
+        out.append(
+            {
+                "year": year,
+                "province": prov,
+                "subject": subj,
+                "university": uni,
+                "batch": b,
+                "min_score": score,
+                "control_line": control,
+                "data_source": ds or "estimated_real",
+            }
+        )
     out.sort(key=lambda v: v["min_score"] - v["control_line"])
     return out
 
@@ -184,17 +232,42 @@ def third_party_validation_report() -> dict:
     """
     with session_scope() as s:
         rows = s.execute(
-            select(SchoolLine.data_source, SchoolLine.min_score, SchoolLine.min_rank,
-                   SchoolLine.year, SchoolLine.province, SchoolLine.subject,
-                   SchoolLine.batch)
+            select(
+                SchoolLine.data_source,
+                SchoolLine.min_score,
+                SchoolLine.min_rank,
+                SchoolLine.year,
+                SchoolLine.province,
+                SchoolLine.subject,
+                SchoolLine.batch,
+            )
         ).all()
-        third_sources = {"estimated_real", "estimated", "third_party", "third_party_text",
-                         "third_party_transcribed", "third_party_snapshot", "school_line", "real"}
+        third_sources = {
+            "estimated_real",
+            "estimated",
+            "third_party",
+            "third_party_text",
+            "third_party_transcribed",
+            "third_party_snapshot",
+            "school_line",
+            "real",
+        }
     third_rows = [r for r in rows if (r[0] or "estimated_real") in third_sources]
     warnings = 0
-    for ds, score, rank, year, prov, subj, batch in third_rows:
-        if cross_check({"year": year, "province": prov, "subject": subj,
-                        "batch": batch, "min_score": score, "min_rank": rank}) is not None:
+    for _ds, score, rank, year, prov, subj, batch in third_rows:
+        if (
+            cross_check(
+                {
+                    "year": year,
+                    "province": prov,
+                    "subject": subj,
+                    "batch": batch,
+                    "min_score": score,
+                    "min_rank": rank,
+                }
+            )
+            is not None
+        ):
             warnings += 1
     return {
         "role": "validation_only",
@@ -203,7 +276,7 @@ def third_party_validation_report() -> dict:
         "sources": sorted({(r[0] or "estimated_real") for r in third_rows}),
         "is_fact": False,
         "note": "第三方抓取/基线仅用于与官方转录交叉校验，不作为展示数据、永不标官方；"
-                "import_crawler_school_lines.py 默认 validate-only，入库需显式授权。",
+        "import_crawler_school_lines.py 默认 validate-only，入库需显式授权。",
     }
 
 
@@ -217,15 +290,31 @@ def health_report() -> dict:
     # 库内 99.9% 是 estimated_real，只查 official 会让体检抓不到主要数据面的问题。
     with session_scope() as s:
         rows = s.execute(
-            select(SchoolLine.year, SchoolLine.province, SchoolLine.subject,
-                   SchoolLine.university, SchoolLine.batch, SchoolLine.min_score,
-                   SchoolLine.min_rank, SchoolLine.data_source)).all()
+            select(
+                SchoolLine.year,
+                SchoolLine.province,
+                SchoolLine.subject,
+                SchoolLine.university,
+                SchoolLine.batch,
+                SchoolLine.min_score,
+                SchoolLine.min_rank,
+                SchoolLine.data_source,
+            )
+        ).all()
     checked = warnings = 0
     by_source: dict[str, dict] = {}
     samples: list[dict] = []
     for year, prov, subj, uni, batch, score, rank, ds in rows:
-        w = cross_check({"year": year, "province": prov, "subject": subj, "batch": batch,
-                         "min_score": score, "min_rank": rank})
+        w = cross_check(
+            {
+                "year": year,
+                "province": prov,
+                "subject": subj,
+                "batch": batch,
+                "min_score": score,
+                "min_rank": rank,
+            }
+        )
         if w is None:
             continue
         checked += 1
@@ -250,6 +339,7 @@ def health_report() -> dict:
     # P0 契约合规：全端 data_source 必须收敛到 data_contract 五档；
     # 揪出未归一的历史野值（如 db / static_official_moe），但不擅自改数据。
     from services import data_contract as DC
+
     known_sources = set(DC._ALIASES) | set(DC.SOURCE_TIERS)
     unknown_sources = sorted({ds for ds in total_by_source if ds and ds not in known_sources})
     contract_check = {
@@ -262,6 +352,7 @@ def health_report() -> dict:
 
     # F0-F2 核心字段体检：官网核实率（分层）/ 公安司法身份 / 主管类别规范 / 待核队列
     from services import unified_universities as UU
+
     try:
         _cov = UU.coverage()
         _core_fields_check = {
@@ -278,7 +369,9 @@ def health_report() -> dict:
 
     # M3/B4 军校三源证据体检：三源证据完整率 / 逐校链接 / 待补 / 录取分转录
     try:
-        from services import military_graph as MG, military_scores as MS
+        from services import military_graph as MG
+        from services import military_scores as MS
+
         _mx = MG.matrix()
         _ms = MS.coverage()
         _mil_check = {
@@ -302,27 +395,33 @@ def health_report() -> dict:
         "military_check": _mil_check,
         "official_sources": SL.official_registry(),
         "official_landing": {
-            "dir": landing["dir"], "dir_exists": landing["dir_exists"],
-            "files": landing["files"], "accepted": landing["accepted_count"],
+            "dir": landing["dir"],
+            "dir_exists": landing["dir_exists"],
+            "files": landing["files"],
+            "accepted": landing["accepted_count"],
             "rejected": landing["rejected_count"],
             "provenance_warnings": landing["provenance_warnings"],
         },
         "cross_check": {
             "threshold_pct": round(CROSS_CHECK_MAX_DEVIATION * 100),
-            "rows_total": len(rows), "checked": checked, "warnings": warnings,
+            "rows_total": len(rows),
+            "checked": checked,
+            "warnings": warnings,
             "by_source": by_source,
             "samples": samples,
             "note": "checked=有一分一段表可比且偏差超阈值的行数；无表可比（年份/省份未同步）不计数；覆盖全部数据来源",
         },
         "third_party_validation": third_party_validation_report(),
         "control_line_violations": {
-            "count": len(violations), "samples": violations[:50],
+            "count": len(violations),
+            "samples": violations[:50],
             "note": "M15 型硬约束：投档分低于当年对应批次省控线的行（全来源），属确定性数据错误",
         },
         "year_over_year_anomalies": {
             "threshold_pct": round(YOY_MAX_CHANGE * 100),
-            "count": len(anomalies), "samples": anomalies[:50],
+            "count": len(anomalies),
+            "samples": anomalies[:50],
         },
         "seed": SL.verify_seed(),
-        "generated_at": datetime.now(timezone.utc).isoformat(),
+        "generated_at": datetime.now(UTC).isoformat(),
     }

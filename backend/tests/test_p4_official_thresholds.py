@@ -1,4 +1,5 @@
 """P4 契约测试：一分一段多栏解析 + 985/211 官方投档反查。"""
+
 import re
 
 from rank_sync.common import parse_html_column_pairs
@@ -18,8 +19,7 @@ def test_parse_html_column_pairs_two_tracks():
     """
     tracks = parse_html_column_pairs(html, {"物理类": (1, 2), "历史类": (3, 4)})
     assert "_rejected" not in tracks
-    assert tracks["物理类"]["rows"] == [[700, 2, 36], [699, 10, 46],
-                                         [698, 6, 52], [697, 14, 66]]
+    assert tracks["物理类"]["rows"] == [[700, 2, 36], [699, 10, 46], [698, 6, 52], [697, 14, 66]]
     assert tracks["历史类"]["rows"] == [[698, 5, 36], [697, 8, 44]]
 
 

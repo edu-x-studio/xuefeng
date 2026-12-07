@@ -5,6 +5,7 @@
 - 令牌内嵌 `pwd`（密码变更时间戳），改密后旧令牌立即失效；
 - `require_admin_ready` 在「仍用初始密码」时拒绝写操作，避免默认口令下被改数据。
 """
+
 from __future__ import annotations
 
 import base64
@@ -15,7 +16,7 @@ import math
 import os
 import secrets
 import time
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 from fastapi import Depends, Header, HTTPException, Query
 from sqlalchemy import func, select
@@ -27,20 +28,20 @@ from db.seed import hash_password, verify_password
 TOKEN_TTL = int(os.environ.get("XUEFENG_TOKEN_TTL", "43200"))  # 默认 12 小时
 # 登录限流：窗口内失败达到上限即锁定（可按部署环境用环境变量调整）
 LOGIN_MAX_FAILS = int(os.environ.get("XUEFENG_LOGIN_MAX_FAILS", "5"))
-LOGIN_WINDOW = int(os.environ.get("XUEFENG_LOGIN_WINDOW", "300"))      # 失败统计窗口（秒）
-LOGIN_LOCK = int(os.environ.get("XUEFENG_LOGIN_LOCK", "900"))          # 锁定时长（秒）
+LOGIN_WINDOW = int(os.environ.get("XUEFENG_LOGIN_WINDOW", "300"))  # 失败统计窗口（秒）
+LOGIN_LOCK = int(os.environ.get("XUEFENG_LOGIN_LOCK", "900"))  # 锁定时长（秒）
 _secret_cache: tuple[float, bytes] | None = None
 
 
 def _now() -> datetime:
-    return datetime.now(timezone.utc)
+    return datetime.now(UTC)
 
 
 def _aware(dt: datetime | None) -> datetime | None:
     """SQLite 读回的 DateTime 可能是 naive，统一按 UTC 解释，避免比较报错。"""
     if dt is None:
         return None
-    return dt if dt.tzinfo else dt.replace(tzinfo=timezone.utc)
+    return dt if dt.tzinfo else dt.replace(tzinfo=UTC)
 
 
 def _b64e(raw: bytes) -> str:
@@ -82,28 +83,31 @@ def password_stamp(user: AdminUser) -> int:
 
 
 def create_token(username: str, role: str = "admin", pwd: int | None = None) -> dict:
-    payload = {"sub": username, "role": role, "exp": int(time.time()) + TOKEN_TTL,
-               "nonce": secrets.token_hex(4)}
+    payload = {
+        "sub": username,
+        "role": role,
+        "exp": int(time.time()) + TOKEN_TTL,
+        "nonce": secrets.token_hex(4),
+    }
     if pwd is not None:
         payload["pwd"] = int(pwd)
     body = _b64e(json.dumps(payload, separators=(",", ":")).encode())
     sig = _b64e(hmac.new(_secret(), body.encode(), hashlib.sha256).digest())
-    return {"token": f"{body}.{sig}", "expires_in": TOKEN_TTL,
-            "expires_at": payload["exp"]}
+    return {"token": f"{body}.{sig}", "expires_in": TOKEN_TTL, "expires_at": payload["exp"]}
 
 
 def decode_token(token: str) -> dict:
     try:
         body, sig = token.split(".", 1)
-    except ValueError:
-        raise HTTPException(status_code=401, detail="令牌格式错误")
+    except ValueError as exc:
+        raise HTTPException(status_code=401, detail="令牌格式错误") from exc
     expect = _b64e(hmac.new(_secret(), body.encode(), hashlib.sha256).digest())
     if not hmac.compare_digest(sig, expect):
         raise HTTPException(status_code=401, detail="令牌签名无效")
     try:
         payload = json.loads(_b64d(body))
-    except Exception:
-        raise HTTPException(status_code=401, detail="令牌内容无效")
+    except Exception as exc:
+        raise HTTPException(status_code=401, detail="令牌内容无效") from exc
     if int(payload.get("exp", 0)) < int(time.time()):
         raise HTTPException(status_code=401, detail="登录已过期，请重新登录")
     return payload
@@ -144,17 +148,26 @@ def require_admin_ready(admin: dict = Depends(require_admin)) -> dict:
     return admin
 
 
-def require_admin_flexible(authorization: str | None = Header(default=None),
-                           token: str | None = Query(default=None)) -> dict:
+def require_admin_flexible(
+    authorization: str | None = Header(default=None), token: str | None = Query(default=None)
+) -> dict:
     """导出下载用：允许 ?token= 查询参数（浏览器直接下载无法带 header）。"""
     return require_admin(authorization or (f"Bearer {token}" if token else None))
 
 
 # ---------------------------------------------------------------- 登录
 
+
 def _record(s, username: str, ip: str, success: bool, reason: str, ua: str = "") -> None:
-    s.add(LoginAttempt(username=username[:64], ip=(ip or "")[:64], success=success,
-                       reason=reason[:32], user_agent=(ua or "")[:255]))
+    s.add(
+        LoginAttempt(
+            username=username[:64],
+            ip=(ip or "")[:64],
+            success=success,
+            reason=reason[:32],
+            user_agent=(ua or "")[:255],
+        )
+    )
 
 
 def _ip_failures(s, ip: str) -> int:
@@ -162,10 +175,18 @@ def _ip_failures(s, ip: str) -> int:
     if not ip:
         return 0
     since = _now() - timedelta(seconds=LOGIN_WINDOW)
-    return int(s.scalar(
-        select(func.count()).select_from(LoginAttempt).where(
-            LoginAttempt.ip == ip, LoginAttempt.success.is_(False),
-            LoginAttempt.created_at >= since)) or 0)
+    return int(
+        s.scalar(
+            select(func.count())
+            .select_from(LoginAttempt)
+            .where(
+                LoginAttempt.ip == ip,
+                LoginAttempt.success.is_(False),
+                LoginAttempt.created_at >= since,
+            )
+        )
+        or 0
+    )
 
 
 def login(username: str, password: str, ip: str = "", user_agent: str = "") -> dict:
@@ -183,8 +204,12 @@ def login(username: str, password: str, ip: str = "", user_agent: str = "") -> d
             fails = _ip_failures(s, ip)
             if fails >= LOGIN_MAX_FAILS:
                 _record(s, username, ip, False, "locked", user_agent)
-                return {"ok": False, "reason": "locked", "retry_after": LOGIN_WINDOW,
-                        "detail": f"失败次数过多，请 {LOGIN_WINDOW // 60} 分钟后再试"}
+                return {
+                    "ok": False,
+                    "reason": "locked",
+                    "retry_after": LOGIN_WINDOW,
+                    "detail": f"失败次数过多，请 {LOGIN_WINDOW // 60} 分钟后再试",
+                }
             _record(s, username, ip, False, "bad_credentials", user_agent)
             return {"ok": False, "reason": "bad_credentials", "detail": "用户名或密码错误"}
 
@@ -192,8 +217,12 @@ def login(username: str, password: str, ip: str = "", user_agent: str = "") -> d
         if locked_until and locked_until > now:
             retry = max(1, int((locked_until - now).total_seconds()))
             _record(s, username, ip, False, "locked", user_agent)
-            return {"ok": False, "reason": "locked", "retry_after": retry,
-                    "detail": f"账号已锁定，请 {math.ceil(retry / 60)} 分钟后再试"}
+            return {
+                "ok": False,
+                "reason": "locked",
+                "retry_after": retry,
+                "detail": f"账号已锁定，请 {math.ceil(retry / 60)} 分钟后再试",
+            }
         if locked_until:
             # 锁定期已过但计数还停在阈值上：不清零的话，解锁后只要再输错一次
             # 就会立刻重新锁定 15 分钟，正确密码也进不来（实测过的坑）。
@@ -205,8 +234,12 @@ def login(username: str, password: str, ip: str = "", user_agent: str = "") -> d
             if user.failed_attempts >= LOGIN_MAX_FAILS:
                 user.locked_until = now + timedelta(seconds=LOGIN_LOCK)
                 _record(s, username, ip, False, "locked", user_agent)
-                return {"ok": False, "reason": "locked", "retry_after": LOGIN_LOCK,
-                        "detail": f"失败次数过多，账号已锁定 {math.ceil(LOGIN_LOCK / 60)} 分钟"}
+                return {
+                    "ok": False,
+                    "reason": "locked",
+                    "retry_after": LOGIN_LOCK,
+                    "detail": f"失败次数过多，账号已锁定 {math.ceil(LOGIN_LOCK / 60)} 分钟",
+                }
             _record(s, username, ip, False, "bad_credentials", user_agent)
             # 文案与「账号不存在」保持一致，避免通过提示差异枚举账号
             return {"ok": False, "reason": "bad_credentials", "detail": "用户名或密码错误"}
@@ -216,9 +249,15 @@ def login(username: str, password: str, ip: str = "", user_agent: str = "") -> d
         user.locked_until = None
         user.last_login_at = now
         _record(s, username, ip, True, "ok", user_agent)
-        return {"ok": True, "user": {"username": user.username, "role": user.role,
-                                     "must_change_password": user.must_change_password},
-                "pwd": password_stamp(user)}
+        return {
+            "ok": True,
+            "user": {
+                "username": user.username,
+                "role": user.role,
+                "must_change_password": user.must_change_password,
+            },
+            "pwd": password_stamp(user),
+        }
 
 
 def change_password(username: str, old_password: str, new_password: str, ip: str = "") -> dict:
@@ -251,13 +290,17 @@ def admin_profile(username: str) -> dict:
             raise HTTPException(status_code=404, detail="账号不存在")
         locked_until = _aware(user.locked_until)
         return {
-            "username": user.username, "role": user.role,
+            "username": user.username,
+            "role": user.role,
             "must_change_password": user.must_change_password,
             "failed_attempts": int(user.failed_attempts or 0),
-            "locked_until": locked_until.isoformat() if locked_until and locked_until > _now() else None,
+            "locked_until": locked_until.isoformat()
+            if locked_until and locked_until > _now()
+            else None,
             "last_login_at": user.last_login_at.isoformat() if user.last_login_at else None,
-            "password_changed_at": (user.password_changed_at.isoformat()
-                                    if user.password_changed_at else None),
+            "password_changed_at": (
+                user.password_changed_at.isoformat() if user.password_changed_at else None
+            ),
             "created_at": user.created_at.isoformat() if user.created_at else None,
         }
 
@@ -266,6 +309,14 @@ def recent_attempts(limit: int = 50) -> list[dict]:
     """最近登录审计（管理端可查，不含密码）。"""
     with session_scope() as s:
         rows = s.scalars(select(LoginAttempt).order_by(LoginAttempt.id.desc()).limit(limit)).all()
-        return [{"id": r.id, "username": r.username, "ip": r.ip, "success": r.success,
-                 "reason": r.reason, "created_at": r.created_at.isoformat() if r.created_at else None}
-                for r in rows]
+        return [
+            {
+                "id": r.id,
+                "username": r.username,
+                "ip": r.ip,
+                "success": r.success,
+                "reason": r.reason,
+                "created_at": r.created_at.isoformat() if r.created_at else None,
+            }
+            for r in rows
+        ]

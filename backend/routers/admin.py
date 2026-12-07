@@ -355,6 +355,25 @@ def meta(admin: dict = Depends(auth.require_admin)):
 
 # ---------------------------------------------------------------- 数据浏览
 
+@router.get("/universities/identity-counts")
+def university_identity_counts(admin: dict = Depends(auth.require_admin)):
+    """院校 5 档身份视图计数（全部/军校/公安/司法/985211）。
+
+    统一院校表单源，运行时从 UU 过滤计数，不硬编码。前端身份 tab 用此显示每档条数。
+    """
+    from services import unified_universities as UU
+    rows = UU.all()
+    return {
+        "ok": True,
+        "all": len(rows),
+        "military": sum(1 for u in rows if u.get("is_military")),
+        "police": sum(1 for u in rows if u.get("is_police")),
+        "justice": sum(1 for u in rows if u.get("police_type") == "司法"),
+        "elite": sum(1 for u in rows if u.get("in_elite_list")),
+        "source": "unified_universities",
+    }
+
+
 @router.get("/universities")
 def list_universities(q: str | None = None, province: str | None = None,
                       level: str | None = None, tier: str | None = None,
@@ -393,6 +412,34 @@ def list_universities(q: str | None = None, province: str | None = None,
                 "universities": items, "data_source": "unified_universities/military",
                 "page": page, "page_size": page_size,
                 "pages": max(1, (total + page_size - 1) // page_size)}
+    # 985/211 身份视图：统一院校池按 in_elite_list 过滤（与 UU.elite() 同口径）。
+    if identity == "elite":
+        from services import unified_universities as UU
+        rows = UU.elite()
+        if q:
+            kw = q.strip()
+            rows = [u for u in rows if kw in u.get("name", "") or kw in " ".join(u.get("aliases", []))]
+        if province:
+            rows = [u for u in rows if u.get("province") == province]
+        total = len(rows)
+        chunk = rows[(page - 1) * page_size: page * page_size]
+        items = [{
+            "id": u.get("code", ""), "name": u.get("name", ""),
+            "province": u.get("province", ""), "city": u.get("city", ""),
+            "level": u.get("level", ""), "nature": u.get("nature", ""),
+            "supervisor": u.get("belong", ""), "code": u.get("code", ""),
+            "category": u.get("category", ""), "is_985": u.get("is_985", False),
+            "is_211": u.get("is_211", False), "is_dfc": u.get("is_dfc", False),
+            "website": u.get("website", ""), "identity_type": u.get("identity_type", "national"),
+            "supervisor_category": u.get("supervisor_category", ""),
+            "is_police": bool(u.get("is_police")), "police_type": u.get("police_type", ""),
+            "aliases": u.get("aliases", []), "source_url": u.get("source_url", ""),
+        } for u in chunk]
+        return {"ok": True, "count": len(items), "total_matched": total, "total": total,
+                "universities": items, "data_source": "unified_universities/elite",
+                "page": page, "page_size": page_size,
+                "pages": max(1, (total + page_size - 1) // page_size)}
+
     # F1/F3：公安/司法身份、主管类别筛选走统一院校池（DB University 表无这些字段）。
     if identity in ("police", "justice") or supervisor:
         from services import unified_universities as UU
@@ -1019,6 +1066,8 @@ GROUND_RULE_LABELS = {
     "volunteer_limits_official": "志愿数官方版", "control_lines": "省控线",
     "university_websites": "院校官网核验", "province_admission_sources": "省级投档源",
     "civil_service_official": "考公官方数据", "employment_reports": "就业报告",
+    # 批次 1 数据字典：公安类别由 police_registry 权威源支撑，纳入可写口径
+    "police_registry": "公安院校权威源",
 }
 
 
@@ -1079,6 +1128,97 @@ def admin_ground_rule_save(namespace: str, req: GroundRulePatch,
     if hasattr(VL, "_CACHE"):
         VL._CACHE.clear()
     return saved
+
+
+def _build_dictionary() -> list[dict]:
+    """数据字典 6 类 26 项：值从权威源 / 源码常量实时读取，不臆造。
+
+    与原型 dict 页的 DICT 定义一一对应。每项字段：
+      key / name / value / ref / editable / source
+    - editable=True 仅当有权威源 namespace 支撑（可用 ground-rules 通用写入 + 审计）；
+    - editable=False 为代码级常量或展示型枚举，标注 source，不提供假编辑按钮。
+    遵循施工图铁律 7：代码级配置不入库，业务口径值进权威源。
+    """
+    from services import permissions as PERM
+
+    # 字典项 → 可写 namespace 映射：仅这些项提供编辑（复用 ground-rules 写入 + 审计）。
+    # 有权威源支撑且写入端点已存在的项才 editable；其余为代码常量/派生展示，只读。
+    EDITABLE_NS = {
+        "exam.tier": "batch_taxonomy",
+        "exam.volunteer_mode": "volunteer_limits",
+        "edu.police_type": "police_registry",
+    }
+
+    # 阈值类：源码常量，只读镜像（决策：保留代码常量 + 字典只读，见施工图 §10 选项 B）
+    safety, match_hi, reach_hi = A.SAFETY_RATIO, A.MATCH_HI, A.REACH_HI
+    # 角色 / 状态枚举
+    roles = "/".join(PERM.ROLES.keys())
+    statuses = "draft/validated/published/archived"
+
+    # 六类定义（顺序与原型一致）
+    groups = [
+        ("region", "行政区划", "省份、城市（原 acquisition.PROVINCES）", [
+            ("region.province", "省份", "31 省列表", "采集/院校/基线", False, "acquisition.PROVINCES（代码常量）"),
+            ("region.city", "城市", "按省下设", "院校库", False, "unified_universities.city（派生展示）"),
+        ]),
+        ("edu", "院校属性", "层次、性质、主管类别、身份标志与编码口径", [
+            ("edu.level", "层次", "985/211/双一流/本科/专科", "院校库/推荐", False, "unified_universities.meta（权威源）"),
+            ("edu.nature", "性质", "公办/民办/中外合作", "院校库", False, "unified_universities（派生展示）"),
+            ("edu.supervisor", "主管类别", "教育部直属/省属/其他", "院校库", False, "unified_universities.supervisor_category"),
+            ("edu.identity_type", "身份类型（源码取值）", "national/merged_alias/virtual_group/military", "院校管理", False, "unified_universities.identity_type"),
+            ("edu.is_military", "军校标志", "true/false", "院校视图·军校", False, "unified_universities.is_military"),
+            ("edu.is_police", "公安标志", "true/false", "院校视图·公安", False, "unified_universities.is_police"),
+            ("edu.police_type", "公安类别", "公安/司法", "院校视图·司法", True, "police_registry（权威源，可编辑）"),
+            ("edu.supervisor_category", "主管类别（源码取值）", "教育部/地方/其他部委/其他/公安部/司法部/军校", "院校管理", False, "unified_universities.supervisor_category"),
+            ("edu.in_general_pool", "普通批可投", "true/false（军校均 false；公安口径待统一）", "投档线匹配", False, "unified_universities.in_general_pool"),
+            ("edu.code_space", "编码口径", "教育部标识码/MIL_* 虚拟码", "院校主数据", False, "unified_universities.code"),
+        ]),
+        ("exam", "考试口径", "科类、批次、志愿模式、选科", [
+            ("exam.subject", "科类", "理科/文科/物理/历史", "投档线/基线", False, "subject_registry（代码常量）"),
+            ("exam.tier", "批次", "本科批/专科批/提前批", "投档线", True, "batch_taxonomy（权威源，可编辑）"),
+            ("exam.volunteer_mode", "志愿模式", "院校专业组/专业+院校/旧高考", "志愿表", True, "volunteer_limits（权威源，可编辑）"),
+        ]),
+        ("biz", "业务判定", "原硬编码在 Python 的阈值", [
+            ("tier.safety", "保底阈值", str(safety), "冲稳保判定", False, "admission.SAFETY_RATIO（代码常量，需发版修改）"),
+            ("tier.match", "稳妥阈值", f"{match_hi:.2f}", "冲稳保判定", False, "admission.MATCH_HI（代码常量，需发版修改）"),
+            ("tier.reach", "冲刺阈值", f"{reach_hi:.2f}", "冲稳保判定", False, "admission.REACH_HI（代码常量，需发版修改）"),
+            ("match.method", "匹配方式", "exact/normalized/contains/fuzzy", "投档线模块", False, "school_lines（代码常量）"),
+            ("evidence.grade", "证据等级", "A/B/C", "专业观点库", False, "opinion（代码常量）"),
+        ]),
+        ("content", "内容分类", "观点方向、专业大类、资源分类", [
+            ("content.view", "观点方向", "推荐/慎报/视情况", "专业观点库", False, "content.VIEWS（权威源）"),
+            ("content.cat", "专业大类", "体制内/文科保底/理工硬核", "八连问", False, "content.MAJORS（权威源）"),
+            ("content.lic", "许可", "MIT/CC BY 4.0/…", "开源资源", False, "content.RESOURCES（权威源）"),
+        ]),
+        ("sys", "系统枚举", "角色、状态、日志级别", [
+            ("sys.role", "角色", roles, "RBAC", False, "permissions.ROLES（代码矩阵，不可改）"),
+            ("sys.status", "状态", statuses, "发布管理", False, "data_versions 状态机"),
+            ("sys.loglevel", "日志级别", "error/warning/info", "待办", False, "events（代码常量）"),
+        ]),
+    ]
+    out = []
+    for gkey, gname, gdesc, items in groups:
+        rows = []
+        for key, name, value, ref, editable, source in items:
+            rows.append({"key": key, "name": name, "value": value,
+                         "ref": ref, "editable": editable, "source": source,
+                         "namespace": EDITABLE_NS.get(key, "")})
+        out.append({"group": gkey, "label": gname, "desc": gdesc,
+                    "items": rows, "count": len(rows)})
+    return out
+
+
+@router.get("/dictionary")
+def admin_dictionary(admin: dict = Depends(auth.require_admin)):
+    """原型 dict 页：6 类 26 项数据字典只读聚合视图。
+
+    可编辑项（editable=True）复用 POST /ground-rules/{namespace} 写入并留审计；
+    代码级常量与展示型枚举只读，标注 source，不提供假编辑按钮。
+    """
+    groups = _build_dictionary()
+    return {"ok": True, "groups": groups,
+            "total_groups": len(groups),
+            "total_items": sum(g["count"] for g in groups)}
 
 
 @router.get("/military")

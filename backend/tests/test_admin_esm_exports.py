@@ -65,6 +65,42 @@ def test_all_named_imports_resolve():
     assert not problems, "\n" + "\n".join(problems)
 
 
+def test_main_js_no_duplicate_const_in_setup():
+    """回归护栏：main.js 的 setup() 作用域内不得重复声明同名 const/let。
+
+    背景：第 41 与 133 行曾各声明一次 `const entityKey`，node --check 按 CommonJS
+    解析抓不到，但浏览器以 ESM 加载时会抛
+    `SyntaxError: Identifier 'entityKey' has already been declared`，
+    导致 app.mount() 不执行、整个后台白屏，且服务端日志无痕。
+    """
+    main = (SRC / "main.js").read_text(encoding="utf-8")
+    lines = main.splitlines()
+    # 定位 setup() {...} 的行区间（到函数返回 app.use 前的 setup 结束）
+    start = next((i for i, l in enumerate(lines) if re.search(r"\bsetup\s*\(\s*\)\s*\{", l)), None)
+    assert start is not None, "main.js 未找到 setup()"
+    depth = 0
+    end = len(lines)
+    for i in range(start, len(lines)):
+        depth += lines[i].count("{") - lines[i].count("}")
+        if i > start and depth == 0:
+            end = i
+            break
+    scope = "\n".join(lines[start:end])
+    declared: dict[str, int] = {}
+    problems: list[str] = []
+    for m in re.finditer(r"\b(const|let)\s+([A-Za-z_$][\w$]*)\s*=", scope):
+        name = m.group(2)
+        if name in declared:
+            # 排除合法的块级作用域重复（if/for 块内）——这里只看缩进层级为 setup 顶层的声明
+            line_no = scope[:m.start()].count("\n") + start + 1
+            indent = len(lines[line_no - 1]) - len(lines[line_no - 1].lstrip())
+            if indent <= 4:  # setup 顶层声明统一 4 空格缩进
+                problems.append(f"第 {declared[name]} 与 {line_no} 行重复声明 const/let {name}")
+        else:
+            declared[name] = scope[:m.start()].count("\n") + start + 1
+    assert not problems, "main.js setup() 重复声明：\n" + "\n".join(problems)
+
+
 def test_entity_editor_imports_define_component():
     """回归护栏：EntityEditor 依赖 defineComponent，vue.js 桥接层必须导出它。"""
     vue = (SRC / "vue.js").read_text(encoding="utf-8")

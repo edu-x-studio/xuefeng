@@ -18,6 +18,7 @@ import { useSourceArchive } from "./pages/source-archive.js";
 import { useFoundationHealth } from "./pages/foundation-health.js";
 import { useMajors } from "./pages/majors.js";
 import { useGroundRules } from "./pages/ground-rules.js";
+import { useDictionary } from "./pages/dictionary.js";
 import { useWarehouse } from "./pages/warehouse.js";
 import { useIdentity } from "./pages/identity.js";
 import { useMilitaryVerify } from "./pages/military-verify.js";
@@ -52,7 +53,8 @@ const app = createApp({
       },
       {
         key: "business", label: "业务管理", items: [
-          { key: "entity:university", label: "院校库", icon: "school", title: "院校库", desc: "全国院校名册：检索、查看官网与血统、逐条溯源" },
+          { key: "universities", label: "院校管理", icon: "school", title: "院校管理", desc: "一个实体源 + 5 身份视图 + 专属功能区 + 动态详情抽屉" },
+          { key: "entity:university", label: "院校对象库", icon: "school", title: "院校对象库", desc: "配置驱动的院校对象编辑工作台（逐字段编辑与核验）" },
           { key: "entity:major", label: "专业库", icon: "school", title: "专业库", desc: "212 专业的教育部官方代码与映射类型" },
           { key: "entity:opinion", label: "专业观点库", icon: "school", title: "专业观点库", desc: "观点方向、证据等级、复核到期与观点正文逐条核验", isNew: true },
           { key: "entity:school_line", label: "投档线库", icon: "database", title: "投档线库", desc: "按年份汇总的院校投档线与来源原表" },
@@ -83,6 +85,7 @@ const app = createApp({
           { key: "identity", label: "院校身份", icon: "school", title: "院校身份", desc: "官网核心字段与公安、司法院校分组核验" },
           { key: "military-verify", label: "军校核验", icon: "database", title: "军校核验", desc: "三源证据矩阵、补链裁决与录取分核验" },
           { key: "events", label: "查询日志", icon: "list", title: "查询日志", desc: "匿名记录核验与检索调用" },
+          { key: "dictionary", label: "数据字典", icon: "database", title: "数据字典", desc: "枚举、常量、口径统一视图（6 类 26 项），代码常量只读、权威源项可编辑留审计" },
           { key: "accounts", label: "账号审计", icon: "settings", title: "账号与登录审计", desc: "账号清单、角色与最近登录审计" },
           { key: "settings", label: "系统设置", icon: "settings", title: "系统设置", desc: "账号安全、运行环境、健康与审计" },
         ],
@@ -120,6 +123,7 @@ const app = createApp({
     const foundationHealth = useFoundationHealth();
     const majors = useMajors();
     const groundRules = useGroundRules();
+    const dictionary = useDictionary();
     const warehouse = useWarehouse();
     const identity = useIdentity();
     const militaryVerify = useMilitaryVerify();
@@ -139,7 +143,7 @@ const app = createApp({
       try {
         await Promise.all([dash.loadOverview(), dash.loadMeta(), settings.loadProfile()]);
         if (page.value === "todos") await Promise.all([todos.loadTodos(), sa.loadSourceArchive()]);
-        if (page.value === "universities") await uni.loadUniversities(uni.uniPage.value);
+        if (page.value === "universities") { await uni.loadIdentityCounts(); await uni.loadUniversities(uni.uniPage.value); }
         if (page.value === "baselines") await base.loadBaselines();
         if (page.value === "release") await Promise.all([
           ver.loadVersions(), sync.loadSources(), sync.loadJobs(), sync.loadSyncTargets(),
@@ -155,6 +159,7 @@ const app = createApp({
         if (page.value === "foundation-health") await Promise.all([foundationHealth.loadFoundation(), lineage.loadLineage(), acq.loadAcquisition()]);
         if (page.value === "majors") await majors.loadMajors();
         if (page.value === "ground-rules") await groundRules.loadRules();
+        if (page.value === "dictionary") await dictionary.load();
         if (page.value === "identity") await Promise.all([identity.loadCoreFields(), identity.loadPolice()]);
         if (page.value === "military-verify") await Promise.all([militaryVerify.loadMilitary(), militaryVerify.loadMilScores()]);
         if (page.value === "official-assets") await oa.loadOfficialAssets();
@@ -190,6 +195,7 @@ const app = createApp({
       if (real === "foundation-health") { foundationHealth.loadFoundation(); lineage.loadLineage(); acq.loadAcquisition(); }
       if (real === "majors") majors.loadMajors();
       if (real === "ground-rules") groundRules.loadRules();
+      if (real === "dictionary") dictionary.load();
       if (real === "identity") { identity.loadCoreFields(); identity.loadPolice(); }
       if (real === "military-verify") { militaryVerify.loadMilitary(); militaryVerify.loadMilScores(); }
       if (real === "official-assets") oa.loadOfficialAssets();
@@ -277,6 +283,17 @@ const app = createApp({
       window.open(`/api/admin/export/${kind}.csv?token=${encodeURIComponent(token.value)}`, "_blank");
     }
 
+    // 模块功能区通用提示：无专用端点的动作诚实标注，不假装成功
+    function notify(msg) { ElMessage.info(msg); }
+
+    // 工作台设计原则（批次 5）：与原型 home 区块一致，静态四行
+    const designPrinciples = [
+      { rule: "模块即完整工作台", how: "上方筛选列表 + 行操作，下方是本模块专属的导入、补录等动作" },
+      { rule: "一个实体源", how: "院校/军校/公安同源（unified_universities，主键 code），身份是视图不是实体" },
+      { rule: "枚举收编字典", how: "常量、口径统一进数据字典；代码常量只读标注，权威源项可编辑留审计" },
+      { rule: "写操作必留痕", how: "草稿 → 审计 → 发布状态机；无端点的能力诚实标注待开放，不留假按钮" },
+    ];
+
     function fmtTime(iso) {
       if (!iso) return "—";
       const d = new Date(iso);
@@ -299,7 +316,10 @@ const app = createApp({
       if (!token.value) return;
       try {
         if (p === "todos") await Promise.all([todos.loadTodos(), sa.loadSourceArchive()]);
-        if (p === "universities" && !uni.uniRows.value.length) await uni.loadUniversities(1);
+        if (p === "universities") {
+          await uni.loadIdentityCounts();
+          if (!uni.uniRows.value.length) await uni.loadUniversities(1);
+        }
         if (p === "baselines" && !base.baseRows.value.length) await base.loadBaselines();
         if (p === "release") await Promise.all([
           ver.loadVersions(), sync.loadSources(), sync.loadJobs(), sync.loadSyncTargets(),
@@ -310,6 +330,7 @@ const app = createApp({
         if (p === "foundation-health") await Promise.all([foundationHealth.loadFoundation(), lineage.loadLineage(), acq.loadAcquisition()]);
         if (p === "majors") await majors.loadMajors();
         if (p === "ground-rules") await groundRules.loadRules();
+        if (p === "dictionary") await dictionary.load();
         if (p === "identity") await Promise.all([identity.loadCoreFields(), identity.loadPolice()]);
         if (p === "military-verify") await Promise.all([militaryVerify.loadMilitary(), militaryVerify.loadMilScores()]);
         if (p === "official-assets") await oa.loadOfficialAssets();
@@ -349,13 +370,13 @@ const app = createApp({
       // 全局共享
       token, user, profile, loginForm, loginLoading, loading, page, navItems, navGroups,
       currentTitle, currentDesc, activeNavKey, doLogin, logout, onUserCommand, refreshAll, go, goTodo,
-      exportCsv, fmtTime, jobTag, jobLabel, alignLabel, releaseTab, resolvePage,
+      exportCsv, fmtTime, jobTag, jobLabel, alignLabel, releaseTab, resolvePage, notify, designPrinciples,
       // 实体工作台 + 系统视图
       entityKey, entityPreset, ...sys,
       // 各页面
       ...dash, ...todos, ...uni, ...base, ...ver, ...sync,
       ...schoolLines, ...rankSync, ...officialIntake, ...acq, ...sa,
-      ...foundationHealth, ...majors, ...groundRules, ...warehouse, ...identity, ...militaryVerify, ...lineage,
+      ...foundationHealth, ...majors, ...groundRules, ...dictionary, ...warehouse, ...identity, ...militaryVerify, ...lineage,
       ...oa, ...events, ...accounts, ...settings,
     };
   },

@@ -122,6 +122,15 @@
             </div>
           </div>
 
+          <!-- 设计原则：模块即完整工作台（施工图批次 5 收口） -->
+          <div class="panel" style="margin-bottom:16px">
+            <div class="panel-head"><div><h3>设计原则 · 模块即完整工作台</h3><p>每个模块自成一台：同一实体不拆两个入口，能力随视图切换</p></div></div>
+            <el-table :data="designPrinciples" size="small" border>
+              <el-table-column prop="rule" label="原则" width="220"></el-table-column>
+              <el-table-column prop="how" label="落地方式"></el-table-column>
+            </el-table>
+          </div>
+
           <div class="grid-2">
             <div class="panel">
               <div class="panel-head">
@@ -244,9 +253,43 @@
         <!-- ---------------- 实体工作台（批1 试点：配置驱动统一编辑器） ---------------- -->
         <section v-if="page === 'entity'" class="page">
           <entity-editor :entity-key="entityKey" :preset-filters="entityPreset || {}"></entity-editor>
+          <!-- 内容类模块的本模块专属功能说明（编辑/核验/溯源已在工作台内，其余诚实标注） -->
+          <div v-if="['opinion', 'glossary', 'resource'].includes(entityKey)" class="panel" style="margin-top:16px">
+            <div class="panel-head"><div>
+              <h3>本模块功能 · {{ entityKey === 'opinion' ? '专业观点库' : entityKey === 'glossary' ? '图谱词典' : '开源资源' }}</h3>
+              <p>上方工作台已提供列表筛选、逐条编辑/核验、溯源与导入向导；下列专属动作的开放状态据实标注。</p>
+            </div></div>
+            <div style="display:flex;gap:10px;flex-wrap:wrap;padding:12px">
+              <template v-if="entityKey === 'opinion'">
+                <el-button plain @click="notify('观点编辑/复核：用上方工作台的编辑与核验，写库留审计')">观点编辑 / 复核队列</el-button>
+                <el-button plain @click="notify('证据等级维护：用上方逐条编辑，证据等级 A/B/C')">证据等级维护</el-button>
+              </template>
+              <template v-else-if="entityKey === 'glossary'">
+                <el-button plain @click="notify('新增术语：用上方导入向导；通用写入走 ground-rules/domain_glossary')">新增术语</el-button>
+                <el-button plain @click="notify('关系维护：暂无专用端点，待开放')">关系维护（待开放）</el-button>
+              </template>
+              <template v-else>
+                <el-button plain @click="notify('许可核验：用上方逐条编辑维护许可字段')">许可核验</el-button>
+                <el-button plain @click="notify('外链检测：暂无 HTTP 探活端点，待开放')">外链检测（待开放）</el-button>
+              </template>
+            </div>
+          </div>
         </section>
 
         <section v-if="page === 'universities'" class="page">
+          <!-- 身份视图：同一实体源的 5 档过滤，切换即换筛选不是换模块 -->
+          <div class="panel" style="margin-bottom:16px">
+            <div class="panel-head">
+              <div><h3>院校身份视图</h3><p>同一实体源（unified_universities，主键 code），下表是过滤视图；军校用 MIL_* 虚拟码。</p></div>
+            </div>
+            <div style="padding:12px">
+              <el-button v-for="v in identityViews" :key="v.key" size="small"
+                         :type="activeIdentity === v.key ? 'primary' : ''"
+                         @click="switchIdentity(v.key)" style="margin:0 8px 8px 0">
+                {{ v.label }} · {{ v.count }}
+              </el-button>
+            </div>
+          </div>
           <div class="panel">
             <div class="toolbar">
               <el-input v-model="uniFilters.q" placeholder="搜索校名 / 城市" clearable
@@ -324,6 +367,11 @@
                 </template>
               </el-table-column>
               <el-table-column prop="code" label="标识码 / 虚拟码" width="130"></el-table-column>
+              <el-table-column label="操作" width="90" fixed="right">
+                <template #default="s">
+                  <el-button size="small" type="primary" link @click="openDetail(s.row.code)">查看</el-button>
+                </template>
+              </el-table-column>
             </el-table>
 
             <div class="pager">
@@ -332,7 +380,61 @@
                              @current-change="loadUniversities"></el-pagination>
             </div>
           </div>
+
+          <!-- 本模块功能区：随身份视图切换（全部/军校/公安司法） -->
+          <div class="panel" style="margin-top:16px">
+            <div class="panel-head">
+              <div><h3>本模块功能 · {{ activeIdentity === 'military' ? '军校' : (activeIdentity === 'police' || activeIdentity === 'justice') ? '公安司法' : '院校' }}视图</h3>
+                <p>当前身份下的专属动作。写操作均先预览确认，写入草稿并留审计。</p></div>
+            </div>
+            <div v-if="activeIdentity === 'all' || activeIdentity === 'elite'" class="grid-4" style="padding:12px">
+              <el-button plain @click="moduleAction('import')">导入院校名单</el-button>
+              <el-button plain @click="moduleAction('add')">补录单所</el-button>
+              <el-button plain @click="moduleAction('website_check')">批量核对官网</el-button>
+              <el-button plain @click="exportCsv('universities')">导出当前筛选</el-button>
+            </div>
+            <div v-else-if="activeIdentity === 'military'" class="grid-4" style="padding:12px">
+              <el-button plain @click="moduleAction('mil_evidence')">三源补链</el-button>
+              <el-button plain @click="moduleAction('conflict')">冲突裁决</el-button>
+              <el-button plain @click="moduleAction('mil_score')">录取分核验</el-button>
+              <el-button plain @click="moduleAction('mil_alias')">别名归一</el-button>
+              <el-button plain @click="moduleAction('mil_archive')">来源存证</el-button>
+            </div>
+            <div v-else class="grid-4" style="padding:12px">
+              <el-button plain @click="moduleAction('classify')">分类核对</el-button>
+              <el-button plain @click="moduleAction('exam')">联考口径核验</el-button>
+              <el-button plain @click="moduleAction('police_alias')">更名别名维护</el-button>
+            </div>
+          </div>
         </section>
+
+        <!-- 院校详情抽屉：按后端 relations 动态出页签 -->
+        <el-drawer v-model="detailOpen" :title="(detail && detail.row && detail.row.name) || '院校详情'" size="55%" destroy-on-close>
+          <div v-loading="detailLoading">
+            <template v-if="detail">
+              <div class="hint" style="margin-bottom:12px">
+                同一实体源：unified_universities / university_identities，主键 code。
+                <span v-if="detail.row && detail.row.identity_type === 'military'"> 军校用 MIL_* 虚拟码，in_general_pool=false。</span>
+                <span v-else-if="detail.row && detail.row.is_police"> 公安属教育部名单用真实标识码；更名旧名作 alias 不建独立条目。</span>
+              </div>
+              <el-tabs v-model="detailTab">
+                <el-tab-pane v-for="(grp, rk) in (detail.relations || {})" :key="rk"
+                             :label="grp.label + ((grp.rows && grp.rows.length) ? ' (' + grp.rows.length + ')' : '')" :name="rk">
+                  <div v-if="rk === 'base'">
+                    <el-descriptions :column="1" border size="small">
+                      <el-descriptions-item v-for="(v, k) in (detail.row || {})" :key="k" :label="k">{{ v }}</el-descriptions-item>
+                    </el-descriptions>
+                  </div>
+                  <div v-else-if="grp.empty_note" class="hint" style="padding:16px">{{ grp.empty_note }}</div>
+                  <el-table v-else :data="(grp.rows || [])" size="small" border>
+                    <el-table-column v-for="c in (grp.cols || [])" :key="c" :prop="c" :label="c" show-overflow-tooltip></el-table-column>
+                  </el-table>
+                </el-tab-pane>
+              </el-tabs>
+            </template>
+            <el-empty v-else description="加载详情中或暂无数据" :image-size="60"></el-empty>
+          </div>
+        </el-drawer>
 
         <!-- ---------------- 录取基线 ---------------- -->
         <section v-if="page === 'baselines'" class="page">
@@ -771,13 +873,15 @@
         <!-- ---------------- 校线导入 ---------------- -->
         <section v-if="['school-lines', 'rank-sync'].includes(page)" class="page">
           <div v-if="page === 'school-lines'" class="panel" style="margin-bottom:16px">
+            <div class="panel-head"><div><h3>本模块功能 · 投档线五类写入</h3><p>五类入口都在本页：投档表导入（CSV/XLSX）、自托管种子、官方线直传、官方线文件、PDF 导入。写操作先预览匹配再确认写库，全留审计。</p></div></div>
             <el-radio-group v-model="intakeTab" size="small">
               <el-radio-button label="upload">投档表导入</el-radio-button>
               <el-radio-button label="official">官方原表</el-radio-button>
             </el-radio-group>
           </div>
           <div v-if="page === 'rank-sync'" class="panel" style="margin-bottom:16px">
-            <div class="hint">只认省考试院官方附件；扫描件/图片版按纪律留空不 OCR，失败原因逐省逐年留痕。</div>
+            <div class="panel-head"><div><h3>本模块功能 · 一分一段同步</h3><p>按省同步考试院成绩分段；只认官方附件，扫描件/图片版留空不 OCR。</p></div></div>
+            <div class="hint">锚点密度检查暂无专用端点，待开放。失败原因逐省逐年留痕。</div>
           </div>
           <div class="grid-2">
             <div class="panel" v-if="page === 'school-lines' && intakeTab === 'upload'">
@@ -1507,6 +1611,16 @@
             <el-empty v-if="!majorsRows.length && !majorsLoading" description="无匹配专业" :image-size="60"></el-empty>
           </div>
 
+          <!-- 本模块功能区：专业口径的补码 / 核对 / 导入 -->
+          <div class="panel" style="margin-top:16px">
+            <div class="panel-head"><div><h3>本模块功能</h3><p>补码与核对写入权威库并留审计；导入目录无专用端点者标注待开放。</p></div></div>
+            <div style="display:flex;gap:10px;flex-wrap:wrap;padding:12px">
+              <el-button plain type="primary" @click="majorsOnlyPending = true">批量补码（看待核 {{ majorsCoverage.needs_verification || 0 }}）</el-button>
+              <el-button plain @click="notify('映射类型核对：对照教育部目录逐条核验')">映射类型核对</el-button>
+              <el-button plain @click="notify('导入专业目录：暂无专用端点，待开放')">导入专业目录</el-button>
+            </div>
+          </div>
+
           <el-dialog v-model="codeDraft.name" title="专业口径补码" width="480px" destroy-on-close>
             <div class="hint" style="margin-bottom:10px">专业：<strong>{{ codeDraft.name }}</strong>。代码以教育部本科专业目录为准（4 位专业类码 / 6 位专业码，可带 K/T 后缀）；无官方代码请保持待核，不要臆造。</div>
             <el-form size="small" label-width="92px">
@@ -1555,6 +1669,52 @@
                 </div>
               </template>
               <el-empty v-else description="从左侧选择一个口径查看" :image-size="60"></el-empty>
+            </div>
+          </div>
+        </section>
+
+        <!-- ---------------- 数据字典（批次 1） ---------------- -->
+        <section v-if="page === 'dictionary'" class="page">
+          <div class="panel" style="margin-bottom:16px">
+            <div class="panel-head">
+              <div><h3>数据字典 · 6 类 {{ totalItems }} 项</h3><p>枚举、常量、口径统一视图。值从权威源/源码常量实时读取，代码级常量只读、有权威源支撑的项可编辑并留审计。</p></div>
+              <el-button size="small" @click="load">刷新</el-button>
+            </div>
+            <div class="grid-4" style="padding:12px">
+              <el-button v-for="g in groups" :key="g.group" size="small"
+                         :type="activeGroup === g.group ? 'primary' : ''"
+                         @click="pick(g.group)" style="margin:0 8px 8px 0">
+                {{ g.label }}（{{ g.count }}）
+              </el-button>
+            </div>
+          </div>
+          <div class="panel">
+            <div class="panel-head">
+              <div>
+                <h3>{{ current ? current.label : '字典项' }}</h3>
+                <p>{{ current ? current.desc : '从上方选择一个分类' }}</p>
+              </div>
+            </div>
+            <el-table :data="currentItems" size="small" border v-loading="loading">
+              <el-table-column prop="key" label="字典键" width="200"></el-table-column>
+              <el-table-column prop="name" label="名称" width="170"></el-table-column>
+              <el-table-column prop="value" label="值" min-width="240" show-overflow-tooltip></el-table-column>
+              <el-table-column prop="ref" label="引用方" width="150"></el-table-column>
+              <el-table-column prop="source" label="来源" min-width="200" show-overflow-tooltip></el-table-column>
+              <el-table-column label="操作" width="90">
+                <template #default="s">
+                  <el-button size="small" :type="s.row.editable ? 'primary' : ''"
+                             :disabled="!s.row.editable" @click="editItem(s.row)">
+                    {{ s.row.editable ? '编辑' : '只读' }}
+                  </el-button>
+                </template>
+              </el-table-column>
+            </el-table>
+            <div class="hint" style="margin-top:10px">
+              <b>收编说明：</b>acquisition 的 PROVINCES、admission 的 SAFETY_RATIO/MATCH_HI/REACH_HI、
+              unified_universities 的 identity_type/is_military/is_police/police_type/in_general_pool 与 MIL_* 编码口径、
+              permissions 的角色枚举——散落常量在此收编。阈值是代码常量（只读，改需发版）；
+              有权威源支撑的项（批次/志愿模式/公安类别）可编辑，写入走 ground-rules 与 data_changes 审计。
             </div>
           </div>
         </section>

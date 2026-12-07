@@ -411,7 +411,40 @@ def _relations(key: str, row: dict) -> dict:
         lines = _auth("content", "school_lines", []) or []
         base["major"] = grp("开设专业", majors, ["name", "cat", "view"])
         base["school_line"] = grp("各省投档线", lines, ["province", "year", "score", "rank"])
-        base["evidence"] = grp("军校证据", _mil_claim_rows()[0][:8], ["code", "field", "tier"])
+        # 溯源：统一院校表逐行血统（来源 URL / tier / 编码空间）
+        trace = [{
+            "name": row.get("name", ""), "code": row.get("code", ""),
+            "source_url": row.get("source_url", ""),
+            "source_tier": row.get("identity_type", "") or row.get("data_source", ""),
+            "aliases": " / ".join(row.get("aliases", []) or []),
+        }]
+        base["trace"] = grp("溯源", trace, ["name", "code", "source_url", "source_tier"])
+        # 按身份动态追加页签（原型：普通 4 / 军校 6 / 公安司法 5）
+        is_mil = bool(row.get("is_military")) or row.get("identity_type") == "military"
+        is_police = bool(row.get("is_police")) or bool(row.get("police_type"))
+        if is_mil:
+            code = row.get("code", "")
+            claims = [c for c in _mil_claim_rows()[0] if c.get("code") == code][:8]
+            base["evidence"] = grp("三源证据", claims, ["field", "value", "tier", "source_id"])
+            # 军校录取分：只读权威表；当前为空 → 空态，绝不臆造样例分数。
+            from services import military_scores as MS
+            scores = [s for s in MS.all_scores() if s.get("code") == code]
+            if scores:
+                base["score"] = grp("军校录取分", scores[:8],
+                                    ["year", "province", "candidate_type", "min_score", "official_display"])
+            else:
+                base["score"] = grp("军校录取分", [], ["year", "province", "candidate_type", "min_score", "official_display"])
+                base["score"]["empty_note"] = "无官方转录分：逐校分数表多为图片/PDF，需人工转录并经 sha256 存证后才可标官方；未转录前显示待核，绝不臆造分数。"
+        if is_police:
+            police_rows = [{
+                "police_type": row.get("police_type", ""),
+                "supervisor_category": row.get("supervisor_category", ""),
+                "supervisor": row.get("belong", "") or row.get("supervisor", ""),
+                "aliases": " / ".join(row.get("aliases", []) or []),
+                "in_general_pool": row.get("in_general_pool", ""),
+            }]
+            base["police"] = grp("公安身份", police_rows,
+                                 ["police_type", "supervisor_category", "supervisor", "aliases", "in_general_pool"])
     elif key in ("opinion", "major"):
         base["evidence"] = grp("证据来源", [{"source": r.get("view_source", ""),
                                           "grade": r.get("evidence_grade", "")}

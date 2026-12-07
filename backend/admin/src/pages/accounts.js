@@ -32,10 +32,11 @@ export function useAccounts() {
   }
 
   function roleTag(role) {
-    return role === "admin" ? "danger" : (role === "operator" ? "warning" : "info");
+    return { admin: "danger", operator: "warning", data_officer: "success", auditor: "info" }[role] || "info";
   }
+  // 四角色与 permissions.ROLES 对齐（施工图批次 5：角色名一致）
   function roleLabel(role) {
-    return { admin: "管理员", operator: "运营", readonly: "只读" }[role] || role;
+    return { admin: "超级管理员", operator: "运营", data_officer: "数据员", auditor: "只读审计" }[role] || role;
   }
   function attemptTag(row) {
     if (!row.success) return row.reason === "locked" ? "danger" : "warning";

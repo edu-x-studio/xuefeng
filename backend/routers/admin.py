@@ -374,6 +374,31 @@ def university_identity_counts(admin: dict = Depends(auth.require_admin)):
     }
 
 
+def _pool_filter(rows: list[dict], q: str | None, province: str | None,
+                 level: str | None, nature: str | None, tier: str | None) -> list[dict]:
+    """统一院校池的通用筛选：关键词/省份/层次/性质/院校层次。
+
+    B11：身份视图全部改走统一池后，所有分支共用这一套筛选，保证
+    「同一实体源、同一套筛选语义」。tier 取值 985/211/dfc 对应池内标志位。
+    """
+    if q:
+        kw = q.strip()
+        rows = [u for u in rows if kw in u.get("name", "") or kw in " ".join(u.get("aliases", []))]
+    if province:
+        rows = [u for u in rows if u.get("province") == province]
+    if level:
+        rows = [u for u in rows if u.get("level") == level]
+    if nature:
+        rows = [u for u in rows if u.get("nature") == nature]
+    if tier == "985":
+        rows = [u for u in rows if u.get("is_985")]
+    elif tier == "211":
+        rows = [u for u in rows if u.get("is_211")]
+    elif tier == "dfc":
+        rows = [u for u in rows if u.get("is_dfc") or u.get("in_elite_list")]
+    return rows
+
+
 @router.get("/universities")
 def list_universities(q: str | None = None, province: str | None = None,
                       level: str | None = None, tier: str | None = None,
@@ -387,10 +412,7 @@ def list_universities(q: str | None = None, province: str | None = None,
     # 军校维度：军校不在教育部普通高校库（DB University 表），走统一院校服务。
     if identity == "military":
         from services import unified_universities as UU
-        rows = UU.military()
-        if q:
-            kw = q.strip()
-            rows = [u for u in rows if kw in u.get("name", "") or kw in " ".join(u.get("aliases", []))]
+        rows = _pool_filter(UU.military(), q, province, level, nature, tier)
         total = len(rows)
         chunk = rows[(page - 1) * page_size: page * page_size]
         items = [{
@@ -415,12 +437,7 @@ def list_universities(q: str | None = None, province: str | None = None,
     # 985/211 身份视图：统一院校池按 in_elite_list 过滤（与 UU.elite() 同口径）。
     if identity == "elite":
         from services import unified_universities as UU
-        rows = UU.elite()
-        if q:
-            kw = q.strip()
-            rows = [u for u in rows if kw in u.get("name", "") or kw in " ".join(u.get("aliases", []))]
-        if province:
-            rows = [u for u in rows if u.get("province") == province]
+        rows = _pool_filter(UU.elite(), q, province, level, nature, tier)
         total = len(rows)
         chunk = rows[(page - 1) * page_size: page * page_size]
         items = [{
@@ -440,8 +457,9 @@ def list_universities(q: str | None = None, province: str | None = None,
                 "page": page, "page_size": page_size,
                 "pages": max(1, (total + page_size - 1) // page_size)}
 
-    # F1/F3：公安/司法身份、主管类别筛选走统一院校池（DB University 表无这些字段）。
-    if identity in ("police", "justice") or supervisor:
+    # B11：全部/公安/司法（含主管类别筛选）一律走统一院校池——
+    # 同一实体源、同一套筛选；「全部」= 2893 行（含军校/公安），不再只显示 DB 名单 2868。
+    if identity in ("", None, "police", "justice") or supervisor:
         from services import unified_universities as UU
         rows = UU.all()
         if identity == "police":
@@ -450,11 +468,7 @@ def list_universities(q: str | None = None, province: str | None = None,
             rows = [u for u in rows if u.get("police_type") == "司法"]
         if supervisor:
             rows = [u for u in rows if u.get("supervisor_category") == supervisor]
-        if province:
-            rows = [u for u in rows if u.get("province") == province]
-        if q:
-            kw = q.strip()
-            rows = [u for u in rows if kw in u.get("name", "") or kw in " ".join(u.get("aliases", []))]
+        rows = _pool_filter(rows, q, province, level, nature, tier)
         total = len(rows)
         chunk = rows[(page - 1) * page_size: page * page_size]
         items = [{

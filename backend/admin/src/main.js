@@ -52,39 +52,58 @@ const app = createApp({
         ],
       },
       {
-        key: "business", label: "业务管理", items: [
-          { key: "universities", label: "院校管理", icon: "school", title: "院校管理", desc: "一个实体源 + 5 身份视图 + 专属功能区 + 动态详情抽屉" },
-          { key: "entity:university", label: "院校对象库", icon: "school", title: "院校对象库", desc: "配置驱动的院校对象编辑工作台（逐字段编辑与核验）" },
-          { key: "entity:major", label: "专业库", icon: "school", title: "专业库", desc: "212 专业的教育部官方代码与映射类型" },
-          { key: "entity:opinion", label: "专业观点库", icon: "school", title: "专业观点库", desc: "观点方向、证据等级、复核到期与观点正文逐条核验", isNew: true },
+        key: "admission", label: "院校与录取", items: [
+          { key: "universities", label: "院校管理", icon: "school", title: "院校管理", desc: "一个实体源 + 5 身份视图 + 专属功能区 + 动态详情抽屉（含逐字段对象库入口）" },
           { key: "entity:school_line", label: "投档线库", icon: "database", title: "投档线库", desc: "按年份汇总的院校投档线与来源原表" },
           { key: "entity:control_line", label: "省控线库", icon: "chart", title: "省控线库", desc: "各省各年批次省控线，可检索与溯源" },
-          { key: "entity:rank", label: "一分一段库", icon: "database", title: "一分一段库", desc: "逐省逐年的成绩分段统计", isNew: true },
-          { key: "entity:equiv", label: "等位分规则", icon: "database", title: "等位分规则", desc: "跨年换算曲线与口径", isNew: true },
-          { key: "entity:military_claim", label: "军校证据库", icon: "database", title: "军校证据库", desc: "三源字段证据与官方声明，逐条补链核验" },
-          { key: "entity:police", label: "公安院校库", icon: "school", title: "公安院校库", desc: "公安类与司法类院校联考口径", isNew: true },
-          { key: "entity:exam_authority", label: "考试院来源", icon: "database", title: "考试院来源", desc: "逐省官方机构与可抓取链接", isNew: true },
-          { key: "entity:major_group", label: "院校专业组", icon: "database", title: "院校专业组", desc: "选科要求推导的专业组口径", isNew: true },
+          { key: "entity:rank", label: "一分一段库", icon: "database", title: "一分一段库", desc: "逐省逐年的成绩分段统计" },
+          { key: "entity:equiv", label: "等位分规则", icon: "database", title: "等位分规则", desc: "跨年换算曲线与口径" },
+          { key: "entity:major_group", label: "院校专业组", icon: "database", title: "院校专业组", desc: "选科要求推导的专业组口径" },
           { key: "entity:volunteer", label: "志愿数上限", icon: "database", title: "志愿数上限", desc: "各省本专科批志愿配额与冲稳保分布" },
-          { key: "entity:employment", label: "就业职业库", icon: "database", title: "就业职业库", desc: "专业→职业族→岗位的映射与证据" },
-          { key: "entity:civil", label: "考公统计库", icon: "database", title: "考公统计库", desc: "国考招录大盘、分专业可报与易考排行", isNew: true },
-          { key: "entity:diagnose", label: "八连问问卷", icon: "database", title: "八连问问卷", desc: "诊断题目、选项与影响口径", isNew: true },
-          { key: "entity:glossary", label: "专业图谱词典", icon: "database", title: "专业图谱词典", desc: "术语节点与关联边，列表+详情管理不画图", isNew: true },
-          { key: "entity:school_graph", label: "院校图谱口径", icon: "database", title: "院校图谱口径", desc: "层次分层与联盟口径，可核验", isNew: true },
-          { key: "entity:resource", label: "开源资源库", icon: "database", title: "开源资源库", desc: "外链许可与可访问性核验", isNew: true },
-          { key: "entity:content_source", label: "内容来源治理", icon: "database", title: "内容来源治理", desc: "编制日期、观点/数据依据与免责声明", isNew: true },
         ],
       },
       {
-        key: "system", label: "系统", items: [
+        key: "major", label: "专业与观点", items: [
+          { key: "entity:major", label: "专业库", icon: "school", title: "专业库", desc: "212 专业的教育部官方代码与映射类型" },
+          { key: "entity:opinion", label: "专业观点库", icon: "school", title: "专业观点库", desc: "观点方向、证据等级、复核到期与观点正文逐条核验" },
+          { key: "entity:employment", label: "就业职业库", icon: "database", title: "就业职业库", desc: "专业→职业族→岗位的映射与证据" },
+          { key: "entity:civil", label: "考公统计库", icon: "database", title: "考公统计库", desc: "国考招录大盘、分专业可报与易考排行" },
+        ],
+      },
+      {
+        key: "special", label: "特殊招生", items: [
+          { key: "entity:military_claim", label: "军校证据库", icon: "database", title: "军校证据库", desc: "三源字段证据与官方声明，逐条补链核验" },
+          { key: "entity:police", label: "公安院校库", icon: "school", title: "公安院校库", desc: "公安类与司法类院校联考口径" },
+          { key: "entity:exam_authority", label: "考试院来源", icon: "database", title: "考试院来源", desc: "逐省官方机构与可抓取链接" },
+        ],
+      },
+      {
+        key: "graph", label: "图谱与内容", items: [
+          { key: "entity:glossary", label: "专业图谱词典", icon: "database", title: "专业图谱词典", desc: "术语节点与关联边，列表+详情管理不画图" },
+          { key: "entity:school_graph", label: "院校图谱口径", icon: "database", title: "院校图谱口径", desc: "层次分层与联盟口径，可核验" },
+          { key: "entity:resource", label: "开源资源库", icon: "database", title: "开源资源库", desc: "外链许可与可访问性核验" },
+          { key: "entity:content_source", label: "内容来源治理", icon: "database", title: "内容来源治理", desc: "编制日期、观点/数据依据与免责声明" },
+          { key: "entity:diagnose", label: "八连问问卷", icon: "database", title: "八连问问卷", desc: "诊断题目、选项与影响口径" },
+        ],
+      },
+      {
+        key: "ops", label: "数据作业", items: [
           { key: "school-lines", label: "投档线导入", icon: "upload", title: "投档线导入", desc: "上传投档表与官方原表，先预览匹配再确认写库" },
           { key: "rank-sync", label: "一分一段同步", icon: "sync", title: "一分一段同步", desc: "按省同步考试院成绩分段统计" },
-          { key: "release", label: "同步发布", icon: "database", title: "同步发布", desc: "数据源同步、版本发布、校验、审计与回滚" },
           { key: "source-archive", label: "源文件处理", icon: "upload", title: "源文件人工处理", desc: "考试院链接、原件抓取归档与回写" },
+          { key: "release", label: "同步发布", icon: "database", title: "同步发布", desc: "数据源同步、版本发布、校验、审计与回滚" },
+        ],
+      },
+      {
+        key: "governance", label: "数据治理", items: [
           { key: "foundation-health", label: "地基体检", icon: "database", title: "地基体检", desc: "九类地基覆盖、采集进度与数据血统" },
           { key: "identity", label: "院校身份", icon: "school", title: "院校身份", desc: "官网核心字段与公安、司法院校分组核验" },
           { key: "military-verify", label: "军校核验", icon: "database", title: "军校核验", desc: "三源证据矩阵、补链裁决与录取分核验" },
           { key: "events", label: "查询日志", icon: "list", title: "查询日志", desc: "匿名记录核验与检索调用" },
+        ],
+      },
+      {
+        key: "system", label: "系统", items: [
           { key: "dictionary", label: "数据字典", icon: "database", title: "数据字典", desc: "枚举、常量、口径统一视图（6 类 26 项），代码常量只读、权威源项可编辑留审计" },
           { key: "accounts", label: "账号审计", icon: "settings", title: "账号与登录审计", desc: "账号清单、角色与最近登录审计" },
           { key: "settings", label: "系统设置", icon: "settings", title: "系统设置", desc: "账号安全、运行环境、健康与审计" },

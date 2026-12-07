@@ -392,6 +392,7 @@
               <el-button plain @click="moduleAction('add')">补录单所</el-button>
               <el-button plain @click="moduleAction('website_check')">批量核对官网</el-button>
               <el-button plain @click="exportCsv('universities')">导出当前筛选</el-button>
+              <el-button plain @click="go('entity:university')">逐字段编辑（对象库）</el-button>
             </div>
             <div v-else-if="activeIdentity === 'military'" class="grid-4" style="padding:12px">
               <el-button plain @click="moduleAction('mil_evidence')">三源补链</el-button>

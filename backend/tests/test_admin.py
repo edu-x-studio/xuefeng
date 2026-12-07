@@ -50,12 +50,14 @@ def test_admin_overview_kpis():
 
 
 def test_admin_universities_pagination():
+    """B11：「全部」视图改走统一院校池（2893 行，含军校/公安/司法），与
+    identity-counts 的 all 口径一致；分页与检索语义不变。"""
     h = _auth()
     r = c.get("/api/admin/universities", params={"page": 2, "page_size": 10}, headers=h)
     assert r.status_code == 200
     j = r.json()
     assert j["page"] == 2 and j["page_size"] == 10
-    assert j["total_matched"] == 2868
+    assert j["total_matched"] == 2893
     assert len(j["universities"]) == 10
     r2 = c.get("/api/admin/universities", params={"q": "清华"}, headers=h)
     assert r2.json()["total_matched"] >= 1

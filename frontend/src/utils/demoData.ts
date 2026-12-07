@@ -516,6 +516,11 @@ export function resolveDemo(method: string, path: string, data?: unknown): unkno
   if (method === "POST" && path === "/api/client-sync") {
     return { ok: true, updated: 0, demo: true, note: "演示模式无需同步" };
   }
+  if (method === "GET" && path === "/api/content/bundle") {
+    // 演示模式：内容由 content.ts 直接读本地 JSON（离线可用），此处仅满足契约。
+    // 返回 ok=false 让调用方落到本地 JSON 兜底，不在演示数据里重复维护 231KB。
+    return { ok: false, demo: true, note: "演示模式内容走本地 JSON" };
+  }
   if (method === "GET" && path === "/api/health") {
     return { ok: true, demo: true, version: "demo", app: "懂分帝 · 演示模式" };
   }

@@ -68,6 +68,8 @@ export const api = {
   isDemo,
   setDemo,
   health: () => request("GET", "/api/health"),
+  // 内容聚合端点：一次返回 ensureContent() 所需全部字段（替代前端 3 个 JSON）
+  bundle: () => request("GET", "/api/content/bundle"),
   search: (province: string, subject: string, user_rank: number, limit = 20) =>
     request("GET", `/api/admission/search`, { province, subject, user_rank, limit }),
   verify: (payload: unknown) => request<VerifyResult>("POST", "/api/verify", payload),

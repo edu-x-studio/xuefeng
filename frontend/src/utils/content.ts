@@ -39,16 +39,52 @@ function buildData(content: any, graph: any, glossary: any) {
   };
 }
 
+// 从打包的本地 JSON 装配（演示模式 / 离线兜底）
+async function loadFromLocal() {
+  const [content, graph, glossary] = await Promise.all([
+    import("../shared/content.json"),
+    import("../shared/school_graph.json"),
+    import("../shared/domain_glossary.json"),
+  ]);
+  return buildData(content, graph, glossary);
+}
+
+// 从后端聚合接口装配（行级表为权威源）。bundle 返回字段与 buildData 产出同形。
+function buildDataFromBundle(d: any) {
+  const g = d.SCHOOL_GRAPH || {};
+  return {
+    APP_VERSION: d.APP_VERSION,
+    DATA_DATE: d.DATA_DATE,
+    QUESTIONS: d.QUESTIONS || [],
+    MAJORS: d.MAJORS || [],
+    RESOURCES: d.RESOURCES || [],
+    SCHOOL_GRAPH: d.SCHOOL_GRAPH || null,
+    SCHOOL_TIERS: g.tiers || null,
+    SCHOOL_LEAGUES: g.leagues || null,
+    SCHOOLS: g.schools || null,
+    GLOSSARY: d.GLOSSARY || null,
+    CONTENT_SOURCE: d.CONTENT_SOURCE || {},
+  };
+}
+
 export async function ensureContent(): Promise<any> {
   if (_cache) return _cache;
   if (_loading) return _loading;
   _loading = (async () => {
-    const [content, graph, glossary] = await Promise.all([
-      import("../shared/content.json"),
-      import("../shared/school_graph.json"),
-      import("../shared/domain_glossary.json"),
-    ]);
-    _cache = buildData(content, graph, glossary);
+    let data: any;
+    // 联机模式优先走后端接口（DB 行级表权威源）；演示/离线回退本地 JSON。
+    try {
+      const { api, isDemo } = await import("./api.ts");
+      if (!isDemo()) {
+        const res: any = await api.bundle();
+        if (res && res.ok && Array.isArray(res.MAJORS) && res.MAJORS.length) {
+          data = buildDataFromBundle(res);
+        }
+      }
+    } catch (e) { /* 服务未连接 / 演示模式：走本地兜底 */ }
+    if (!data) data = await loadFromLocal();
+
+    _cache = data;
     // 原地赋值，利用 ESM 实时绑定让既有导入方拿到新值
     APP_VERSION = _cache.APP_VERSION;
     DATA_DATE = _cache.DATA_DATE;

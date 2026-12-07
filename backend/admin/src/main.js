@@ -129,8 +129,6 @@ const app = createApp({
     const accounts = useAccounts();
     const settings = useSettings();
 
-    // 实体工作台：新范式试点（配置驱动，独立于旧 composable）
-    const entityKey = ref("university");
     // 系统视图：健康 + 审计聚合
     const sys = useSystem();
 

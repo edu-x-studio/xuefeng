@@ -132,7 +132,7 @@ pyenv local 3.12.5   # Python 基线版本 3.12.5，详见 docs/deployment.md §
 python -m venv .venv  && source .venv/bin/activate
 python -V
 python -m pip install -r requirements.txt 
-python -m uvicorn main:app --port 8000
+python -m uvicorn main:app --host 0.0.0.0 --port 8000
 # 接口文档：http://localhost:8000/docs
 # 管理端：  http://localhost:8000/admin
 ```

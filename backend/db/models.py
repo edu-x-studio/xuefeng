@@ -552,3 +552,31 @@ class AuthoritativeDoc(Base):
     source_file: Mapped[str] = mapped_column(String(128), default="")   # 构建期种子文件名（溯源）
     sha256: Mapped[str] = mapped_column(String(64), default="")
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now, onupdate=_now)
+
+
+class DraftRelation(Base):
+    """B5：采集草稿关系（预览不写库 → 生成草稿 → 详情待核 → 核验转正式）。
+
+    草稿与正式关系物理隔离：正式数据仍在权威源/业务表，草稿在此单独存，
+    只有 confirm() 校验血统通过后才写入正式表，避免无来源数据污染权威源。
+    """
+    __tablename__ = "draft_relations"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    entity_key: Mapped[str] = mapped_column(String(64), index=True)
+    entity_id: Mapped[str] = mapped_column(String(128), default="", index=True)
+    relation_type: Mapped[str] = mapped_column(String(32), default="school_line")
+    province: Mapped[str] = mapped_column(String(32), default="")
+    year: Mapped[int] = mapped_column(Integer, default=0)
+    subject: Mapped[str] = mapped_column(String(32), default="")
+    score: Mapped[int] = mapped_column(Integer, default=0)
+    rank: Mapped[int] = mapped_column(Integer, default=0)
+    source_url: Mapped[str] = mapped_column(Text, default="")
+    source_sha256: Mapped[str] = mapped_column(String(64), default="")
+    source_tier: Mapped[str] = mapped_column(String(32), default="")
+    status: Mapped[str] = mapped_column(String(16), default="draft", index=True)  # draft/confirmed/rejected
+    raw_row: Mapped[str] = mapped_column(Text, default="")            # 原始行 JSON，可回溯
+    operator: Mapped[str] = mapped_column(String(64), default="system")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now, index=True)
+    decided_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=True)
+    decision_reason: Mapped[str] = mapped_column(Text, default="")

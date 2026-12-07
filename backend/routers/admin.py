@@ -1484,6 +1484,77 @@ def unified_entity_verify(key: str, entity_id: str, req: EntityEditRequest,
     return result
 
 
+# ---------------------------------------------------------------- B5 草稿关系 API
+class DraftCreateRequest(BaseModel):
+    items: list[dict] = Field(default_factory=list)
+    entity_key: str = "school_line"
+    source_url: str = ""
+    source_tier: str = ""
+
+
+class DraftDecisionRequest(BaseModel):
+    reason: str = ""
+
+
+@router.post("/drafts/preview")
+async def draft_preview(file: UploadFile = File(...),
+                        year: int | None = Form(None),
+                        province: str | None = Form(None),
+                        subject: str | None = Form(None),
+                        source_url: str = Form(""),
+                        admin: dict = Depends(auth.require_admin_ready)):
+    """采集预览：只解析匹配，绝不写库。冲突行走「去补院校」重跑。"""
+    raw = await file.read()
+    if not raw:
+        raise HTTPException(status_code=400, detail="文件为空")
+    if len(raw) > 20 * 1024 * 1024:
+        raise HTTPException(status_code=413, detail="文件过大（上限 20MB）")
+    from services import draft_relations as DR
+    defaults = {"year": year, "province": province, "subject": subject, "source_url": source_url}
+    return DR.match_rows(raw, file.filename or "upload.csv", defaults)
+
+
+@router.post("/drafts")
+def draft_create(req: DraftCreateRequest,
+                 admin: dict = Depends(_entity_write_dep("edit"))):
+    """生成草稿关系（写 draft_relations，不写正式表）。"""
+    from services import draft_relations as DR
+    if not req.items:
+        raise HTTPException(status_code=400, detail="items 不能为空")
+    return DR.create_drafts(req.items, entity_key=req.entity_key,
+                            operator=admin["username"],
+                            source_url=req.source_url, source_tier=req.source_tier)
+
+
+@router.get("/drafts")
+def draft_list(entity_key: str = "", entity_id: str = "", status: str = "draft",
+               limit: int = 100, admin: dict = Depends(auth.require_admin)):
+    from services import draft_relations as DR
+    return {"ok": True, "items": DR.list_drafts(entity_key=entity_key, entity_id=entity_id,
+                                                 status=status, limit=limit)}
+
+
+@router.post("/drafts/{draft_id}/confirm")
+def draft_confirm(draft_id: int, req: DraftDecisionRequest,
+                  admin: dict = Depends(_entity_write_dep("verify"))):
+    """核验通过：血统硬校验 → 写正式关系 + 审计。"""
+    from services import draft_relations as DR
+    result = DR.confirm(draft_id, operator=admin["username"], reason=req.reason)
+    if not result.get("ok"):
+        raise HTTPException(status_code=400, detail=result.get("error", "确认失败"))
+    return result
+
+
+@router.post("/drafts/{draft_id}/reject")
+def draft_reject(draft_id: int, req: DraftDecisionRequest,
+                 admin: dict = Depends(_entity_write_dep("verify"))):
+    from services import draft_relations as DR
+    result = DR.reject(draft_id, operator=admin["username"], reason=req.reason)
+    if not result.get("ok"):
+        raise HTTPException(status_code=400, detail=result.get("error", "退回失败"))
+    return result
+
+
 @router.get("/health")
 def admin_health(admin: dict = Depends(auth.require_admin)):
     """运行时健康：复用 observability.snapshot()，零成本。"""

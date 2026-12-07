@@ -409,3 +409,14 @@ html.dark {
 
 /* 实体工作台（批1） */
 .entity-switch { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
+
+/* B6：批量导入向导步骤条 */
+.wz-steps { display: flex; gap: 6px; margin-bottom: 16px; }
+.wz-step {
+  flex: 1; text-align: center; padding: 8px 4px; border: 1px solid var(--line);
+  border-radius: 6px; font-size: 11.5px; color: var(--faint);
+}
+.wz-step.on { border-color: var(--gold); background: rgba(212,167,78,.1); color: var(--gold); font-weight: 600; }
+.wz-row { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; font-size: 12px; }
+.wz-row label { width: 76px; color: var(--faint); }
+.wz-unmatched { margin-top: 14px; border-top: 1px dashed var(--line); padding-top: 10px; }

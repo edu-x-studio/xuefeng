@@ -62,3 +62,15 @@ def test_index_mounts_entity_section():
 def test_styles_have_entity_switch():
     txt = (ADMIN / "styles.css").read_text(encoding="utf-8")
     assert ".entity-switch" in txt
+
+
+def test_import_wizard_wired():
+    """B6：批量导入向导组件、草稿 composable、列表页按钮接线。"""
+    editor = (ADMIN / "src/components/EntityEditor.js").read_text(encoding="utf-8")
+    assert "ImportWizard" in editor
+    assert "批量导入" in editor
+    assert "@generated" in editor
+    wizard = (ADMIN / "src/components/ImportWizard.js").read_text(encoding="utf-8")
+    assert "选来源" in wizard and "预览匹配" in wizard and "生成草稿" in wizard
+    drafts = (ADMIN / "src/composables/useDrafts.js").read_text(encoding="utf-8")
+    assert "/api/admin/drafts/preview" in drafts

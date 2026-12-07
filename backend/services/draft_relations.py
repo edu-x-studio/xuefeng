@@ -142,14 +142,25 @@ def confirm(draft_id: int, *, operator: str = "system", reason: str = "") -> dic
         bad = _valid_provenance(r)
         if bad:
             return {"ok": False, "error": bad}
-        # 写正式关系（投档线）
+        # 写正式关系（投档线）：同键已存在则更新，避免唯一约束冲突
         if r.relation_type == "school_line":
-            s.add(SchoolLine(
-                year=r.year, province=r.province, subject=r.subject,
-                university=r.entity_id, min_score=r.score, min_rank=r.rank,
-                source_url=r.source_url, data_source=r.source_tier or "official",
-                match_method="draft_confirm",
+            existing = s.scalar(select(SchoolLine).where(
+                SchoolLine.year == r.year, SchoolLine.province == r.province,
+                SchoolLine.subject == r.subject, SchoolLine.university == r.entity_id,
+                SchoolLine.group_code == "",
             ))
+            if existing:
+                existing.min_score, existing.min_rank = r.score, r.rank
+                existing.source_url = r.source_url
+                existing.data_source = r.source_tier or "official"
+                existing.match_method = "draft_confirm"
+            else:
+                s.add(SchoolLine(
+                    year=r.year, province=r.province, subject=r.subject,
+                    university=r.entity_id, min_score=r.score, min_rank=r.rank,
+                    source_url=r.source_url, data_source=r.source_tier or "official",
+                    match_method="draft_confirm",
+                ))
         r.status = "confirmed"
         r.decided_at = datetime.now(timezone.utc)
         r.decision_reason = reason or "核验通过转正式关系"

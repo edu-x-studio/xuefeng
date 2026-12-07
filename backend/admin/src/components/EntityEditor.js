@@ -5,6 +5,7 @@ import { ElMessage, ElMessageBox } from '../vue.js';
 import { api } from '../api.js';
 import { ENTITY_UI, ACTION_LABEL } from '../registry/entities.js';
 import { useEntities } from '../composables/useEntities.js';
+import { ImportWizard } from './ImportWizard.js';
 
 export const EntityEditor = defineComponent({
   name: 'EntityEditor',
@@ -14,6 +15,7 @@ export const EntityEditor = defineComponent({
     presetFilters: { type: Object, default: () => ({}) },
   },
   emits: ['navigate'],
+  components: { ImportWizard },
   setup(props, { emit }) {
     const E = useEntities();
 
@@ -27,7 +29,30 @@ export const EntityEditor = defineComponent({
     const editTargetId = ref('');
     const activeRelTab = ref('base');   // 详情关联数据 Tab
     const draftRows = ref([]);          // 采集草稿待核区（B6 注入）
+    const importVisible = ref(false);   // 批量导入向导
     function confirmDraft() { /* B7 接线：确认官方 → 写正式关系 + 审计 */ }
+
+    // B6：向导生成草稿 → 跳当前对象详情的关联 Tab，注入待核行
+    function onGenerated(payload) {
+      draftRows.value = (payload.items || []).map(r => ({
+        relation: '招生', target: `${r.province}·${r.year}`,
+        attr: `${r.min_score}/位次${r.min_rank}`,
+        source: r.source_url || '官方原表', id: null,
+      }));
+      openDetailByKey(E.rows.value[0]);
+    }
+    function openDetailByKey(row) {
+      const pk = E.meta.value?.pk || 'id';
+      const id = row ? (row[pk] ?? row.name ?? row.code) : (selected.value === 'university' ? '91002' : '');
+      if (!id) return;
+      activeRelTab.value = 'base';
+      E.loadDetail(selected.value, String(id)).then(() => {
+        detailVisible.value = true;
+        // 切到第一个关联 Tab（非 base），展示待核区
+        const rels = Object.keys(E.detail.value?.relations || {});
+        if (rels.length > 1) activeRelTab.value = rels[1];
+      });
+    }
 
     // 发现页：可管理实体 + 域分组
     const grouped = computed(() => {
@@ -125,7 +150,8 @@ export const EntityEditor = defineComponent({
 
     return {
       E, selected, ui, detailVisible, editVisible, editPayload, editReason,
-      editMode, editTargetId, activeRelTab, draftRows, confirmDraft, grouped, ACTION_LABEL,
+      editMode, editTargetId, activeRelTab, draftRows, confirmDraft, importVisible,
+      onGenerated, grouped, ACTION_LABEL,
       choose, refresh, applyFilters, resetFilters, gotoPage,
       openDetail, openEdit, submitEdit, renderCell, isLink, isProv, can,
     };
@@ -138,7 +164,10 @@ export const EntityEditor = defineComponent({
             <h3>实体工作台</h3>
             <p>按对象查看与维护数据；配置驱动，新增实体无需写新页面。</p>
           </div>
-          <el-button size="small" :loading="E.loading.value" @click="refresh">刷新</el-button>
+          <div style="display:flex;gap:8px">
+            <el-button size="small" @click="importVisible = true">批量导入</el-button>
+            <el-button size="small" :loading="E.loading.value" @click="refresh">刷新</el-button>
+          </div>
         </div>
         <div class="entity-switch">
           <span class="hint">当前实体：</span>
@@ -259,6 +288,9 @@ export const EntityEditor = defineComponent({
           <el-button type="primary" size="small" :loading="E.loading.value" @click="submitEdit">确认写库</el-button>
         </template>
       </el-dialog>
+
+      <import-wizard v-model="importVisible" :entity-key="selected"
+                     :entity-label="ui.columns.length ? selected : '对象'" @generated="onGenerated"></import-wizard>
     </div>
   `,
 });

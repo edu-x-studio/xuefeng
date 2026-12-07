@@ -1,5 +1,7 @@
 """管理端 rank 域路由（G5 从 admin.py 拆分）。"""
 
+from typing import Any
+
 from ._common import (  # noqa: F401
     ACQ,
     DBC,
@@ -76,7 +78,7 @@ from ._common import (  # noqa: F401
 
 
 @router.get("/rank-tables/provinces")
-def admin_rank_provinces(admin: dict = Depends(auth.require_admin)):
+def admin_rank_provinces(admin: dict = Depends(auth.require_admin)) -> dict[str, Any]:
     """31 省看板（含上次同步结果），管理端「按省一键同步」列表用。"""
     import rank_sync
 
@@ -84,7 +86,9 @@ def admin_rank_provinces(admin: dict = Depends(auth.require_admin)):
 
 
 @router.post("/rank-tables/sync")
-def admin_rank_sync(req: RankSyncRequest, admin: dict = Depends(auth.require_admin_ready)):
+def admin_rank_sync(
+    req: RankSyncRequest, admin: dict = Depends(auth.require_admin_ready)
+) -> dict[str, Any]:
     """按省一键同步：抓取 → 强校验 → 落盘 → （可选）写 rank_segments。
 
     与 CLI ``python -m rank_sync <省>`` 走**同一条** ``parse(year)`` 路径，
@@ -114,7 +118,7 @@ def admin_rank_sync(req: RankSyncRequest, admin: dict = Depends(auth.require_adm
 
 
 @router.get("/rank-tables/sync-status")
-def admin_rank_sync_status(admin: dict = Depends(auth.require_admin)):
+def admin_rank_sync_status(admin: dict = Depends(auth.require_admin)) -> dict[str, Any]:
     """上次同步结果台账（逐省逐年，含失败原因）。"""
     import rank_sync
 

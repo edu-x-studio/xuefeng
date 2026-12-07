@@ -1,5 +1,7 @@
 """管理端 system 域路由（G5 从 admin.py 拆分）。"""
 
+from typing import Any
+
 from ._common import (  # noqa: F401
     ACQ,
     DBC,
@@ -76,13 +78,15 @@ from ._common import (  # noqa: F401
 
 
 @router.get("/db-config")
-def db_config_state(admin: dict = Depends(auth.require_admin)):
+def db_config_state(admin: dict = Depends(auth.require_admin)) -> dict[str, Any]:
     """当前数据库配置（口令掩码）+ 各方言驱动可用性 + 上次应用结果。"""
     return DBC.state()
 
 
 @router.post("/db-config/test")
-def db_config_test(req: DbConfigRequest, admin: dict = Depends(auth.require_admin_ready)):
+def db_config_test(
+    req: DbConfigRequest, admin: dict = Depends(auth.require_admin_ready)
+) -> dict[str, Any]:
     """只试连：不改配置、不切换、不落盘。"""
     try:
         result = DBC.test_connection(req.model_dump())
@@ -92,7 +96,9 @@ def db_config_test(req: DbConfigRequest, admin: dict = Depends(auth.require_admi
 
 
 @router.post("/db-config/apply")
-def db_config_apply(req: DbConfigRequest, admin: dict = Depends(auth.require_admin_ready)):
+def db_config_apply(
+    req: DbConfigRequest, admin: dict = Depends(auth.require_admin_ready)
+) -> dict[str, Any]:
     """试连 → 落盘配置 → 切换连接 → 建表迁移播种（立即初始化并落盘数据）。"""
     try:
         result = DBC.apply_config(
@@ -111,7 +117,7 @@ def db_config_apply(req: DbConfigRequest, admin: dict = Depends(auth.require_adm
 
 
 @router.post("/db-config/reset")
-def db_config_reset(admin: dict = Depends(auth.require_admin_ready)):
+def db_config_reset(admin: dict = Depends(auth.require_admin_ready)) -> dict[str, Any]:
     """恢复默认 SQLite：清除落盘配置并重新初始化。"""
     result = DBC.reset_to_default(username=admin.get("username", ""))
     if not result.get("ok"):
@@ -120,7 +126,7 @@ def db_config_reset(admin: dict = Depends(auth.require_admin_ready)):
 
 
 @router.get("/overview")
-def overview(admin: dict = Depends(auth.require_admin)):
+def overview(admin: dict = Depends(auth.require_admin)) -> dict[str, Any]:
     counts = repo.university_counts()
     content = repo.content_counts()
     queries = repo.query_stats()
@@ -269,7 +275,7 @@ def overview(admin: dict = Depends(auth.require_admin)):
 
 
 @router.get("/meta")
-def meta(admin: dict = Depends(auth.require_admin)):
+def meta(admin: dict = Depends(auth.require_admin)) -> dict[str, Any]:
     with session_scope() as s:
         provinces = [
             r[0]
@@ -305,7 +311,7 @@ def meta(admin: dict = Depends(auth.require_admin)):
 
 
 @router.get("/health")
-def admin_health(admin: dict = Depends(auth.require_admin)):
+def admin_health(admin: dict = Depends(auth.require_admin)) -> dict[str, Any]:
     """运行时健康：复用 observability.snapshot()，零成本。"""
     from services import observability as OBS
 
@@ -314,7 +320,9 @@ def admin_health(admin: dict = Depends(auth.require_admin)):
 
 
 @router.get("/audit-actions")
-def admin_audit_actions(limit: int = 50, admin: dict = Depends(auth.require_admin)):
+def admin_audit_actions(
+    limit: int = 50, admin: dict = Depends(auth.require_admin)
+) -> dict[str, Any]:
     """操作审计聚合：复用 data_changes / login_attempts / 访问日志，零新表。"""
     from services import admin_auth as AU
     from services import data_versions as DV
@@ -332,7 +340,7 @@ def admin_audit_actions(limit: int = 50, admin: dict = Depends(auth.require_admi
 
 
 @router.get("/todos")
-def admin_todos(admin: dict = Depends(auth.require_admin)):
+def admin_todos(admin: dict = Depends(auth.require_admin)) -> dict[str, Any]:
     """今日待办：只读聚合地基/身份/源文件/军校/同步/资产缺口，单源失败降级。"""
     from services import admin_todos as TODOS
 
@@ -340,5 +348,5 @@ def admin_todos(admin: dict = Depends(auth.require_admin)):
 
 
 @router.get("/jobs")
-def list_jobs(limit: int = 20, admin: dict = Depends(auth.require_admin)):
+def list_jobs(limit: int = 20, admin: dict = Depends(auth.require_admin)) -> dict[str, Any]:
     return {"ok": True, "rows": repo.recent_jobs(limit)}

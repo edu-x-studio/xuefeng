@@ -1,5 +1,7 @@
 """管理端 sources 域路由（G5 从 admin.py 拆分）。"""
 
+from typing import Any
+
 from ._common import (  # noqa: F401
     ACQ,
     DBC,
@@ -76,7 +78,7 @@ from ._common import (  # noqa: F401
 
 
 @router.get("/sources")
-def sources(admin: dict = Depends(auth.require_admin)):
+def sources(admin: dict = Depends(auth.require_admin)) -> dict[str, Any]:
     """数据源文件状态：大小、更新时间、行数、是否待同步。"""
     specs = [
         (
@@ -151,13 +153,15 @@ def sources(admin: dict = Depends(auth.require_admin)):
 
 
 @router.get("/acquisition")
-def get_acquisition(admin: dict = Depends(auth.require_admin)):
+def get_acquisition(admin: dict = Depends(auth.require_admin)) -> dict[str, Any]:
     """采集台账矩阵：31 省 × 年份 × 数据类，登记状态 + 库内实测覆盖。"""
     return {"ok": True, **ACQ.matrix()}
 
 
 @router.post("/acquisition")
-def update_acquisition(req: AcquisitionUpdate, admin: dict = Depends(auth.require_admin_ready)):
+def update_acquisition(
+    req: AcquisitionUpdate, admin: dict = Depends(auth.require_admin_ready)
+) -> dict[str, Any]:
     """登记/更新一格采集进度（录取季逐格补录，缺哪补哪）。"""
     result = ACQ.upsert(
         req.year,
@@ -181,25 +185,27 @@ def source_archive_list(
     status: str = Query(default=""),
     category: str = Query(default=""),
     admin: dict = Depends(auth.require_admin),
-):
+) -> dict[str, Any]:
     """源文件待办列表：缺口行带可点考试院链接 + 已存证文件，供人工处理。"""
     return SA.list_artifacts(province=province, year=year, status=status, category=category)
 
 
 @router.get("/source-archive/summary")
-def source_archive_summary(admin: dict = Depends(auth.require_admin)):
+def source_archive_summary(admin: dict = Depends(auth.require_admin)) -> dict[str, Any]:
     """待办概览：总数 / 待人工 / 已存证文件数。"""
     return SA.summary()
 
 
 @router.post("/source-archive/scan")
-def source_archive_scan(admin: dict = Depends(auth.require_admin_ready)):
+def source_archive_scan(admin: dict = Depends(auth.require_admin_ready)) -> dict[str, Any]:
     """扫描全国缺口并登记待办（幂等、不联网，从适配器注册事实补可点链接）。"""
     return SA.scan_gaps()
 
 
 @router.post("/source-archive/{artifact_id}/fetch")
-def source_archive_fetch(artifact_id: int, admin: dict = Depends(auth.require_admin_ready)):
+def source_archive_fetch(
+    artifact_id: int, admin: dict = Depends(auth.require_admin_ready)
+) -> dict[str, Any]:
     """受控抓取该待办的原始文件落库存证（单条隔离失败，不 OCR、不自动当数据）。"""
     res = SA.fetch_and_archive(artifact_id)
     if not res.get("ok"):
@@ -210,7 +216,7 @@ def source_archive_fetch(artifact_id: int, admin: dict = Depends(auth.require_ad
 @router.post("/source-archive/{artifact_id}/status")
 def source_archive_mark(
     artifact_id: int, req: ArtifactMark, admin: dict = Depends(auth.require_admin_ready)
-):
+) -> dict[str, Any]:
     """人工回写处理状态与备注。"""
     res = SA.mark(artifact_id, status=req.status, note=req.note, operator=admin["username"])
     if not res.get("ok"):
@@ -219,7 +225,9 @@ def source_archive_mark(
 
 
 @router.get("/source-archive/{artifact_id}/file")
-def source_archive_file(artifact_id: int, admin: dict = Depends(auth.require_admin_flexible)):
+def source_archive_file(
+    artifact_id: int, admin: dict = Depends(auth.require_admin_flexible)
+) -> FileResponse:
     """下载已存证的原始文件（安全路径解析，拒绝目录穿越）。"""
     found = SA.file_for(artifact_id)
     if not found:

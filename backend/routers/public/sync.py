@@ -1,5 +1,7 @@
 """公开 API sync 域路由（G5 从 main.py 拆分）。"""
 
+from typing import Any
+
 from fastapi import APIRouter, HTTPException, Request
 
 from services import client_sync as CLS
@@ -14,7 +16,7 @@ router = APIRouter()
 
 
 @router.post("/api/client-sync")
-def client_sync(req: ClientSyncRequest, request: Request):
+def client_sync(req: ClientSyncRequest, request: Request) -> dict[str, Any]:
     """前端「未同步提示 → 立即同步」的受控入口。
 
     复用 admin 同款固定源同步引擎，但带开关 / 单 IP 限流 / 白名单 / 审计留痕。
@@ -31,6 +33,6 @@ def client_sync(req: ClientSyncRequest, request: Request):
 
 
 @router.get("/api/client-sync/catalog")
-def client_sync_catalog():
+def client_sync_catalog() -> dict[str, Any]:
     """前端按需同步：返回可同步的数据类与开关/限流状态（只读，前端据此决定显示按钮）。"""
     return CLS.catalog()

@@ -28,6 +28,7 @@ FastAPI 应用，提供：
 """
 
 import os
+from typing import Any
 
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
@@ -128,14 +129,14 @@ app.include_router(employment.router)
 
 
 @app.get("/", include_in_schema=False)
-def root():
+def root() -> Any:
     if DISABLE_ADMIN:
         return {"app": "懂分帝 · 公开 API", "docs": "/docs", "health": "/api/health"}
     return RedirectResponse("/admin")
 
 
 @app.get("/api/health")
-def health():
+def health() -> dict[str, Any]:
     try:
         from db.database import active_url_source, database_url
 

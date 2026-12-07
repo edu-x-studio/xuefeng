@@ -1,5 +1,7 @@
 """管理端 entities 域路由（G5 从 admin.py 拆分）。"""
 
+from typing import Any
+
 from ._common import (  # noqa: F401
     ACQ,
     DBC,
@@ -76,7 +78,7 @@ from ._common import (  # noqa: F401
 
 
 @router.get("/foundation")
-def admin_foundation(admin: dict = Depends(auth.require_admin)):
+def admin_foundation(admin: dict = Depends(auth.require_admin)) -> dict[str, Any]:
     """G0–G4 九类地基真实覆盖（只读聚合，逐项隔离失败）。"""
     from services import foundation as FD
 
@@ -84,7 +86,7 @@ def admin_foundation(admin: dict = Depends(auth.require_admin)):
 
 
 @router.get("/warehouse")
-def admin_warehouse(admin: dict = Depends(auth.require_admin)):
+def admin_warehouse(admin: dict = Depends(auth.require_admin)) -> dict[str, Any]:
     """落库状态审计（L0–L4）：DB 副本 vs JSON 真源行数对比（只读）。"""
     from services import warehouse as WH
 
@@ -92,7 +94,7 @@ def admin_warehouse(admin: dict = Depends(auth.require_admin)):
 
 
 @router.get("/majors")
-def admin_majors(admin: dict = Depends(auth.require_admin)):
+def admin_majors(admin: dict = Depends(auth.require_admin)) -> dict[str, Any]:
     """专业库管理（D3）：212 专业逐条口径 + 覆盖统计，读权威表。"""
     from services import major_catalog as MC
 
@@ -100,7 +102,9 @@ def admin_majors(admin: dict = Depends(auth.require_admin)):
 
 
 @router.post("/majors/{name}/code")
-def admin_major_set_code(name: str, req: MajorCodePatch, admin: dict = Depends(auth.require_admin)):
+def admin_major_set_code(
+    name: str, req: MajorCodePatch, admin: dict = Depends(auth.require_admin)
+) -> dict[str, Any]:
     """管理端补码/修正专业口径：写权威表 + data_changes（无码不能清待核）。"""
     from services import major_catalog as MC
 
@@ -118,7 +122,7 @@ def admin_major_set_code(name: str, req: MajorCodePatch, admin: dict = Depends(a
 
 
 @router.get("/ground-rules")
-def admin_ground_rules(admin: dict = Depends(auth.require_admin)):
+def admin_ground_rules(admin: dict = Depends(auth.require_admin)) -> dict[str, Any]:
     """D4：地基口径只读清单（读权威表）：每个 namespace 的规模/来源/更新时间。"""
     from services import authoritative as AUTH
 
@@ -140,7 +144,9 @@ def admin_ground_rules(admin: dict = Depends(auth.require_admin)):
 
 
 @router.get("/ground-rules/{namespace}")
-def admin_ground_rule_detail(namespace: str, admin: dict = Depends(auth.require_admin)):
+def admin_ground_rule_detail(
+    namespace: str, admin: dict = Depends(auth.require_admin)
+) -> dict[str, Any]:
     """D4：单个地基口径完整文档（供查看/编辑），读权威表。"""
     from services import authoritative as AUTH
 
@@ -160,7 +166,7 @@ def admin_ground_rule_detail(namespace: str, admin: dict = Depends(auth.require_
 @router.post("/ground-rules/{namespace}")
 def admin_ground_rule_save(
     namespace: str, req: GroundRulePatch, admin: dict = Depends(auth.require_admin)
-):
+) -> dict[str, Any]:
     """D4：保存地基口径文档：写权威表 + data_changes 审计。"""
     from services import authoritative as AUTH
 
@@ -194,7 +200,7 @@ def admin_ground_rule_save(
 
 
 @router.get("/dictionary")
-def admin_dictionary(admin: dict = Depends(auth.require_admin)):
+def admin_dictionary(admin: dict = Depends(auth.require_admin)) -> dict[str, Any]:
     """原型 dict 页：6 类 26 项数据字典只读聚合视图。
 
     可编辑项（editable=True）复用 POST /ground-rules/{namespace} 写入并留审计；
@@ -210,7 +216,7 @@ def admin_dictionary(admin: dict = Depends(auth.require_admin)):
 
 
 @router.get("/military")
-def admin_military(admin: dict = Depends(auth.require_admin)):
+def admin_military(admin: dict = Depends(auth.require_admin)) -> dict[str, Any]:
     """G3a 军校证据矩阵（v3）：三源实例 + 逐校 claims/resolution/links + 汇总。
 
     兼容旧字段（with_source/duplicate_names 等）供既有卡片展示；
@@ -259,7 +265,7 @@ def admin_military(admin: dict = Depends(auth.require_admin)):
 @router.post("/military/{code}/evidence")
 def admin_military_evidence(
     code: str, req: MilitaryEvidencePatch, admin: dict = Depends(auth.require_admin)
-):
+) -> dict[str, Any]:
     """管理操作：补链接/补源 URL/改裁决 winner（写回 registry v3，可审计）。"""
     from services import military_graph as MG
 
@@ -278,7 +284,7 @@ def admin_military_evidence(
 
 
 @router.post("/military/{code}/archive")
-def admin_military_archive(code: str, admin: dict = Depends(auth.require_admin)):
+def admin_military_archive(code: str, admin: dict = Depends(auth.require_admin)) -> dict[str, Any]:
     """管理操作：触发该校逐校官方链接的源文件抓取存证（复用 source_archive）。"""
     from services import military_graph as MG
     from services import source_archive as SA
@@ -326,7 +332,7 @@ def admin_military_archive(code: str, admin: dict = Depends(auth.require_admin))
 
 
 @router.get("/military/scores")
-def admin_military_scores(admin: dict = Depends(auth.require_admin)):
+def admin_military_scores(admin: dict = Depends(auth.require_admin)) -> dict[str, Any]:
     """军校录取分核验：全部转录行 + 官方/参考分布 + 特控线校验。"""
     from services import military_scores as MS
 
@@ -334,7 +340,9 @@ def admin_military_scores(admin: dict = Depends(auth.require_admin)):
 
 
 @router.post("/military/scores")
-def admin_add_military_score(req: MilitaryScoreIn, admin: dict = Depends(auth.require_admin)):
+def admin_add_military_score(
+    req: MilitaryScoreIn, admin: dict = Depends(auth.require_admin)
+) -> dict[str, Any]:
     """管理端补录一条军校分数；无官方来源 URL 拒收，不臆造。"""
     from services import military_scores as MS
 
@@ -359,7 +367,7 @@ def admin_add_military_score(req: MilitaryScoreIn, admin: dict = Depends(auth.re
 
 
 @router.get("/core-fields")
-def admin_core_fields(admin: dict = Depends(auth.require_admin)):
+def admin_core_fields(admin: dict = Depends(auth.require_admin)) -> dict[str, Any]:
     """F0-F2 核心字段落库概览：官网分层覆盖 / 公安司法身份 / 主管类别分布 / 待核队列。
 
     只读聚合，复用 unified_universities.coverage / data_contract 契约 / source_archive 待办。
@@ -389,7 +397,7 @@ def admin_core_fields(admin: dict = Depends(auth.require_admin)):
 
 
 @router.get("/police")
-def admin_police(admin: dict = Depends(auth.require_admin)):
+def admin_police(admin: dict = Depends(auth.require_admin)) -> dict[str, Any]:
     """F1 公安院校核验：公安类/司法类逐所展示官网/主管类别/别名/资格提示。"""
     from services import police_graph as PG
 
@@ -397,13 +405,13 @@ def admin_police(admin: dict = Depends(auth.require_admin)):
 
 
 @router.get("/data-quality")
-def data_quality_report(admin: dict = Depends(auth.require_admin)):
+def data_quality_report(admin: dict = Depends(auth.require_admin)) -> dict[str, Any]:
     """一键体检：官方覆盖 / 溯源台账 / 落地区待办 / 位次交叉校验复检 / 跨年突变 / 种子一致性。"""
     return {"ok": True, **DQ.health_report()}
 
 
 @router.get("/entities")
-def unified_entities(admin: dict = Depends(auth.require_admin)):
+def unified_entities(admin: dict = Depends(auth.require_admin)) -> dict[str, Any]:
     """可管理实体清单（发现页/编辑器用）。"""
     from services import entity_registry as ER
 
@@ -417,7 +425,7 @@ def unified_entity_list(
     page: int = 1,
     page_size: int = 20,
     admin: dict = Depends(auth.require_admin),
-):
+) -> dict[str, Any]:
     """统一实体列表：q 关键字 + filters（额外查询参数）→ 分页。"""
     from services import entity_registry as ER
 
@@ -425,7 +433,9 @@ def unified_entity_list(
 
 
 @router.get("/entities/{key}/{entity_id}")
-def unified_entity_detail(key: str, entity_id: str, admin: dict = Depends(auth.require_admin)):
+def unified_entity_detail(
+    key: str, entity_id: str, admin: dict = Depends(auth.require_admin)
+) -> dict[str, Any]:
     """统一实体详情 + 血统摘要。"""
     from services import entity_registry as ER
 
@@ -438,7 +448,7 @@ def unified_entity_edit(
     entity_id: str,
     req: EntityEditRequest,
     admin: dict = Depends(_entity_write_dep("edit")),
-):
+) -> dict[str, Any]:
     """统一实体编辑：分发到原 service，写库 + data_changes 审计。"""
     from services import entity_registry as ER
 
@@ -456,7 +466,7 @@ def unified_entity_verify(
     entity_id: str,
     req: EntityEditRequest,
     admin: dict = Depends(_entity_write_dep("verify")),
-):
+) -> dict[str, Any]:
     """统一实体核验：分发到原 service；无来源/无有效值时被原 service 硬拒绝。"""
     from services import entity_registry as ER
 

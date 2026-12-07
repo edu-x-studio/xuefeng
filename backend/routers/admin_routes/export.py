@@ -78,7 +78,7 @@ from ._common import (  # noqa: F401
 @router.get("/export/health-snapshot.json")
 def export_health_snapshot(
     token: str | None = Query(default=None), admin: dict = Depends(auth.require_admin_flexible)
-):
+) -> StreamingResponse:
     """阶段三：把 data_quality 体检报告导出为可归档的「数据健康快照」JSON。
 
     带版本元数据与口径声明，便于留档/对比/审计；内容与 /api/admin/data-quality 同源，
@@ -108,7 +108,7 @@ def export_health_snapshot(
 @router.get("/export/universities.csv")
 def export_universities(
     token: str | None = Query(default=None), admin: dict = Depends(auth.require_admin_flexible)
-):
+) -> StreamingResponse:
     result = repo.universities(limit=1000, offset=0)
     total = result["total_matched"]
     rows = []
@@ -162,7 +162,7 @@ def export_universities(
 @router.get("/export/baselines.csv")
 def export_baselines(
     token: str | None = Query(default=None), admin: dict = Depends(auth.require_admin_flexible)
-):
+) -> StreamingResponse:
     rows = repo.baseline_rows()
     buf = io.StringIO()
     writer = csv.writer(buf)

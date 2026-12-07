@@ -1,5 +1,7 @@
 """公开 API verify 域路由（G5 从 main.py 拆分）。"""
 
+from typing import Any
+
 from fastapi import APIRouter, HTTPException, Query
 
 from db import repository as repo
@@ -20,7 +22,7 @@ router = APIRouter()
 
 
 @router.post("/api/verify")
-def verify(req: VerifyRequest):
+def verify(req: VerifyRequest) -> dict[str, Any]:
     major = next((m for m in C.MAJORS if m["name"] == req.major_name), None)
     if not major:
         raise HTTPException(status_code=404, detail=f"未找到专业：{req.major_name}")
@@ -41,7 +43,7 @@ def verify(req: VerifyRequest):
 
 
 @router.post("/api/verify/batch")
-def verify_batch(req: VerifyBatchRequest):
+def verify_batch(req: VerifyBatchRequest) -> dict[str, Any]:
     """P1→P2 打通：一次核验多个专业（诊断画布的推荐方向 / 数据侧冲稳保列表）。
 
     结果按「冲突 → 需谨慎 → 一致」排序，让用户先看风险项。
@@ -88,7 +90,7 @@ def verify_batch(req: VerifyBatchRequest):
 
 
 @router.get("/api/equiv/years")
-def equiv_years(province: str, subject: str):
+def equiv_years(province: str, subject: str) -> dict[str, Any]:
     """某省/科类可用年份：官方省控线年 + 估算基线年 + 可选的一分一段表年。"""
     return {
         "ok": True,
@@ -99,7 +101,9 @@ def equiv_years(province: str, subject: str):
 
 
 @router.get("/api/equiv/curve")
-def equiv_curve(province: str, subject: str, year: int = Query(..., ge=2000, le=2100)):
+def equiv_curve(
+    province: str, subject: str, year: int = Query(..., ge=2000, le=2100)
+) -> dict[str, Any]:
     """某年「位次 → 分数」锚点曲线（一分一段的稀疏近似）。"""
     r = E.curve(province, subject, year)
     if not r["ok"]:
@@ -116,7 +120,7 @@ def equiv_convert(
     score: float = Query(None, ge=0, le=750),
     rank: int = Query(None, ge=1, le=A.MAX_USER_RANK),
     method: str = Query("rank", pattern="^(rank|percentile)$"),
-):
+) -> dict[str, Any]:
     """跨年等位分换算：分数/位次 → 目标年的等效分数与位次。
 
     score 与 rank 至少给一个（同时给出以 rank 为准）。
@@ -137,7 +141,9 @@ def equiv_convert(
 
 
 @router.get("/api/verdict")
-def verdict(province: str, subject: str, user_rank: int = Query(..., gt=0, le=A.MAX_USER_RANK)):
+def verdict(
+    province: str, subject: str, user_rank: int = Query(..., gt=0, le=A.MAX_USER_RANK)
+) -> dict[str, Any]:
     """位次 → 一句判断 + 放弃/主攻/保底三个动作。
 
     与 `/api/recommend/schools` 的区别：那个给「池子」，这个给「结论」。
@@ -168,7 +174,7 @@ def recommend_schools(
     category: str | None = None,
     q: str | None = None,
     prefer_local: bool = True,
-):
+) -> dict[str, Any]:
     """按位次给出 冲/稳/保 三档院校清单（教育部 2868 所名单 + 各省批次门槛位次）。"""
     r = R.recommend_schools(
         province=province,

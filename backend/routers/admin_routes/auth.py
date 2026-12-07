@@ -1,5 +1,7 @@
 """管理端 auth 域路由（G5 从 admin.py 拆分）。"""
 
+from typing import Any
+
 from ._common import (  # noqa: F401
     ACQ,
     DBC,
@@ -76,7 +78,7 @@ from ._common import (  # noqa: F401
 
 
 @router.post("/login")
-def login(req: LoginRequest, request: Request):
+def login(req: LoginRequest, request: Request) -> dict[str, Any]:
     """账号密码登录：失败限流锁定（默认 5 次/5 分钟 → 锁 15 分钟），成功/失败均留审计。"""
     ip = (request.client.host if request.client else "") or ""
     ua = request.headers.get("user-agent", "")
@@ -97,20 +99,20 @@ def login(req: LoginRequest, request: Request):
 
 
 @router.get("/login-attempts")
-def login_attempts(limit: int = 50, admin: dict = Depends(auth.require_admin)):
+def login_attempts(limit: int = 50, admin: dict = Depends(auth.require_admin)) -> dict[str, Any]:
     """最近登录审计（成功/失败/锁定），用于排查异常登录。"""
     return {"ok": True, "rows": auth.recent_attempts(max(1, min(limit, 200)))}
 
 
 @router.get("/me")
-def me(admin: dict = Depends(auth.require_admin)):
+def me(admin: dict = Depends(auth.require_admin)) -> dict[str, Any]:
     return {"ok": True, "user": auth.admin_profile(admin["username"])}
 
 
 @router.post("/change-password")
 def change_password(
     req: ChangePasswordRequest, request: Request, admin: dict = Depends(auth.require_admin)
-):
+) -> dict[str, Any]:
     """改密后旧令牌立即失效；响应返回新令牌，页面可直接续用。"""
     ip = (request.client.host if request.client else "") or ""
     result = auth.change_password(admin["username"], req.old_password, req.new_password, ip=ip)
@@ -120,7 +122,7 @@ def change_password(
 
 
 @router.get("/accounts")
-def accounts(admin: dict = Depends(auth.require_admin)):
+def accounts(admin: dict = Depends(auth.require_admin)) -> dict[str, Any]:
     with session_scope() as s:
         rows = s.scalars(select(AdminUser)).all()
         return {

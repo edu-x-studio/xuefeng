@@ -1,5 +1,7 @@
 """管理端 drafts 域路由（G5 从 admin.py 拆分）。"""
 
+from typing import Any
+
 from ._common import (  # noqa: F401
     ACQ,
     DBC,
@@ -83,7 +85,7 @@ async def draft_preview(
     subject: str | None = Form(None),
     source_url: str = Form(""),
     admin: dict = Depends(auth.require_admin_ready),
-):
+) -> dict[str, Any]:
     """采集预览：只解析匹配，绝不写库。冲突行走「去补院校」重跑。"""
     raw = await file.read()
     if not raw:
@@ -97,7 +99,7 @@ async def draft_preview(
 
 
 @router.post("/drafts")
-def draft_create(req: DraftCreateRequest, admin: dict = Depends(_draft_dep())):
+def draft_create(req: DraftCreateRequest, admin: dict = Depends(_draft_dep())) -> dict[str, Any]:
     """生成草稿关系（写 draft_relations，不写正式表）。"""
     from services import draft_relations as DR
 
@@ -119,7 +121,7 @@ def draft_list(
     status: str = "draft",
     limit: int = 100,
     admin: dict = Depends(auth.require_admin),
-):
+) -> dict[str, Any]:
     from services import draft_relations as DR
 
     return {
@@ -131,7 +133,9 @@ def draft_list(
 
 
 @router.post("/drafts/{draft_id}/confirm")
-def draft_confirm(draft_id: int, req: DraftDecisionRequest, admin: dict = Depends(_draft_dep())):
+def draft_confirm(
+    draft_id: int, req: DraftDecisionRequest, admin: dict = Depends(_draft_dep())
+) -> dict[str, Any]:
     """核验通过：血统硬校验 → 写正式关系 + 审计。"""
     from services import draft_relations as DR
 
@@ -142,7 +146,9 @@ def draft_confirm(draft_id: int, req: DraftDecisionRequest, admin: dict = Depend
 
 
 @router.post("/drafts/{draft_id}/reject")
-def draft_reject(draft_id: int, req: DraftDecisionRequest, admin: dict = Depends(_draft_dep())):
+def draft_reject(
+    draft_id: int, req: DraftDecisionRequest, admin: dict = Depends(_draft_dep())
+) -> dict[str, Any]:
     from services import draft_relations as DR
 
     result = DR.reject(draft_id, operator=admin["username"], reason=req.reason)

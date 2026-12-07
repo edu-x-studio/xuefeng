@@ -1,5 +1,7 @@
 """公开 API content 域路由（G5 从 main.py 拆分）。"""
 
+from typing import Any
+
 from fastapi import APIRouter
 
 from services import admission as A
@@ -15,7 +17,7 @@ router = APIRouter()
 
 
 @router.get("/api/content")
-def get_content():
+def get_content() -> dict[str, Any]:
     return {
         "APP_VERSION": C.APP_VERSION,
         "DATA_DATE": C.DATA_DATE,
@@ -26,7 +28,7 @@ def get_content():
 
 
 @router.get("/api/content/bundle")
-def get_content_bundle():
+def get_content_bundle() -> dict[str, Any]:
     """前端内容聚合端点：一次返回前端 ensureContent() 所需全部字段。
 
     数据全部来自行级表（content 模块从 majors/resources/questions/content_sources
@@ -50,12 +52,12 @@ def get_content_bundle():
 
 
 @router.get("/api/majors")
-def get_majors(cat: str = "all"):
+def get_majors(cat: str = "all") -> dict[str, Any]:
     majors = C.MAJORS if cat == "all" else [m for m in C.MAJORS if m["cat"] == cat]
     return {"count": len(majors), "majors": majors}
 
 
 @router.get("/api/resources")
-def get_resources(cat: str = "all"):
+def get_resources(cat: str = "all") -> dict[str, Any]:
     res = C.RESOURCES if cat == "all" else [r for r in C.RESOURCES if r["cat"] == cat]
     return {"count": len(res), "resources": res}

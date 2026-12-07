@@ -1,5 +1,7 @@
 """管理端 data 域路由（G5 从 admin.py 拆分）。"""
 
+from typing import Any
+
 from ._common import (  # noqa: F401
     ACQ,
     DBC,
@@ -81,7 +83,7 @@ def list_baselines(
     subject: str | None = None,
     year: int | None = None,
     admin: dict = Depends(auth.require_admin),
-):
+) -> dict[str, Any]:
     active = repo.active_year()
     rows = repo.baseline_rows(province, subject, int(year) if year else active)
     return {
@@ -94,13 +96,17 @@ def list_baselines(
 
 
 @router.get("/versions")
-def list_versions(dataset: str = "admission", admin: dict = Depends(auth.require_admin)):
+def list_versions(
+    dataset: str = "admission", admin: dict = Depends(auth.require_admin)
+) -> dict[str, Any]:
     """数据版本总览：生效年份 + 各年份状态 + 待更新清单 + 最近变更。"""
     return DV.status(dataset)
 
 
 @router.post("/versions/clone")
-def clone_version(req: CloneRequest, admin: dict = Depends(auth.require_admin_ready)):
+def clone_version(
+    req: CloneRequest, admin: dict = Depends(auth.require_admin_ready)
+) -> dict[str, Any]:
     """以某一年为蓝本创建新年度草稿（年度更新第一步）。"""
     result = DV.clone_year(
         req.from_year, req.to_year, dataset=req.dataset, operator=admin["username"], note=req.note
@@ -113,7 +119,7 @@ def clone_version(req: CloneRequest, admin: dict = Depends(auth.require_admin_re
 @router.post("/versions/{year}/validate")
 def validate_version(
     year: int, dataset: str = "admission", admin: dict = Depends(auth.require_admin)
-):
+) -> dict[str, Any]:
     """发布前校验（覆盖、数值、单调性、来源、同比波动）。"""
     return DV.validate_year(year, dataset)
 
@@ -121,7 +127,7 @@ def validate_version(
 @router.post("/versions/{year}/publish")
 def publish_version(
     year: int, req: PublishRequest | None = None, admin: dict = Depends(auth.require_admin_ready)
-):
+) -> dict[str, Any]:
     req = req or PublishRequest()
     result = DV.publish_year(year, dataset=req.dataset, operator=admin["username"], force=req.force)
     if not result.get("ok"):
@@ -132,7 +138,7 @@ def publish_version(
 @router.post("/versions/{year}/rollback")
 def rollback_version(
     year: int, req: RollbackRequest | None = None, admin: dict = Depends(auth.require_admin_ready)
-):
+) -> dict[str, Any]:
     req = req or RollbackRequest()
     result = DV.rollback(req.dataset, year, operator=admin["username"], reason=req.reason)
     if not result.get("ok"):
@@ -143,7 +149,7 @@ def rollback_version(
 @router.get("/versions/{year}/pending")
 def pending_updates(
     year: int | None = None, dataset: str = "admission", admin: dict = Depends(auth.require_admin)
-):
+) -> dict[str, Any]:
     """待更新清单（沿用往年值的行，按省份聚合）。"""
     return DV.pending_updates(year, dataset)
 
@@ -151,7 +157,7 @@ def pending_updates(
 @router.patch("/baselines/{row_id}")
 def patch_baseline(
     row_id: int, req: BaselinePatch, admin: dict = Depends(auth.require_admin_ready)
-):
+) -> dict[str, Any]:
     """单条基线补丁（单年数据修正），逐字段留痕。"""
     result = DV.patch_baseline(
         row_id,
@@ -166,7 +172,9 @@ def patch_baseline(
 
 
 @router.post("/baselines")
-def create_baseline(req: BaselineCreate, admin: dict = Depends(auth.require_admin_ready)):
+def create_baseline(
+    req: BaselineCreate, admin: dict = Depends(auth.require_admin_ready)
+) -> dict[str, Any]:
     """补录缺失的基线行。"""
     result = DV.create_baseline(req.model_dump(), operator=admin["username"], reason=req.reason)
     if not result.get("ok"):
@@ -180,12 +188,12 @@ def list_changes(
     year: int | None = None,
     limit: int = 50,
     admin: dict = Depends(auth.require_admin),
-):
+) -> dict[str, Any]:
     return {"ok": True, "rows": DV.changes(dataset, year, limit)}
 
 
 @router.post("/changes/{change_id}/undo")
-def undo_change(change_id: int, admin: dict = Depends(auth.require_admin_ready)):
+def undo_change(change_id: int, admin: dict = Depends(auth.require_admin_ready)) -> dict[str, Any]:
     result = DV.undo_change(change_id, operator=admin["username"])
     if not result.get("ok"):
         raise HTTPException(status_code=400, detail=result.get("error"))
@@ -195,18 +203,18 @@ def undo_change(change_id: int, admin: dict = Depends(auth.require_admin_ready))
 @router.get("/events")
 def list_events(
     limit: int = 50, kind: str | None = None, admin: dict = Depends(auth.require_admin)
-):
+) -> dict[str, Any]:
     return {"ok": True, "rows": repo.recent_events(limit, kind), "stats": repo.query_stats()}
 
 
 @router.get("/sync/targets")
-def sync_targets(admin: dict = Depends(auth.require_admin)):
+def sync_targets(admin: dict = Depends(auth.require_admin)) -> dict[str, Any]:
     """同步目标清单（含 pipeline 类外部数据源任务）与各自最近一次执行记录。"""
     return DS.targets_catalog()
 
 
 @router.post("/sync")
-def sync(req: SyncRequest, admin: dict = Depends(auth.require_admin_ready)):
+def sync(req: SyncRequest, admin: dict = Depends(auth.require_admin_ready)) -> dict[str, Any]:
     """执行同步。seed 类直接播种；pipeline 类先跑 ingest/build 脚本再播种，逐个目标留痕。"""
     result = DS.run(req.targets, force=req.force, refresh=req.refresh, operator=admin["username"])
     if not result.get("ok") and not result.get("results"):
@@ -227,7 +235,7 @@ def list_universities(
     page: int = 1,
     page_size: int = 20,
     admin: dict = Depends(auth.require_admin),
-):
+) -> dict[str, Any]:
     page = max(1, page)
     page_size = max(1, min(page_size, 200))
     # 军校维度：军校不在教育部普通高校库（DB University 表），走统一院校服务。
@@ -404,7 +412,7 @@ def list_universities(
 
 
 @router.get("/universities/identity-counts")
-def university_identity_counts(admin: dict = Depends(auth.require_admin)):
+def university_identity_counts(admin: dict = Depends(auth.require_admin)) -> dict[str, Any]:
     """院校 5 档身份视图计数（全部/军校/公安/司法/985211）。
 
     统一院校表单源，运行时从 UU 过滤计数，不硬编码。前端身份 tab 用此显示每档条数。

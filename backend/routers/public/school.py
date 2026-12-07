@@ -1,5 +1,7 @@
 """公开 API school 域路由（G5 从 main.py 拆分）。"""
 
+from typing import Any
+
 from fastapi import APIRouter, HTTPException, Query
 
 from db import repository as repo
@@ -26,7 +28,7 @@ def universities(
     nature: str | None = None,
     limit: int = 500,
     offset: int = 0,
-):
+) -> dict[str, Any]:
     """全国普通高等学校静态总表（教育部官方名单，2868 所：本科 1308 + 专科 1560）。
 
     可按 省(province)/层次(tier: 985|211|dfc)/门类(category)/办学层次(level: 本科|专科)/
@@ -54,7 +56,7 @@ def school_lines(
     university: str | None = None,
     year: int | None = None,
     limit: int = Query(100, ge=1, le=1000),
-):
+) -> dict[str, Any]:
     """院校投档线查询：某省/科类下逐校（可到专业组）的最低分与最低位次。
 
     数据来自管理端导入的各省投档表；未导入时返回空列表（前端应回退到层次估算）。
@@ -65,7 +67,7 @@ def school_lines(
 
 
 @router.get("/api/school-lines/coverage")
-def school_lines_coverage():
+def school_lines_coverage() -> dict[str, Any]:
     """院校投档线覆盖概况：按年份统计行数、覆盖省份与院校数。"""
     return SL.coverage()
 
@@ -78,7 +80,7 @@ def same_rank_schools(
     year: int = Query(None, ge=2000, le=2100),
     delta: int = Query(3000, ge=500, le=50000),
     limit: int = Query(30, ge=1, le=100),
-):
+) -> dict[str, Any]:
     """同分去向：按位次区间查「同分考生实际去了哪些院校」（复用投档线，零新数据源）。
 
     年份缺省取该省最新有数据的年份；每行标注 official / estimated_real 口径。
@@ -91,6 +93,6 @@ def same_rank_schools(
 
 
 @router.get("/api/same-rank/coverage")
-def same_rank_coverage():
+def same_rank_coverage() -> dict[str, Any]:
     """同分去向可用性：哪些省/年份有逐校投档线。"""
     return SR.coverage()

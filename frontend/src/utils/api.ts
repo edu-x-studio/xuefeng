@@ -1,6 +1,8 @@
 import { resolveDemo } from "./demoData.ts";
 import { API_BASE as CONFIG_API_BASE } from "../config.ts";
 import { STORAGE_KEYS } from "./storage.ts";
+// S9：仅类型导入（编译期擦除，Node 零依赖测试不受影响），用相对路径避免 @ 别名解析失败
+import type { VerifyResult, VerifyBatchResult, VerdictResult, RecommendResult } from "../types/index.ts";
 
 // 后端 API 封装：调用 Python FastAPI 后端（P2 数据层）。
 //
@@ -52,13 +54,13 @@ function rawRequest(method: any, path: string, data?: any): Promise<unknown> {
 }
 
 // 统一入口：演示模式优先；否则走真实后端；任何失败都返回友好报错。
-async function request(method: string, path: string, data?: unknown): Promise<unknown> {
+async function request<T = unknown>(method: string, path: string, data?: unknown): Promise<T> {
   if (isDemo()) {
     const d = resolveDemo(method, path, data);
-    if (d !== undefined) return d;
+    if (d !== undefined) return d as T;
     throw new Error("演示模式暂未覆盖该功能，请连接后端后使用");
   }
-  return rawRequest(method, path, data);
+  return rawRequest(method, path, data) as Promise<T>;
 }
 
 export const api = {
@@ -68,10 +70,10 @@ export const api = {
   health: () => request("GET", "/api/health"),
   search: (province: string, subject: string, user_rank: number, limit = 20) =>
     request("GET", `/api/admission/search`, { province, subject, user_rank, limit }),
-  verify: (payload: unknown) => request("POST", "/api/verify", payload),
+  verify: (payload: unknown) => request<VerifyResult>("POST", "/api/verify", payload),
   // P1→P2 打通：一次核验多个专业（画布推荐方向 / 冲稳保列表）
   verifyBatch: (province: string, subject: string, user_rank: number, major_names: string[]) =>
-    request("POST", "/api/verify/batch", { province, subject, user_rank, major_names }),
+    request<VerifyBatchResult>("POST", "/api/verify/batch", { province, subject, user_rank, major_names }),
   // C2 等位分换算：跨年换算分数/位次
   equivYears: (province: string, subject: string) =>
     request("GET", "/api/equiv/years", { province, subject }),
@@ -80,9 +82,9 @@ export const api = {
   equivConvert: (params: unknown) => request("GET", "/api/equiv/convert", params),
   // 结论页：位次 → 一句判断 + 三个动作（决策入口，先于推荐池）
   verdict: (province: string, subject: string, user_rank: number) =>
-    request("GET", "/api/verdict", { province, subject, user_rank }),
+    request<VerdictResult>("GET", "/api/verdict", { province, subject, user_rank }),
   // A3 院校推荐：按位次给 冲/稳/保 院校池
-  recommendSchools: (params: unknown) => request("GET", "/api/recommend/schools", params),
+  recommendSchools: (params: unknown) => request<RecommendResult>("GET", "/api/recommend/schools", params),
   // P4 院校专业组：按选科要求推导专业组
   majorGroupUniversities: (params: unknown) => request("GET", "/api/major-groups/universities", params),
   majorGroups: (university: string, subject: string) =>

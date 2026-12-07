@@ -187,4 +187,26 @@ def migrate() -> dict:
             with engine.begin() as conn:
                 conn.execute(text("DELETE FROM settings WHERE key IN ('seed_sig:content', 'seed_sig:major_catalog')"))
 
+    # 内容治理列（原 content.json::MAJORS 字段落库）。老库缺列时补齐。
+    if _table_exists(insp, "majors"):
+        cols = _column_names(insp, "majors")
+        for col, ddl in (
+            ("source_year", "ALTER TABLE majors ADD COLUMN source_year INTEGER DEFAULT 0"),
+            ("source_note", "ALTER TABLE majors ADD COLUMN source_note TEXT DEFAULT ''"),
+            ("view_source", "ALTER TABLE majors ADD COLUMN view_source VARCHAR(255) DEFAULT ''"),
+            ("evidence_grade", "ALTER TABLE majors ADD COLUMN evidence_grade VARCHAR(8) DEFAULT ''"),
+            ("source_url", "ALTER TABLE majors ADD COLUMN source_url VARCHAR(255) DEFAULT ''"),
+            ("reviewed_at", "ALTER TABLE majors ADD COLUMN reviewed_at VARCHAR(32) DEFAULT ''"),
+            ("expires_at", "ALTER TABLE majors ADD COLUMN expires_at VARCHAR(32) DEFAULT ''"),
+        ):
+            if col not in cols:
+                with engine.begin() as conn:
+                    conn.execute(text(ddl))
+                actions.append(f"majors 增加 {col} 列（内容治理）")
+        # 补列后要求重播种 content，把治理字段写回库
+        if any(c not in cols for c in ("source_year", "source_note", "view_source",
+                                        "evidence_grade", "source_url", "reviewed_at", "expires_at")):
+            with engine.begin() as conn:
+                conn.execute(text("DELETE FROM settings WHERE key = 'seed_sig:content'"))
+
     return {"ok": True, "actions": actions, "migrated": bool(actions)}

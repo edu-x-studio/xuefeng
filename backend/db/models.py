@@ -181,6 +181,14 @@ class Major(Base):
     codes: Mapped[str] = mapped_column(Text, default="[]")                         # 全部官方代码 JSON
     mapping_type: Mapped[str] = mapped_column(String(16), default="unmapped")      # standard/category/...
     needs_verification: Mapped[bool] = mapped_column(Boolean, default=False, index=True)
+    # 内容治理字段（原 content.json::MAJORS 的差异化资产，落库后可逐条核验/复核）
+    source_year: Mapped[int] = mapped_column(Integer, default=0)
+    source_note: Mapped[str] = mapped_column(Text, default="")
+    view_source: Mapped[str] = mapped_column(String(255), default="")
+    evidence_grade: Mapped[str] = mapped_column(String(8), default="")
+    source_url: Mapped[str] = mapped_column(String(255), default="")
+    reviewed_at: Mapped[str] = mapped_column(String(32), default="")
+    expires_at: Mapped[str] = mapped_column(String(32), default="")
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now, onupdate=_now)
 
 
@@ -580,3 +588,69 @@ class DraftRelation(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now, index=True)
     decided_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=True)
     decision_reason: Mapped[str] = mapped_column(Text, default="")
+
+
+# ---------------------------------------------------------------------------
+# 内容行级表（原前端 shared/*.json 全面落库；删除 authoritative blob 后为唯一真源）
+# ---------------------------------------------------------------------------
+
+
+class Question(Base):
+    """八连问问卷（content.json::QUESTIONS），行级可编辑、可审计。"""
+
+    __tablename__ = "questions"
+
+    id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    label: Mapped[str] = mapped_column(String(255), default="")
+    type: Mapped[str] = mapped_column(String(32), default="")
+    options: Mapped[str] = mapped_column(Text, default="[]")             # JSON 数组
+    hint: Mapped[str] = mapped_column(Text, default="")
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now, onupdate=_now)
+
+
+class ContentSource(Base):
+    """内容来源治理 KV（content.json::CONTENT_SOURCE）。"""
+
+    __tablename__ = "content_sources"
+
+    field: Mapped[str] = mapped_column(String(64), primary_key=True)
+    value: Mapped[str] = mapped_column(Text, default="")
+
+
+class SchoolGraphNode(Base):
+    """院校图谱口径（school_graph.json 的 tiers/leagues/schools/meta）。
+
+    node_key = f"{kind}:{name}"，kind ∈ meta/tier/league/school，payload 存该节点完整 JSON。
+    """
+
+    __tablename__ = "school_graph_nodes"
+
+    node_key: Mapped[str] = mapped_column(String(160), primary_key=True)
+    kind: Mapped[str] = mapped_column(String(16), index=True)
+    name: Mapped[str] = mapped_column(String(128), default="", index=True)
+    payload: Mapped[str] = mapped_column(Text, default="{}")
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now, onupdate=_now)
+
+
+class GlossaryNode(Base):
+    """专业图谱词典节点（domain_glossary.json::nodes）。"""
+
+    __tablename__ = "glossary_nodes"
+
+    id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    term: Mapped[str] = mapped_column(String(128), default="", index=True)
+    category: Mapped[str] = mapped_column(String(32), default="", index=True)
+    payload: Mapped[str] = mapped_column(Text, default="{}")
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now, onupdate=_now)
+
+
+class GlossaryEdge(Base):
+    """专业图谱词典边（domain_glossary.json::edges）。"""
+
+    __tablename__ = "glossary_edges"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    source: Mapped[str] = mapped_column(String(64), index=True)
+    target: Mapped[str] = mapped_column(String(64), index=True)
+    relation: Mapped[str] = mapped_column(String(32), default="")
+    __table_args__ = (UniqueConstraint("source", "target", "relation", name="uq_glossary_edge"),)

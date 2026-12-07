@@ -305,7 +305,7 @@ import { computed, reactive, ref, watch } from "vue";
 import { onLoad, onShow } from "@dcloudio/uni-app";
 import { useToast } from "wot-design-uni";
 import { MAJORS, ensureContent } from "@/utils/content";
-import { api } from "@/utils/api";
+import { api } from "@/api";
 import { PROFILE_OPTIONS } from "@/constants";
 import { themeVars } from "@/utils/theme";
 import { applyProfile, setProfile } from "@/utils/profile";

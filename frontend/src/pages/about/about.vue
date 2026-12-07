@@ -286,7 +286,7 @@ import { onShow } from "@dcloudio/uni-app";
 import { useToast } from "wot-design-uni";
 import { APP_VERSION, DATA_DATE, CONTENT_SOURCE, RESOURCES, RES_CATS, MAJORS, SCHOOLS, ensureContent } from "@/utils/content";
 import { themeVars, THEMES, setTheme } from "@/utils/theme";
-import { api } from "@/utils/api";
+import { api } from "@/api";
 import { PROFILE_OPTIONS, getProfile, setProfile } from "@/utils/profile";
 import { STORAGE_KEYS } from "@/utils/storage";
 

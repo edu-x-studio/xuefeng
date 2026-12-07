@@ -12,9 +12,39 @@ services:
       XUEFENG_DB_PATH: /app/data/xuefeng.db
       # 允许跨域访问的前端来源（逗号分隔）；生产环境务必显式配置，不要用 *
       XUEFENG_CORS_ORIGINS: ${XUEFENG_CORS_ORIGINS:-http://localhost:5173,http://localhost:8000}
-      # 如需 PostgreSQL，取消下行注释并提供 DATABASE_URL
-      # XUEFENG_DATABASE_URL: ${DATABASE_URL:-}
+      # 可观测性：慢请求阈值(ms) / 访问日志开关
+      XUEFENG_SLOW_MS: ${XUEFENG_SLOW_MS:-800}
+      XUEFENG_ACCESS_LOG: ${XUEFENG_ACCESS_LOG:-1}
+      # 如需 PostgreSQL：用 --profile postgres 启动，并填 XUEFENG_DATABASE_URL
+      # XUEFENG_DATABASE_URL: ${XUEFENG_DATABASE_URL:-}
     volumes:
       # 持久化 SQLite 数据库与数据源（重建容器不丢数据）
       - ./backend/data:/app/data
     restart: unless-stopped
+    healthcheck:
+      # 存活探针只查进程，不碰 DB；DB 就绪由 /api/health/ready 在网关/编排层判断
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/health/live', timeout=3)"]
+      interval: 30s
+      timeout: 5s
+      start_period: 20s
+      retries: 3
+
+  # 可选 PostgreSQL：docker compose --profile postgres up
+  # 启用后需同时设置 XUEFENG_DATABASE_URL=postgresql+psycopg://xuefeng:xuefeng@postgres:5432/xuefeng
+  postgres:
+    image: postgres:16-alpine
+    profiles: ["postgres"]
+    environment:
+      POSTGRES_DB: xuefeng
+      POSTGRES_USER: xuefeng
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-xuefeng}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U xuefeng -d xuefeng"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  pgdata:

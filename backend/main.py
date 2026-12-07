@@ -1,7 +1,10 @@
 """懂分帝 · Python 后端。
 
 FastAPI 应用，提供：
-  - GET  /api/health            健康检查 + 数据源
+  - GET  /api/health            健康检查 + 数据源（完整快照，向后兼容）
+  - GET  /api/health/live       存活探针（不查 DB）
+  - GET  /api/health/ready      就绪探针（DB + 种子，不可用 503）
+  - GET  /metrics               Prometheus 文本指标
   - GET  /api/content           单一数据源（版本/问卷）
   - GET  /api/majors            专业图谱（含视图/偏见校正）
   - GET  /api/resources         开源资源中心
@@ -116,8 +119,21 @@ if os.path.isdir(_ADMIN_DIR) and not DISABLE_ADMIN:
 
 # 公开 API 路由按业务域拆分到 routers/public/（G5）；路径契约不变。
 
-from routers.public import admission, content, employment, graph, meta, school, sync, verify
+from routers.public import (
+    admission,
+    content,
+    employment,
+    graph,
+    meta,
+    school,
+    sync,
+    verify,
+)
+from routers.public import (
+    health as health_probe,
+)
 
+app.include_router(health_probe.router)  # G9: /api/health/live|ready + /metrics
 app.include_router(meta.router)
 app.include_router(admission.router)
 app.include_router(content.router)

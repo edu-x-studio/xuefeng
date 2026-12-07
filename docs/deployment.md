@@ -90,6 +90,42 @@ docker compose up --build
 首次登录管理端用默认账号 `admin / xuefeng@2026`，**登录后请立刻改密码**；
 自建服务器对外暴露时同样建议设置 `XUEFENG_DISABLE_ADMIN=true` 或改默认口令。
 
+**可选 PostgreSQL**（`--profile postgres`）：
+```bash
+docker compose --profile postgres up --build
+# 需同时设置 XUEFENG_DATABASE_URL=postgresql+psycopg://xuefeng:xuefeng@postgres:5432/xuefeng
+```
+环境变量与配置文件见 `backend/.env.example`；SQLite 数据卷 `./backend/data` 与
+PostgreSQL 卷 `pgdata` 均持久化，重建容器不丢数据。
+
+### C1. 健康检查与指标（G9）
+
+分层探针，供容器编排/网关/监控使用：
+
+| 端点 | 含义 | 依赖 DB | 建议用途 |
+| --- | --- | --- | --- |
+| `GET /api/health/live` | 进程存活 | 否 | K8s livenessProbe / compose healthcheck |
+| `GET /api/health/ready` | DB 可达 + 种子就绪，未就绪返回 **503** | 是 | K8s readinessProbe / 网关摘流 |
+| `GET /api/health` | 完整健康 + 数据源快照（向后兼容） | 是 | 人工排障 |
+| `GET /metrics` | Prometheus 文本指标（`text/plain; version=0.0.4`） | 否 | Prometheus scrape |
+
+`compose` 的 `healthcheck` 已切到 `/api/health/live`（只查进程，避免 DB 抖动触发无谓重启）；
+`Dockerfile` 的 `HEALTHCHECK` 同步。让流量进入前请先确认 `/api/health/ready` 返回 200。
+
+指标含 `xuefeng_up` / `xuefeng_requests_total` / `xuefeng_errors_total` /
+`xuefeng_slow_requests_total` / `xuefeng_request_avg_ms` / `xuefeng_uptime_seconds`。
+每个请求都带 `X-Request-ID`（客户端传入则沿用，否则自动生成），并作为访问日志的 `rid` 字段，
+可用它串联前后端一次请求的全链路日志。
+
+### C2. 备份策略
+
+SQLite 用内置一致性备份脚本（在线可读时安全拷贝，含 WAL）：
+```bash
+/usr/bin/python3 backend/scripts/backup_db.py --dir ./backups --keep 7 --gzip
+```
+生产建议挂 cron 每日执行，并把 `./backups` 纳入异地备份。切到 PostgreSQL 时用
+`pg_dump` 定期导出。备份产物默认 gzip 压缩、按份数滚动保留。
+
 ---
 
 ## 数据与合规提示

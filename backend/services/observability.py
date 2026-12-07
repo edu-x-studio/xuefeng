@@ -108,3 +108,33 @@ def snapshot(recent: int = 20) -> dict:
         "slow_threshold_ms": SLOW_MS,
         "recent": list(_RECENT)[-max(1, recent) :],
     }
+
+
+def prometheus() -> str:
+    """Prometheus 文本格式指标（G9）：基于 snapshot，零第三方依赖。
+
+    指标名用 ``xuefeng_`` 前缀避免与通用 exporter 冲突；均为累计量/即时量，
+    适合 scrape。返回 text/plain; version=0.0.4 可直接被 Prometheus 抓取。
+    """
+    snap = snapshot(recent=1)
+    lines = [
+        "# HELP xuefeng_up 进程存活（恒为 1，探针能响应即为 up）",
+        "# TYPE xuefeng_up gauge",
+        "xuefeng_up 1",
+        "# HELP xuefeng_requests_total 累计请求数",
+        "# TYPE xuefeng_requests_total counter",
+        f"xuefeng_requests_total {snap['requests']}",
+        "# HELP xuefeng_errors_total 累计 5xx 错误数",
+        "# TYPE xuefeng_errors_total counter",
+        f"xuefeng_errors_total {snap['errors']}",
+        "# HELP xuefeng_slow_requests_total 累计慢请求数",
+        "# TYPE xuefeng_slow_requests_total counter",
+        f"xuefeng_slow_requests_total {snap['slow']}",
+        "# HELP xuefeng_request_avg_ms 平均请求耗时（毫秒）",
+        "# TYPE xuefeng_request_avg_ms gauge",
+        f"xuefeng_request_avg_ms {snap['avg_ms']}",
+        "# HELP xuefeng_uptime_seconds 进程运行时长（秒）",
+        "# TYPE xuefeng_uptime_seconds gauge",
+        f"xuefeng_uptime_seconds {snap['uptime_seconds']}",
+    ]
+    return "\n".join(lines) + "\n"

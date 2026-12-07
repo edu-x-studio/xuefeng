@@ -64,8 +64,9 @@ def test_json_responses_have_object_schema():
             js = r200.get("content", {}).get("application/json")
             if not js or not js.get("schema"):
                 no_schema.append(f"{method.upper()} {path}")
-    # 仅允许已知的文件/流式下载端点没有 JSON schema（它们返回二进制流）
-    unexpected = sorted(set(no_schema) - {f"GET {p}" for p in DOWNLOAD_PATHS})
+    # 仅允许已知的非 JSON 端点没有 JSON schema：文件/流式下载 + Prometheus 文本指标
+    allowed_non_json = {f"GET {p}" for p in DOWNLOAD_PATHS} | {"GET /metrics"}
+    unexpected = sorted(set(no_schema) - allowed_non_json)
     assert not unexpected, "JSON 端点出现空/any 响应 schema:\n" + "\n".join(unexpected)
 
 

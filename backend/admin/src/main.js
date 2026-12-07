@@ -28,6 +28,7 @@ import { useEvents } from "./pages/events.js";
 import { useAccounts } from "./pages/accounts.js";
 import { useSettings } from "./pages/settings.js";
 import { EntityEditor } from "./components/EntityEditor.js";
+import { useEntities } from "./composables/useEntities.js";
 import { useSystem } from "./composables/useSystem.js";
 
 const app = createApp({
@@ -42,79 +43,136 @@ const app = createApp({
     const entityKey = ref("university");   // 当前对象（侧栏 entity:<key> 驱动）
     const entityPreset = ref(null);        // 待办卡片预置筛选
 
-    // 导航三组（对齐确认原型）：总览（不动）/ 业务管理（对象库，8 组）/ 系统（不动）。
-    // 旧作业入口（投档线/同步发布/地基体检等）保留在「系统管理·数据作业」子项，不丢功能、不独占主导航。
+    // 导航按业务模块组织（B13-R）：导航 = 业务域，数据库表只做工作台页内 Tab。
+    // 原则：导航条目是业务名词（分数线工作台/专业与就业），不再是表名（等位分规则库）。
     const navGroups = [
       {
         key: "overview", label: "总览", items: [
           { key: "dashboard", label: "数据看板", icon: "dashboard", title: "数据看板", desc: "院校、录取基线与查询流量的整体概览" },
-          { key: "todos", label: "今日待办", icon: "list", title: "今日待办", desc: "所有缺口、异常与失败统一收口，点卡片直达处理入口" },
+          { key: "todos", label: "今日待办", icon: "list", title: "今日待办", desc: "所有缺口、异常与失败统一收口，点卡片直达处理上下文" },
         ],
       },
       {
-        key: "admission", label: "院校与录取", items: [
-          { key: "universities", label: "院校管理", icon: "school", title: "院校管理", desc: "一个实体源 + 5 身份视图 + 专属功能区 + 动态详情抽屉（含逐字段对象库入口）" },
-          { key: "entity:school_line", label: "投档线库", icon: "database", title: "投档线库", desc: "按年份汇总的院校投档线与来源原表" },
-          { key: "entity:control_line", label: "省控线库", icon: "chart", title: "省控线库", desc: "各省各年批次省控线，可检索与溯源" },
-          { key: "entity:rank", label: "一分一段库", icon: "database", title: "一分一段库", desc: "逐省逐年的成绩分段统计" },
-          { key: "entity:equiv", label: "等位分规则", icon: "database", title: "等位分规则", desc: "跨年换算曲线与口径" },
-          { key: "entity:major_group", label: "院校专业组", icon: "database", title: "院校专业组", desc: "选科要求推导的专业组口径" },
-          { key: "entity:volunteer", label: "志愿数上限", icon: "database", title: "志愿数上限", desc: "各省本专科批志愿配额与冲稳保分布" },
-        ],
-      },
-      {
-        key: "major", label: "专业与观点", items: [
-          { key: "entity:major", label: "专业库", icon: "school", title: "专业库", desc: "212 专业的教育部官方代码与映射类型" },
-          { key: "entity:opinion", label: "专业观点库", icon: "school", title: "专业观点库", desc: "观点方向、证据等级、复核到期与观点正文逐条核验" },
-          { key: "entity:employment", label: "就业职业库", icon: "database", title: "就业职业库", desc: "专业→职业族→岗位的映射与证据" },
-          { key: "entity:civil", label: "考公统计库", icon: "database", title: "考公统计库", desc: "国考招录大盘、分专业可报与易考排行" },
-        ],
-      },
-      {
-        key: "special", label: "特殊招生", items: [
-          { key: "entity:military_claim", label: "军校证据库", icon: "database", title: "军校证据库", desc: "三源字段证据与官方声明，逐条补链核验" },
-          { key: "entity:police", label: "公安院校库", icon: "school", title: "公安院校库", desc: "公安类与司法类院校联考口径" },
-          { key: "entity:exam_authority", label: "考试院来源", icon: "database", title: "考试院来源", desc: "逐省官方机构与可抓取链接" },
-        ],
-      },
-      {
-        key: "graph", label: "图谱与内容", items: [
-          { key: "entity:glossary", label: "专业图谱词典", icon: "database", title: "专业图谱词典", desc: "术语节点与关联边，列表+详情管理不画图" },
-          { key: "entity:school_graph", label: "院校图谱口径", icon: "database", title: "院校图谱口径", desc: "层次分层与联盟口径，可核验" },
-          { key: "entity:resource", label: "开源资源库", icon: "database", title: "开源资源库", desc: "外链许可与可访问性核验" },
-          { key: "entity:content_source", label: "内容来源治理", icon: "database", title: "内容来源治理", desc: "编制日期、观点/数据依据与免责声明" },
-          { key: "entity:diagnose", label: "八连问问卷", icon: "database", title: "八连问问卷", desc: "诊断题目、选项与影响口径" },
-        ],
-      },
-      {
-        key: "ops", label: "数据作业", items: [
+        key: "score-ops", label: "录取数据", items: [
+          { key: "score", label: "分数线工作台", icon: "database", title: "分数线工作台", desc: "年份×省份业务上下文，投档线/省控线/一分一段/等位分/专业组/志愿数六类数据同页核对" },
           { key: "school-lines", label: "投档线导入", icon: "upload", title: "投档线导入", desc: "上传投档表与官方原表，先预览匹配再确认写库" },
-          { key: "rank-sync", label: "一分一段同步", icon: "sync", title: "一分一段同步", desc: "按省同步考试院成绩分段统计" },
-          { key: "source-archive", label: "源文件处理", icon: "upload", title: "源文件人工处理", desc: "考试院链接、原件抓取归档与回写" },
+          { key: "source-archive", label: "源文件处理", icon: "upload", title: "源文件处理", desc: "考试院链接、原件抓取归档与回写" },
           { key: "release", label: "同步发布", icon: "database", title: "同步发布", desc: "数据源同步、版本发布、校验、审计与回滚" },
         ],
       },
       {
-        key: "governance", label: "数据治理", items: [
-          { key: "foundation-health", label: "地基体检", icon: "database", title: "地基体检", desc: "九类地基覆盖、采集进度与数据血统" },
-          { key: "identity", label: "院校身份", icon: "school", title: "院校身份", desc: "官网核心字段与公安、司法院校分组核验" },
-          { key: "military-verify", label: "军校核验", icon: "database", title: "军校核验", desc: "三源证据矩阵、补链裁决与录取分核验" },
-          { key: "events", label: "查询日志", icon: "list", title: "查询日志", desc: "匿名记录核验与检索调用" },
+        key: "uni-major", label: "院校与专业", items: [
+          { key: "universities", label: "院校管理", icon: "school", title: "院校管理", desc: "统一池 2893（含军校 22 MIL 虚拟码 / 公安 36 / 司法 17），身份是筛选条件不是独立页面" },
+          { key: "majors-wb", label: "专业与就业", icon: "school", title: "专业与就业工作台", desc: "一个专业看全：专业库、观点、就业职业对接与考公统计" },
         ],
       },
       {
-        key: "system", label: "系统", items: [
+        key: "special", label: "特殊招生", items: [
+          { key: "military-verify", label: "军校核验", icon: "database", title: "军校核验", desc: "三源证据矩阵、补链裁决与录取分核验" },
+          { key: "entity:police", label: "公安院校", icon: "school", title: "公安院校", desc: "公安类与司法类院校联考口径" },
+          { key: "identity", label: "院校身份核验", icon: "school", title: "院校身份核验", desc: "官网核心字段与公安、司法院校分组核验" },
+        ],
+      },
+      {
+        key: "content", label: "内容生产", items: [
+          { key: "graph-wb", label: "图谱与词典", icon: "database", title: "图谱与词典", desc: "专业图谱词典与院校图谱口径，同页双 Tab" },
+          { key: "content-wb", label: "内容与来源", icon: "database", title: "内容与来源", desc: "考试院来源、内容来源治理、八连问问卷与开源资源" },
+        ],
+      },
+      {
+        key: "system", label: "治理与系统", items: [
           { key: "dictionary", label: "数据字典", icon: "database", title: "数据字典", desc: "枚举、常量、口径统一视图（6 类 26 项），代码常量只读、权威源项可编辑留审计" },
+          { key: "foundation-health", label: "地基体检", icon: "database", title: "地基体检", desc: "九类地基覆盖、采集进度与数据血统" },
           { key: "accounts", label: "账号审计", icon: "settings", title: "账号与登录审计", desc: "账号清单、角色与最近登录审计" },
+          { key: "events", label: "查询日志", icon: "list", title: "查询日志", desc: "匿名记录核验与检索调用" },
           { key: "settings", label: "系统设置", icon: "settings", title: "系统设置", desc: "账号安全、运行环境、健康与审计" },
         ],
       },
     ];
+
+    /* ---------- 工作台配置（B13-R）：上下文字段白名单，防误过滤清空列表 ---------- */
+    // 后端对不存在字段做精确匹配会返回空，因此每个 Tab 只接收其行内真实存在的维度。
+    const SCORE_TABS = [
+      { key: "school_line", label: "投档线", fields: ["year"], note: "按年聚合，无省维度" },
+      { key: "control_line", label: "省控线", fields: ["year", "province"] },
+      { key: "rank", label: "一分一段", fields: ["year"], note: "按年聚合省份数" },
+      { key: "equiv", label: "等位分规则", fields: ["province"] },
+      { key: "major_group", label: "院校专业组", fields: ["province"] },
+      { key: "volunteer", label: "志愿数上限", fields: ["province"] },
+    ];
+    const MAJOR_TABS = [
+      { key: "major", label: "专业库", fields: [] },
+      { key: "opinion", label: "专业观点", fields: ["name"] },
+      { key: "employment", label: "就业职业", fields: ["major"] },
+      { key: "civil", label: "考公统计", fields: [], note: "按考试年度聚合，无专业维度" },
+    ];
+    const GRAPH_TABS = [
+      { key: "glossary", label: "专业图谱词典", fields: [] },
+      { key: "school_graph", label: "院校图谱口径", fields: [] },
+    ];
+    const CONTENT_TABS = [
+      { key: "exam_authority", label: "考试院来源", fields: [] },
+      { key: "content_source", label: "内容来源治理", fields: [] },
+      { key: "diagnose", label: "八连问问卷", fields: [] },
+      { key: "resource", label: "开源资源", fields: [] },
+    ];
+    const WORKBENCHES = { score: SCORE_TABS, "majors-wb": MAJOR_TABS, "graph-wb": GRAPH_TABS, "content-wb": CONTENT_TABS };
+    // entity:<key> → 所属工作台 + Tab（旧入口/待办卡片直达的统一映射）
+    const ENTITY_TAB_OWNER = {};
+    for (const [pg, tabs] of Object.entries(WORKBENCHES)) {
+      for (const t of tabs) ENTITY_TAB_OWNER[t.key] = { page: pg, tab: t.key };
+    }
+    ENTITY_TAB_OWNER["military_claim"] = { page: "military-verify", tab: "evidence" };
+    ENTITY_TAB_OWNER["university"] = { page: "universities", tab: "" };
+    // police：保留统一编辑器兜底页（公安注册表口径，特殊招生组直达）
+    ENTITY_TAB_OWNER["police"] = { page: "entity", tab: "" };
+
+    // 工作台状态：Tab 与业务上下文
+    const scoreTab = ref("school_line");
+    const scoreCtx = reactive({ year: "", province: "" });
+    const majorsWbTab = ref("major");
+    const majorName = ref("");
+    const graphWbTab = ref("glossary");
+    const contentWbTab = ref("exam_authority");
+
+    // 按白名单换算当前 Tab 的预置筛选
+    const scorePreset = computed(() => {
+      const tab = SCORE_TABS.find((t) => t.key === scoreTab.value);
+      const f = {};
+      if (tab) for (const k of tab.fields) if (scoreCtx[k]) f[k] = scoreCtx[k];
+      return f;
+    });
+    const majorPreset = computed(() => {
+      const tab = MAJOR_TABS.find((t) => t.key === majorsWbTab.value);
+      const f = {};
+      if (tab && majorName.value) for (const k of tab.fields) f[k] = majorName.value;
+      return f;
+    });
+    // 专业上下文下拉选项：从专业库实体取全量名称
+    const majorOpts = useEntities();
+    const majorNameOptions = computed(() => majorOpts.rows.value.map((r) => r.name).filter(Boolean));
+    async function loadMajorOptions() {
+      if (majorNameOptions.value.length) return;
+      majorOpts.pageSize.value = 300;
+      await majorOpts.load("major", 1);
+    }
+    function wbTabLabel(pageKey) {
+      const tab = (WORKBENCHES[pageKey] || []).find((t) => t.key === {
+        score: scoreTab.value, "majors-wb": majorsWbTab.value,
+        "graph-wb": graphWbTab.value, "content-wb": contentWbTab.value,
+      }[pageKey]);
+      return tab ? tab.label : "";
+    }
     const navItems = navGroups.flatMap((g) => g.items);
-    const currentTitle = computed(() => page.value === "entity"
-      ? ((navItems.find((n) => n.key === "entity:" + entityKey.value) || {}).title || "院校库")
-      : ((navItems.find((n) => n.key === page.value) || {}).title || "院校库"));
-    const currentDesc = computed(() => (navItems.find((n) => n.key === page.value) || {}).desc || "");
+    // B13-R：工作台页标题自明身份 = 工作台名 · 当前 Tab，禁「实体工作台」复读
+    const currentTitle = computed(() => {
+      const key = activeNavKey.value;
+      const item = navItems.find((n) => n.key === key);
+      const baseTitle = item ? item.title : (page.value === "entity" ? "对象数据" : "院校库");
+      const tab = wbTabLabel(page.value);
+      return tab ? `${baseTitle} · ${tab}` : baseTitle;
+    });
+    const currentDesc = computed(() => (navItems.find((n) => n.key === activeNavKey.value) || {}).desc || "");
     // entity:<key> 高亮：page + 当前实体共同决定，保证侧栏选中态准确
     const activeNavKey = computed(() => page.value === "entity" ? `entity:${entityKey.value}` : page.value);
 
@@ -192,13 +250,33 @@ const app = createApp({
       }
     }
 
-    function go(key) {
-      // 对象库入口：entity:<key> → 切统一编辑器并选中该对象（列表 + 行后操作）
-      if (key.startsWith("entity:")) {
-        entityKey.value = key.slice(7);
-        entityPreset.value = null;
+    // entity:<key> 统一落点：映射表命中的专属页/工作台直达，未收录的落统一编辑器兜底
+    function openEntityHome(ek, preset, mode) {
+      const owner = ENTITY_TAB_OWNER[ek];
+      entityPreset.value = preset || null;
+      if (owner && owner.page === "universities") {
+        page.value = "universities";
+      } else if (owner && owner.page === "military-verify") {
+        militaryVerify.militaryTab.value = owner.tab || "evidence";
+        page.value = "military-verify";
+      } else if (owner && WORKBENCHES[owner.page]) {
+        if (owner.page === "score") scoreTab.value = owner.tab;
+        if (owner.page === "majors-wb") { majorsWbTab.value = owner.tab; loadMajorOptions(); }
+        if (owner.page === "graph-wb") graphWbTab.value = owner.tab;
+        if (owner.page === "content-wb") contentWbTab.value = owner.tab;
+        page.value = owner.page;
+      } else {
+        entityKey.value = ek;
+        if (mode === "drafts") entityPreset.value = { status: "draft" };
         page.value = "entity";
-        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function go(key) {
+      // entity:<key> 旧入口：映射到所属工作台的对应 Tab（B13-R 收编），无归属则落统一编辑器兜底
+      if (key.startsWith("entity:")) {
+        openEntityHome(key.slice(7), null);
         return;
       }
       const real = resolvePage(key);
@@ -206,6 +284,7 @@ const app = createApp({
       if (key === "sync") releaseTab.value = "sync";
       if (key === "lines") schoolLines.intakeTab.value = "upload";
       if (key === "foundation") foundationHealth.foundationTab.value = "foundation";
+      if (real === "majors-wb") loadMajorOptions();
       page.value = real;
       if (real === "todos") { todos.loadTodos(); sa.loadSourceArchive(); }
       if (real === "source-archive") sa.loadSourceArchive();
@@ -224,14 +303,9 @@ const app = createApp({
 
     function goTodo(item) {
       const action = item && item.action ? item.action : {};
-      // 任务闭环：新待办带 entity → 打开统一编辑器筛选态
+      // 任务闭环：待办带 entity → 直达所属工作台对应 Tab（B13-R），无归属落统一编辑器
       if (action.entity) {
-        entityKey.value = action.entity;
-        entityPreset.value = action.filters || null;
-        // drafts 模式：草稿待核在对象详情内，打开对象列表并预置筛选
-        if (action.mode === "drafts") entityPreset.value = { status: "draft" };
-        page.value = "entity";
-        window.scrollTo({ top: 0, behavior: "smooth" });
+        openEntityHome(action.entity, action.filters || null, action.mode);
         return;
       }
       const tab = action.tab || "";
@@ -305,8 +379,11 @@ const app = createApp({
     // 模块功能区通用提示：无专用端点的动作诚实标注，不假装成功
     function notify(msg) { ElMessage.info(msg); }
 
-    // 工作台设计原则（批次 5）：与原型 home 区块一致，静态四行
+    // 工作台设计原则（批次 5 → B13-R 增补）：与原型 home 区块一致
     const designPrinciples = [
+      { rule: "导航 = 业务模块", how: "侧栏按业务域组织，数据库表只做工作台页内 Tab；新增实体先进工作台，再议独立入口" },
+      { rule: "工作台带业务上下文", how: "分数线工作台选年份省份，六类数据同页核对；专业工作台选专业，四类数据联动" },
+      { rule: "页面标题自明身份", how: "标题 = 工作台名 · 当前 Tab，全站禁用「实体工作台」式复读" },
       { rule: "模块即完整工作台", how: "上方筛选列表 + 行操作，下方是本模块专属的导入、补录等动作" },
       { rule: "一个实体源", how: "院校/军校/公安同源（unified_universities，主键 code），身份是视图不是实体" },
       { rule: "枚举收编字典", how: "常量、口径统一进数据字典；代码常量只读标注，权威源项可编辑留审计" },
@@ -348,6 +425,7 @@ const app = createApp({
         if (p === "rank-sync") await Promise.all([rankSync.loadRankProvinces(), rankSync.loadRankSyncStatus()]);
         if (p === "foundation-health") await Promise.all([foundationHealth.loadFoundation(), lineage.loadLineage(), acq.loadAcquisition()]);
         if (p === "majors") await majors.loadMajors();
+        if (p === "majors-wb") await loadMajorOptions();
         if (p === "ground-rules") await groundRules.loadRules();
         if (p === "dictionary") await dictionary.load();
         if (p === "identity") await Promise.all([identity.loadCoreFields(), identity.loadPolice()]);
@@ -392,6 +470,11 @@ const app = createApp({
       exportCsv, fmtTime, jobTag, jobLabel, alignLabel, releaseTab, resolvePage, notify, designPrinciples,
       // 实体工作台 + 系统视图
       entityKey, entityPreset, ...sys,
+      // B13-R 工作台：配置与状态
+      SCORE_TABS, MAJOR_TABS, GRAPH_TABS, CONTENT_TABS,
+      scoreTab, scoreCtx, scorePreset,
+      majorsWbTab, majorName, majorPreset, majorNameOptions,
+      graphWbTab, contentWbTab, wbTabLabel,
       // 各页面
       ...dash, ...todos, ...uni, ...base, ...ver, ...sync,
       ...schoolLines, ...rankSync, ...officialIntake, ...acq, ...sa,

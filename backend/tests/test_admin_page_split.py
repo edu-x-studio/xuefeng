@@ -27,9 +27,20 @@ def test_split_composables_exist_and_wired():
 
 
 def test_main_uses_new_pages_with_aliases():
+    """B13-R 更新：rank-sync 收编进分数线工作台（导航不再平铺，页面与别名保留可达）。
+
+    - school-lines / release / foundation-health / identity / military-verify 仍是导航条目；
+    - rank-sync 页面保留，经分数线工作台「一分一段按省同步」按钮与 PAGE_ALIASES 可达；
+    - 旧 key 别名兼容不变。
+    """
     js = (ADMIN / "src/main.js").read_text()
-    for key in ("school-lines", "rank-sync", "release", "foundation-health", "identity", "military-verify"):
+    for key in ("school-lines", "release", "foundation-health", "identity", "military-verify"):
         assert f'key: "{key}"' in js
+    # rank-sync：导航移除但页面可达（工作台按钮 + 别名解析）
+    assert 'key: "rank-sync"' not in js, "rank-sync 应从导航平铺移除（B13-R 收编）"
+    html = (ADMIN / "index.html").read_text()
+    assert "go('rank-sync')" in html, "分数线工作台缺少一分一段同步入口"
+    assert '"rank-sync"' in js, "rank-sync 页面引用丢失"
     assert "PAGE_ALIASES" in js
     assert 'versions: "release"' in js
     assert 'lines: "school-lines"' in js

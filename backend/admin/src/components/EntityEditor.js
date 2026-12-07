@@ -14,6 +14,8 @@ export const EntityEditor = defineComponent({
     entityKey: { type: String, default: '' },
     // 来自待办「去处理」的预置筛选条件
     presetFilters: { type: Object, default: () => ({}) },
+    // B13-R：标题自明身份（工作台名 · 当前 Tab），由调用方经 heading prop 注入
+    heading: { type: String, default: '对象数据' },
   },
   emits: ['navigate'],
   components: { ImportWizard },
@@ -166,6 +168,12 @@ export const EntityEditor = defineComponent({
     function isProv(col) { return col.renderer === 'provenance'; }
 
     watch(() => props.entityKey, (k) => { if (k) choose(k); });
+    // B13-R：业务上下文（年份/省份/专业）变化时，重置筛选→套用预置→重载当前实体
+    watch(() => props.presetFilters, () => {
+      E.resetFilters();
+      Object.assign(E.filters, props.presetFilters || {});
+      if (selected.value) E.load(selected.value, 1);
+    }, { deep: true });
     refresh();
 
     return {
@@ -181,7 +189,7 @@ export const EntityEditor = defineComponent({
       <div class="panel">
         <div class="panel-head">
           <div>
-            <h3>实体工作台</h3>
+            <h3>{{ heading }}</h3>
             <p>按对象查看与维护数据；配置驱动，新增实体无需写新页面。</p>
           </div>
           <div style="display:flex;gap:8px">

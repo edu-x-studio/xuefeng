@@ -1,6 +1,7 @@
-"""后台低认知负荷静态约束（S0）。
+"""后台低认知负荷静态约束（S0 → B13-R）。
 
-锁定：导航按任务分组、主标签不暴露内部编号、写库按钮文案统一。
+锁定：导航按业务模块分组（非数据库表）、页面标题自明身份、
+零功能丢失（32 个旧入口全部可达）、写库按钮文案统一。
 """
 from __future__ import annotations
 
@@ -9,6 +10,40 @@ import re
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 ADMIN = ROOT / "admin"
+
+# B13-R 六个业务域组（导航 = 业务模块，数据库表只做页内 Tab）
+B13_GROUPS = ("总览", "录取数据", "院校与专业", "特殊招生", "内容生产", "治理与系统")
+
+# B13-R 终版 18 个导航条目（key 必须全部存在于 main.js）
+B13_NAV_KEYS = (
+    "dashboard", "todos",
+    "score", "school-lines", "source-archive", "release",
+    "universities", "majors-wb",
+    "military-verify", "entity:police", "identity",
+    "graph-wb", "content-wb",
+    "dictionary", "foundation-health", "accounts", "events", "settings",
+)
+
+# 零功能丢失：B11 时代的 32 个导航入口，B13-R 后必须逐一可达
+# （出现在 main.js 源码中：要么仍是导航 key，要么进了工作台 Tab 配置/别名映射）
+# 实体类入口以裸 key 收编进工作台 Tab 配置 / ENTITY_TAB_OWNER 映射
+LEGACY_ENTRY_KEYS = (
+    "dashboard", "todos", "universities",
+    "school_line", "control_line", "rank", "equiv", "major_group", "volunteer",
+    "major", "opinion", "employment", "civil",
+    "military_claim", "police", "exam_authority",
+    "glossary", "school_graph", "resource", "content_source", "diagnose",
+    "school-lines", "rank-sync", "source-archive", "release",
+    "foundation-health", "identity", "military-verify",
+    "events", "dictionary", "accounts", "settings",
+)
+# 原导航 entity:<key> 形式的实体（18 个），必须全部被工作台 Tab 配置或专属页收编
+LEGACY_ENTITY_KEYS = (
+    "school_line", "control_line", "rank", "equiv", "major_group", "volunteer",
+    "major", "opinion", "employment", "civil",
+    "military_claim", "police", "exam_authority",
+    "glossary", "school_graph", "resource", "content_source", "diagnose",
+)
 
 
 def _main():
@@ -19,30 +54,67 @@ def _html():
     return (ADMIN / "index.html").read_text()
 
 
-def test_nav_is_grouped_by_task():
-    """B3/B11：导航按业务域分组（总览/院校与录取/专业与观点/特殊招生/图谱与内容/数据作业/数据治理/系统）。
+def _editor():
+    return (ADMIN / "src/components/EntityEditor.js").read_text()
 
-    B11 重构：原「业务管理」21 项平铺是认知超载（对象库与模块入口混杂、
-    「院校管理」与「院校对象库」重叠），改为 8 个业务域组；对象库不再
-    平铺入导航（院校对象库能力经院校管理「逐字段编辑」桥接保留）。
+
+def test_nav_is_grouped_by_business_module():
+    """B13-R：导航按业务模块分组，不再是数据库表清单。
+
+    6 组：总览 / 录取数据 / 院校与专业 / 特殊招生 / 内容生产 / 治理与系统；
+    每组 ≤5 项，总计 18 项（原 32 项收敛）。
     """
     js = _main()
     assert "const navGroups" in js
     assert "navGroups.flatMap" in js
-    for label in ("总览", "院校与录取", "专业与观点", "特殊招生", "图谱与内容",
-                  "数据作业", "数据治理", "系统"):
-        assert f'label: "{label}"' in js, f"缺少业务域分组：{label}"
-    # 反「一锅粥」护栏：任何一组不得超过 7 项
-    blocks = re.findall(r'key: "[a-z]+", label: "[^"]+", items: \[(.*?)\],\n\s*\}',
+    for label in B13_GROUPS:
+        assert f'label: "{label}"' in js, f"缺少业务模块分组：{label}"
+    blocks = re.findall(r'key: "[a-z-]+", label: "[^"]+", items: \[(.*?)\],\n\s*\}',
                         js, re.S)
     counts = [b.count("key: ") for b in blocks]
-    assert counts and max(counts) <= 7, f"存在超过 7 项的导航分组：{counts}"
-    # 对象库不再平铺：院校对象库应从导航移除（能力经院校管理桥接保留）
-    assert 'label: "院校对象库"' not in js
+    assert len(blocks) == len(B13_GROUPS), f"业务组数应为 {len(B13_GROUPS)}，实际 {len(blocks)}"
+    assert max(counts) <= 5, f"存在超过 5 项的导航分组：{counts}"
+    assert sum(counts) == len(B13_NAV_KEYS), f"导航总条目应为 {len(B13_NAV_KEYS)}，实际 {sum(counts)}"
+    for key in B13_NAV_KEYS:
+        assert f'key: "{key}"' in js, f"缺少导航条目：{key}"
+
+
+def test_legacy_entries_all_reachable():
+    """零功能丢失：B11 时代 32 个入口在 B13-R 后逐一可达（含工作台 Tab 收编与别名）。
+
+    - 17 个 entity:<key> 实体：裸 key 必须出现在工作台 Tab 配置（SCORE_TABS 等）
+      或 ENTITY_TAB_OWNER 映射中，且 go() 保留 entity: 前缀路由；
+    - 其余页面类入口：原 key 仍在 main.js（导航项或 PAGE_ALIASES）。
+    """
+    js = _main()
+    missing = [k for k in LEGACY_ENTRY_KEYS if f'"{k}"' not in js]
+    assert not missing, f"以下旧入口在 B13-R 后不可达（零功能丢失契约）：{missing}"
+    assert 'key.startsWith("entity:")' in js, "go() 丢失 entity:<key> 旧入口路由"
+    assert "ENTITY_TAB_OWNER" in js, "缺少旧实体入口 → 工作台映射表"
+
+
+def test_no_generic_entity_title():
+    """B13-R：页面标题自明身份，全站禁用「实体工作台」标题复读。
+
+    EntityEditor 标题改为 prop 注入（工作台名 · 当前 Tab）。
+    """
+    editor = _editor()
+    assert "实体工作台" not in editor, "EntityEditor 标题仍硬编码「实体工作台」"
+    assert "heading" in editor, "EntityEditor 缺少 heading prop"
+    html = _html()
+    assert ">实体工作台<" not in html, "index.html 仍存在「实体工作台」标题节点"
+
+
+def test_score_workbench_context_whitelist():
+    """B13-R：分数线工作台上下文字段必须按实体白名单映射，防误过滤清空列表。"""
+    js = _main()
+    assert "SCORE_TABS" in js, "缺少分数线工作台 Tab 配置"
+    assert "fields:" in js, "工作台 Tab 配置缺少上下文字段白名单"
+    assert "presetFilters" in _editor(), "EntityEditor 未接入预置筛选"
 
 
 def test_nav_no_isnew_noise():
-    """B11：开发期「新」徽标全部清零，避免 13 个红点制造视觉噪音。"""
+    """B11：开发期「新」徽标全部清零，避免红点制造视觉噪音。"""
     js = _main()
     assert "isNew" not in js
 

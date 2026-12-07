@@ -169,7 +169,7 @@ import { onLoad, onShow } from "@dcloudio/uni-app";
 import { useToast } from "wot-design-uni";
 import { MAJORS, ensureContent } from "@/utils/content";
 import { api } from "@/utils/api";
-import { PLAN_KEY, buildPlan } from "@/utils/plan";
+import { PLAN_KEY, mergePlanDraft } from "@/utils/plan";
 import { themeVars, credMeta, levelColor, levelIcon } from "@/utils/theme";
 import { applyProfile, saveFromForm } from "@/utils/profile";
 
@@ -271,7 +271,7 @@ async function run() {
     const params: any = { province: f.province, subject: f.subject, user_rank: rank, limit: 8 };
     if (f.major !== NO_MAJOR) params.major_name = f.major;
     result.value = await api.recommendSchools(params);
-    savePlan();
+    mergePlanDraft(result.value);   // S2：重算合并落盘，保留手填专业
     // 把条件写入全局档案，便于「志愿表 / 查专业」自动带齐
     saveFromForm(f);
   } catch (e: any) {
@@ -279,12 +279,6 @@ async function run() {
   } finally {
     loading.value = false;
   }
-}
-
-// 落盘本机的「志愿表草稿」，供导出页读取（仅存本机，不上传）
-function savePlan() {
-  const p = buildPlan(result.value);
-  if (p) uni.setStorageSync(PLAN_KEY, p);
 }
 
 // 回到条件输入（吸顶条上的「改条件」）

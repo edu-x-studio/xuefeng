@@ -17,6 +17,7 @@ import {
   diffSafePatch,
   fillOrder,
   buildFillOrderText,
+  mergePlanWithMajors,
 } from "../src/utils/plan.ts";
 import { resolveBase } from "../src/utils/api.ts";
 
@@ -302,6 +303,25 @@ const samePlan = { user_rank: 1000, tiers: [{ level: "保", tier: "t", schools: 
 const same = fillOrder(samePlan, flattenPlan(samePlan));
 eq(same.incomparable_count, 0, "同口径全可比 → 无不可比");
 eq(same.items.every((i) => i.comparable), true, "同口径每行 comparable=true");
+
+console.log("\n▎S2 重算合并落盘（保留手填专业）");
+const mergeRec = { province: "河南", subject: "物理类", user_rank: 12000, tiers: [
+  { tier: "本科批", level: "稳", schools: [
+    { name: "甲大学", min_score: 590, min_rank: 20000 },
+    { name: "乙大学", min_score: 580, min_rank: 30000 },
+  ] },
+] };
+const freshNext = buildPlan(mergeRec);
+const prevDraft = { ...freshNext, majors: { "本科批-甲大学": "计算机科学与技术", "本科批-已移除大学": "法学" } };
+const merged = mergePlanWithMajors(freshNext, prevDraft);
+eq(merged.source, "merged", "有旧草稿 → 标记 merged");
+eq(merged.majors["本科批-甲大学"], "计算机科学与技术", "保留仍有效的手填专业");
+eq("本科批-已移除大学" in merged.majors, false, "清理已不在池中的脏 key");
+const freshMerge = mergePlanWithMajors(freshNext, null);
+eq(freshMerge.source, "generated", "无旧草稿 → 标记 generated");
+const recWithTwo = { ...mergeRec, tiers: [mergeRec.tiers[0], { tier: "专科批", level: "保", schools: [{ name: "丙学院" }] }] };
+const merged2 = mergePlanWithMajors(buildPlan(recWithTwo), prevDraft);
+eq(merged2.majors["本科批-乙大学"] === undefined, true, "新池未填专业不凭空产生手填值");
 
 console.log("\n▎API 地址解析 api.js");
 const savedWindow = globalThis.window;

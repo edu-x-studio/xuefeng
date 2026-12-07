@@ -341,6 +341,116 @@ function demoCivilRanking() {
   return { ok: true, scope: "major", year: 2026, count: rows.length, rows, note: "演示数据：按招录人数降序，仅供参考。" };
 }
 
+// ---- 演示专用：查专业核验（POST /api/verify、/api/verify/batch）----
+// 字段形状严格对齐后端 services/verify.py::_pack() 与 services/admission.py::analyze_major()。
+// 全部写在 TS 内，不引入任何 .json 文件（遵循「JSON 文件暂缓」约束）。
+const DEMO_MAJORS: Record<string, { cat: string; view: string; reason: string; bias: string }> = {
+  "计算机科学与技术": { cat: "工学", view: "就业", reason: "就业面广、薪资较高，但竞争激烈的热门方向。", bias: "热门专业不等于适合所有人，需结合个人兴趣。", },
+  "临床医学": { cat: "医学", view: "职业", reason: "职业路径清晰、社会需求稳定，但学制长、投入大。", bias: "「医生体面」的刻板印象需与长期训练成本权衡。", },
+  "法学": { cat: "法学", view: "职业", reason: "考公与法律职业对口，但竞争激烈、学历门槛高。", bias: "「法学好考公」需以过法考为前提。", },
+  "软件工程": { cat: "工学", view: "就业", reason: "工程实践导向强，就业口径与计算机接近。", bias: "行业迭代快，需持续学习。", },
+  "会计学": { cat: "管理学", view: "就业", reason: "就业面稳定，财会路径清晰。", bias: "基础岗位饱和，需向管理会计/证书方向提升。", },
+  "电气工程及其自动化": { cat: "工学", view: "就业", reason: "电网与制造业需求稳定，专业壁垒较高。", bias: "就业地域与单位类型影响较大。", },
+};
+
+const DEMO_REACH_LABEL: Record<string, string> = {
+  high: "可达高层次院校", mid: "可达一本层次", low: "仅够低层次院校", out_of_reach: "够不到任何院校",
+};
+const DEMO_ALIGN_LABEL: Record<string, string> = {
+  supported: "数据支持该观点", unverified: "证据不足，不下判断", refuted: "数据不支持该观点",
+};
+
+function demoVerify(payload: unknown): Record<string, any> {
+  const d = (payload || {}) as Record<string, any>;
+  const name = String(d.major_name || "").trim();
+  const meta = DEMO_MAJORS[name] || DEMO_MAJORS["计算机科学与技术"];
+  const rank = Number(d.user_rank) || 12000;
+  const province = d.province || "演示省";
+  const subject = d.subject || "物理类";
+
+  // 按位次推演出档次门槛（示意，非真实数据）
+  const tierDefs = [
+    { tier: "985", min_score: 660, min_rank: 3000 },
+    { tier: "211", min_score: 620, min_rank: 12000 },
+    { tier: "普通一本", min_score: 560, min_rank: 45000 },
+    { tier: "普通二本", min_score: 490, min_rank: 130000 },
+    { tier: "专科", min_score: 380, min_rank: 280000 },
+  ];
+  const tiers = tierDefs.map((t) => ({
+    tier: t.tier,
+    min_score: t.min_score,
+    min_rank: t.min_rank,
+    level: rank <= t.min_rank ? (t.tier === "985" ? "冲" : "稳") : "不可及",
+    data_source: "estimated",
+  }));
+  const reachable = tierDefs.filter((t) => rank <= t.min_rank);
+  const best = reachable[0] ? tiers[tierDefs.indexOf(reachable[0])] : null;
+  const reachability = rank <= 12000 ? "high" : rank <= 45000 ? "mid" : rank <= 130000 ? "low" : "out_of_reach";
+  const alignment = rank <= 45000 ? "supported" : "unverified";
+
+  return {
+    ok: true,
+    province, subject, user_rank: rank, major: name || "专业核验",
+    view: meta.view, view_label: meta.view === "就业" ? "就业导向" : "职业导向",
+    view_source: "演示样例（教学口径整理）",
+    evidence_grade: "reference", source_url: "",
+    reason: meta.reason, bias: meta.bias,
+    tiers,
+    best_reachable: best ? { tier: best.tier, min_rank: best.min_rank, min_score: best.min_score, level: best.level } : null,
+    reachable_tier: best ? best.tier : null,
+    reachable_tier_schools: best ? [`示例大学（${best.tier}）`, `示例理工（${best.tier}）`] : [],
+    reachable_tier_school_count: best ? 2 : 0,
+    reachability, reachability_label: DEMO_REACH_LABEL[reachability],
+    reachability_message: `演示推演：按位次 ${rank}，你大致落在「${DEMO_REACH_LABEL[reachability]}」区间。正式填报请以各省考试院数据为准。`,
+    alignment, alignment_label: DEMO_ALIGN_LABEL[alignment],
+    alignment_message: alignment === "supported"
+      ? "演示数据：按示意门槛，该观点与你的位次大体相容。"
+      : "演示数据：位次偏后或样本不足，暂不对该观点下判断。",
+    alignment_basis: {
+      min_lines: 8, total_lines: 12, total_schools: 6, min_schools: 5,
+      band: "thin", band_label: "样本偏薄", gate_passed: false,
+      refute_gate_passed: false, min_refute_lines: 15, min_refute_schools: 10,
+    },
+    message: `演示模式：这是按位次生成的示意结论，未接入真实校线，不代表真实录取结果。`,
+    suggestions: ["连接后端可查看真实校线与证据等级", "正式填报请以各省教育考试院公布数据为准"],
+    data_source: "demo",
+    school_line_grade: "",
+    school_line_summary: null,
+    real_data: { has_data: false, total_lines: 0, reachable: 0, tiers: {}, upstream: "" },
+    sources: [
+      {
+        kind: "opinion", label: "观点来源", source: "演示样例（教学口径整理）",
+        evidence_grade: "reference", url: "",
+        note: "观点为「值不值」的价值主张，需结合就业判断；非数据可证伪。",
+      },
+      {
+        kind: "data", label: "数据来源", source: "（演示模式暂无真实校线，单侧降级）",
+        url: "", note: "未导入真实校线，无法展示数据侧。", reachable: 0, tiers: {},
+      },
+    ],
+    raw_records: [],
+  };
+}
+
+function demoVerifyBatch(payload: unknown): Record<string, any> {
+  const d = (payload || {}) as Record<string, any>;
+  const names: string[] = Array.isArray(d.major_names) ? d.major_names : [];
+  const results = names.map((n) => demoVerify({ ...d, major_name: n }));
+  const summary = {
+    total: results.length, out_of_reach: 0, low: 0, mid: 0, high: 0,
+    alignment: { refuted: 0, unverified: 0, supported: 0 },
+  };
+  results.forEach((r) => {
+    const k = r.reachability === "out_of_reach" ? "out_of_reach" : r.reachability;
+    if (k in summary) (summary as any)[k] += 1;
+    summary.alignment[r.alignment as "refuted" | "unverified" | "supported"] += 1;
+  });
+  return {
+    ok: true, province: d.province, subject: d.subject, user_rank: d.user_rank,
+    count: results.length, summary, results, missing: [], data_source: "demo",
+  };
+}
+
 export function resolveDemo(method: string, path: string, data?: unknown): unknown {
     const d = (data || {}) as Record<string, any>;
   if (method === "GET" && path === "/api/verdict") {
@@ -396,7 +506,55 @@ export function resolveDemo(method: string, path: string, data?: unknown): unkno
   if (method === "GET" && path === "/api/police/graph") {
     return demoPoliceGraph();
   }
-  // 其余接口（核验 / 等位分等）演示模式暂不覆盖。
+  // ---- S1：补齐此前演示模式未覆盖的 POST 与 GET 接口 ----
+  if (method === "POST" && path === "/api/verify") {
+    return demoVerify(data);
+  }
+  if (method === "POST" && path === "/api/verify/batch") {
+    return demoVerifyBatch(data);
+  }
+  if (method === "POST" && path === "/api/client-sync") {
+    return { ok: true, updated: 0, demo: true, note: "演示模式无需同步" };
+  }
+  if (method === "GET" && path === "/api/health") {
+    return { ok: true, demo: true, version: "demo", app: "懂分帝 · 演示模式" };
+  }
+  if (method === "GET" && path === "/api/admission/search") {
+    return { ok: true, province: d.province, subject: d.subject, user_rank: d.user_rank,
+      reach: [], match: [], safe: [], data_source: "demo",
+      note: "演示数据：院校搜索请连接后端查看真实数据。" };
+  }
+  if (method === "GET" && path === "/api/equiv/years") {
+    return { ok: true, years: [
+      { year: 2025, data_source: "estimated" }, { year: 2024, data_source: "estimated" },
+    ], note: "演示数据：等位分锚点为示意。", data_source: "demo" };
+  }
+  if (method === "GET" && path === "/api/equiv/curve") {
+    return { ok: true, year: d.year, province: d.province, subject: d.subject,
+      points: [], note: "演示数据：暂无等位分曲线，请连接后端。", data_source: "demo" };
+  }
+  if (method === "GET" && path === "/api/equiv/convert") {
+    return { ok: true, delta_score: 0, method: "rank", score: Number(d.score) || 0,
+      note: "演示数据：等位分换算请连接后端查看真实锚点。", data_source: "demo" };
+  }
+  if (method === "GET" && path === "/api/major-groups/universities") {
+    return { ok: true, province: d.province, subject: d.subject,
+      count: 0, universities: [], note: "演示数据：院校专业组请连接后端。", data_source: "demo" };
+  }
+  if (method === "GET" && path === "/api/major-groups") {
+    return { ok: true, university: d.university || "", subject: d.subject,
+      count: 0, groups: [], note: "演示数据：院校专业组请连接后端。", data_source: "demo" };
+  }
+  if (method === "GET" && path === "/api/client-sync/catalog") {
+    return { ok: true, catalog: [], demo: true, note: "演示模式无需同步" };
+  }
+  if (method === "GET" && path === "/api/data-lineage") {
+    return { ok: true, nodes: [], edges: [], note: "演示数据：数据血缘请连接后端。", data_source: "demo" };
+  }
+  if (method === "GET" && path === "/api/data-coverage") {
+    return { ok: true, coverage: {}, note: "演示数据：数据覆盖度请连接后端。", data_source: "demo" };
+  }
+  // 其余接口演示模式暂不覆盖。
   return undefined;
 }
 

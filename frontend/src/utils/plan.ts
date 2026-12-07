@@ -47,6 +47,42 @@ interface PlanRow {
 }
 
 /**
+ * S2：重算时合并落盘——院校池取新结果，用户手填专业（majors 映射）按 key 保留。
+ * 纯函数，便于零依赖单测；key 形如 "档位-院校名"（见 flattenPlan）。
+ * 旧池中已不存在的 key 自动清理，避免脏数据累积。
+ */
+export function mergePlanWithMajors(next: any, prev: any): any {
+  if (!next || !Array.isArray(next.tiers)) return next;
+  if (!prev || !Array.isArray(prev.tiers)) return { ...next, source: "generated" };
+  const kept: Record<string, string> = { ...(prev.majors || {}) };
+  const validKeys = new Set(flattenPlan(next).map((r) => r.key));
+  Object.keys(kept).forEach((k) => { if (!validKeys.has(k)) delete kept[k]; });
+  return { ...next, majors: kept, source: "merged", merged_at: Date.now() };
+}
+
+/**
+ * 运行时包装：读取旧草稿 → 合并 → 写回。
+ * 返回 "created" | "merged" | "empty"。仅在端侧运行时调用，Node 单测不触及。
+ */
+export function mergePlanDraft(rec: RecInput): "created" | "merged" | "empty" {
+  const next = buildPlan(rec);
+  if (!next) return "empty";
+  const prev = uni.getStorageSync(PLAN_KEY) as any;
+  const merged = mergePlanWithMajors(next, prev);
+  const hadPrev = !!(prev && Array.isArray(prev.tiers));
+  uni.setStorageSync(PLAN_KEY, merged);
+  return hadPrev ? "merged" : "created";
+}
+
+/** 用户显式「重新生成」：全量替换，带来源标记供 UI 提示。 */
+export function replacePlanDraft(rec: RecInput): boolean {
+  const next = buildPlan(rec);
+  if (!next) return false;
+  uni.setStorageSync(PLAN_KEY, { ...next, source: "regenerated", regenerated_at: Date.now() });
+  return true;
+}
+
+/**
  * 院校推荐接口返回 → 落盘的志愿表结构（推荐页与结论页共用）。
  * 校线字段必须原样带过来，否则志愿表里的「去年最低」永远是空的。
  */

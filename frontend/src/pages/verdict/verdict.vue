@@ -235,7 +235,7 @@ import { computed, reactive, ref } from "vue";
 import { onLoad } from "@dcloudio/uni-app";
 import { useToast } from "wot-design-uni";
 import { api } from "@/utils/api";
-import { PLAN_KEY, buildPlan } from "@/utils/plan";
+import { PLAN_KEY, mergePlanDraft } from "@/utils/plan";
 import { themeVars, credMeta, levelColor, levelIcon } from "@/utils/theme";
 import { applyProfile, saveFromForm, getProfile } from "@/utils/profile";
 import { STORAGE_KEYS } from "@/utils/storage";
@@ -376,8 +376,7 @@ async function goPlan() {
       province: r.value.province, subject: r.value.subject,
       user_rank: r.value.user_rank, limit: 8,
     });
-    const p = buildPlan(rec as any);
-    if (p) uni.setStorageSync(PLAN_KEY, p);
+    mergePlanDraft(rec as any);   // S2：合并落盘，保留已有手填专业与顺序
     uni.switchTab({ url: "/pages/plan/plan" });
   } catch (e: any) {
     toast.show(e && e.message ? e.message : "没连上服务，重试一次");

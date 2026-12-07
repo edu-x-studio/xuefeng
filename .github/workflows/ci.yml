@@ -49,12 +49,10 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "20"
-      - name: Engine unit test (zero-dep)
-        run: node tests/engine.test.mjs
-      - name: SFC template compile check (zero-dep)
-        run: node tests/template.test.mjs
-      - name: Plan/export unit test (zero-dep)
-        run: node tests/plan.test.mjs
+      # S3：CI 与本地统一口径——直接跑 npm test（7 组零依赖测试），
+      # 避免 CI 只跑 3 组导致 script/crossend/component-contract/demo-contract 长期漏测。
+      - name: Frontend unit tests (zero-dep, full 7 suites)
+        run: npm test
       - name: "Single lockfile guard - npm only"
         run: |
           node -e "

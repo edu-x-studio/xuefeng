@@ -127,6 +127,19 @@
             <app-icon name="chevron-right" color="goldDim" :size="26"></app-icon>
           </view>
           <!-- #endif -->
+          <!-- #ifndef H5 -->
+          <!-- S11：首发微信小程序端——canvas 绘制志愿表为图片，可存相册/转发 -->
+          <view class="xf-action xf-action--primary" @click="exportImage">
+            <view class="xf-tile xf-tile--gold">
+              <app-icon name="download" color="gold" :size="32"></app-icon>
+            </view>
+            <view class="xf-action-label">
+              <text class="xf-action-title">导出为图片</text>
+              <text class="xf-action-desc">生成志愿表长图，可存相册或转发</text>
+            </view>
+            <app-icon name="chevron-right" color="goldDim" :size="26"></app-icon>
+          </view>
+          <!-- #endif -->
 
           <view class="xf-action" @click="copy">
             <view class="xf-tile">
@@ -182,6 +195,10 @@
         </view>
       </view>
     </view>
+    <!-- S11：小程序端导出图片用的离屏 canvas（移到屏幕外，不影响布局） -->
+    <!-- #ifndef H5 -->
+    <canvas canvas-id="plan-export-canvas" class="export-canvas" />
+    <!-- #endif -->
     <wd-toast></wd-toast>
   </wd-config-provider>
 </template>
@@ -409,6 +426,84 @@ function print() {
   toast.show("请在 H5 端使用打印导出");
   // #endif
 }
+
+// S11：小程序端把志愿表绘制成长图，保存到相册（首发平台也能导出）。
+// 内容按「标题 + 条件 + 各档院校/拟报专业」逐行绘制；超过画布高度时提示分批。
+// #ifndef H5
+function exportImage() {
+  if (!plan.value || !rows.value.length) {
+    toast.show("志愿表为空，暂无可导出的内容");
+    return;
+  }
+  const ctx = uni.createCanvasContext("plan-export-canvas");
+  const W = 750;                       // 逻辑宽度（rpx 对齐）
+  const PAD = 32, LINE = 52;
+  const headerLines = 4;
+  const maxLines = 60;                 // 单页最多行数，超出提示分批
+  const total = rows.value.length;
+  if (total > maxLines - headerLines) {
+    toast.show(`志愿表共 ${total} 所，超出单图上限（${maxLines - headerLines} 所），请精简后再导出`);
+    return;
+  }
+  const H = PAD * 2 + LINE * (headerLines + total) + 40;
+  // 背景
+  ctx.setFillStyle("#FFFFFF");
+  ctx.fillRect(0, 0, W, H);
+  // 标题
+  ctx.setFillStyle("#94070A");
+  ctx.setFontSize(34);
+  ctx.fillText("志愿表草稿", PAD, PAD + 30);
+  // 条件
+  ctx.setFillStyle("#333333");
+  ctx.setFontSize(22);
+  const meta = `${plan.value.province} · ${plan.value.subject} · 位次 ${plan.value.user_rank} · ${timeLabel.value}`;
+  ctx.fillText(meta, PAD, PAD + 30 + LINE);
+  ctx.setFillStyle("#8C726E");
+  ctx.setFontSize(19);
+  ctx.fillText("本表仅为学习参考，正式填报以各省考试院为准。", PAD, PAD + 30 + LINE * 2);
+  // 分隔线
+  ctx.beginPath();
+  ctx.moveTo(PAD, PAD + 30 + LINE * 3 - 10);
+  ctx.lineTo(W - PAD, PAD + 30 + LINE * 3 - 10);
+  ctx.setStrokeStyle("#DDDDDD");
+  ctx.stroke();
+  // 各档行
+  let idx = 0;
+  groups.value.forEach((g: any) => {
+    (g.rows || []).forEach((r: any) => {
+      const y = PAD + 30 + LINE * (headerLines + idx);
+      ctx.setFillStyle("#94070A");
+      ctx.setFontSize(22);
+      ctx.fillText(`${idx + 1}. [${g.level}] ${r.name}`, PAD, y);
+      ctx.setFillStyle("#4A3D3E");
+      ctx.setFontSize(19);
+      const detail = `${r.tier || ""} · ${r.province || ""}${r.line ? ` · 去年${r.line}分/位次${r.line_rank}` : ""} · 拟报：${r.major || "—"}`;
+      ctx.fillText(detail.slice(0, 44), PAD + 8, y + 26);
+      idx++;
+    });
+  });
+  ctx.draw(false, () => {
+    uni.canvasToTempFilePath({
+      canvasId: "plan-export-canvas",
+      success: (res: any) => {
+        uni.saveImageToPhotosAlbum({
+          filePath: res.tempFilePath,
+          success: () => toast.show("志愿表图片已保存到相册"),
+          fail: () => {
+            // 相册权限被拒时引导到设置页
+            uni.showModal({
+              title: "需要相册权限",
+              content: "请在设置中允许保存到相册后重试",
+              success: (m) => { if (m.confirm) uni.openSetting({}); },
+            });
+          },
+        });
+      },
+      fail: () => toast.show("图片生成失败，请重试"),
+    });
+  });
+}
+// #endif
 </script>
 
 <style scoped>
@@ -564,4 +659,6 @@ function print() {
   .cap-bar { height: 6px; }
   @page { size: A4; margin: 14mm 12mm; }
 }
+/* S11：离屏导出画布，移到屏幕外避免影响布局 */
+.export-canvas { position: fixed; left: -9999rpx; top: -9999rpx; width: 750rpx; height: 1rpx; }
 </style>

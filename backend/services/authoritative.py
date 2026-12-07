@@ -33,7 +33,18 @@ SEEDS: dict[str, str] = {
     "civil_service_official": "civil_service_official.json",
     "employment_reports": "employment_reports.json",
     "content": "../shared/content.json",  # 观点/资源/问答（前后端共用内容源）
+    # B1：全对象后台补齐的权威源 namespace（文件已存在，之前未纳入）
+    "police_registry": "police_registry.json",       # 公安院校库
+    "employment_paths": "employment_paths.json",     # 就业职业映射
+    "school_graph": "school_graph.json",             # 院校图谱口径（shared）
+    "domain_glossary": "domain_glossary.json",       # 专业图谱词典（shared）
+    "rank_tables": "rank_tables/",                   # 一分一段（目录型，只存索引）
 }
+
+# 位于 shared/ 目录的种子（与 content 同口径，不在 backend/data）
+SHARED_SEEDS = {"content", "school_graph", "domain_glossary"}
+# 目录型种子：只把目录结构摘要（年份/省份清单）灌入权威表，明细仍按文件读取
+DIR_SEEDS = {"rank_tables"}
 
 DATA_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "data"))
 SHARED_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "shared"))
@@ -108,20 +119,30 @@ def seed_into(session, force: bool = False) -> dict:
     stat = {"ok": True, "inserted": 0, "updated": 0, "skipped": 0, "total": 0, "errors": []}
     existing = {r.namespace: r for r in session.scalars(select(AuthoritativeDoc)).all()}
     for ns, fname in SEEDS.items():
-        # content 的种子在 shared/ 目录，其余在 data/ 目录
-        path = os.path.join(SHARED_DIR, "content.json") if ns == "content" \
-            else os.path.join(DATA_DIR, fname)
         stat["total"] += 1
-        if not os.path.isfile(path):
-            stat["skipped"] += 1
-            continue
-        try:
-            with open(path, "r", encoding="utf-8") as f:
-                raw = f.read()
-            json.loads(raw)  # 校验合法
-        except Exception as exc:  # noqa: BLE001
-            stat["errors"].append({"namespace": ns, "error": str(exc)})
-            continue
+        # 目录型：只把「年份/省份」索引摘要灌入权威表，避免 2MB 明细入表单文档
+        if ns in DIR_SEEDS:
+            index = _dir_index(fname)
+            if not index:
+                stat["skipped"] += 1
+                continue
+            raw = json.dumps(index, ensure_ascii=False, sort_keys=True)
+            json.loads(raw)
+        else:
+            # shared/ 目录下的种子（content/school_graph/domain_glossary），其余在 data/
+            base = SHARED_DIR if ns in SHARED_SEEDS else DATA_DIR
+            leaf = os.path.basename(fname)
+            path = os.path.join(base, leaf)
+            if not os.path.isfile(path):
+                stat["skipped"] += 1
+                continue
+            try:
+                with open(path, "r", encoding="utf-8") as f:
+                    raw = f.read()
+                json.loads(raw)  # 校验合法
+            except Exception as exc:  # noqa: BLE001
+                stat["errors"].append({"namespace": ns, "error": str(exc)})
+                continue
         h = _sha(raw)
         row = existing.get(ns)
         if row is None:
@@ -133,6 +154,30 @@ def seed_into(session, force: bool = False) -> dict:
         else:
             stat["skipped"] += 1
     return stat
+
+
+def _dir_index(fname: str) -> dict:
+    """目录型种子摘要：返回 {years:[...], provinces:[...], files:N}。
+
+    明细（逐省 JSON）仍按既有 rank_tables 端点读取，权威表只承载索引，
+    保证「DB 是权威源」不被 2MB 大文件破坏，也不改变对外 coverage 口径。
+    """
+    path = os.path.join(DATA_DIR, fname.rstrip("/"))
+    if not os.path.isdir(path):
+        return {}
+    years, provinces, files = set(), set(), 0
+    for root, _dirs, names in os.walk(path):
+        for name in names:
+            if not name.endswith(".json") or name.startswith("_"):
+                continue
+            files += 1
+            provinces.add(os.path.splitext(name)[0])
+            rel = os.path.relpath(root, path).split(os.sep)
+            for part in rel:
+                if part.isdigit():
+                    years.add(int(part))
+    return {"years": sorted(years), "provinces": sorted(provinces), "files": files,
+            "source_dir": fname}
 
 
 def seed_all(force: bool = False) -> dict:

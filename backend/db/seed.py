@@ -1030,9 +1030,20 @@ def sync_all(targets: list[str] | None = None, force: bool = False) -> dict:
         for target in targets:
             sig_key = f"seed_sig:{target}"
             if target == "authoritative":
-                from services.authoritative import SEEDS as _AUTH_SEEDS
-
-                sig = _signature(*[os.path.join(DATA_DIR, f) for f in _AUTH_SEEDS.values()])
+                from services.authoritative import (SEEDS as _AUTH_SEEDS,
+                                                    SHARED_SEEDS as _SHARED,
+                                                    DIR_SEEDS as _DIRS)
+                # B1：seed 分散在 data/ 与 shared/，目录型用聚合签名；
+                # 用权威源模块自己的常量拼路径，避免拼出不存在的 shared/ 路径。
+                _paths = []
+                for _ns, _f in _AUTH_SEEDS.items():
+                    if _ns in _DIRS:
+                        continue  # 目录型单独用 _dir_signature
+                    _base = SHARED_DIR if _ns in _SHARED else DATA_DIR
+                    _paths.append(os.path.join(_base, os.path.basename(_f)))
+                sig = _signature(*_paths)
+                for _ns in _DIRS:
+                    sig += "|" + _dir_signature(os.path.join(DATA_DIR, _AUTH_SEEDS[_ns]))
             elif target == "universities":
                 sig = _signature(os.path.join(DATA_DIR, "universities_national.json"),
                                  os.path.join(DATA_DIR, "universities.json"))

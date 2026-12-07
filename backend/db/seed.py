@@ -18,8 +18,9 @@ from sqlalchemy import select
 
 from .database import session_scope
 from .models import (AdminUser, AdmissionBaseline, CivilServiceStat,
-                     EliteUniversity, EmploymentPath, EmploymentReport, Major,
-                     Resource, Setting, University, UniversityIdentity,
+                     ContentSource, EliteUniversity, EmploymentPath, EmploymentReport,
+                     GlossaryEdge, GlossaryNode, Major, Question, Resource, SchoolGraphNode,
+                     Setting, University, UniversityIdentity,
                      MilitarySource, MilitaryClaim, MilitaryScore, FoundationKv,
                      RankSegment)
 
@@ -28,7 +29,9 @@ SHARED_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..",
 TARGETS = ("authoritative",  # D0：功能数据权威源文档（须最先灌库，其余服务读此表）
            "universities", "admission", "content", "employment", "civil_service", "admin",
            # L0–L4 新增地基真源落库目标
-           "identity", "major_catalog", "military", "military_scores", "foundation_kv", "rank_segments")
+           "identity", "major_catalog", "military", "military_scores", "foundation_kv", "rank_segments",
+           # L2：内容行级表（原前端 shared/*.json 落库，替代 blob）
+           "questions", "content_source", "school_graph", "glossary")
 
 DEFAULT_ADMIN_USER = os.environ.get("XUEFENG_ADMIN_USER", "admin")
 DEFAULT_ADMIN_PASSWORD = os.environ.get("XUEFENG_ADMIN_PASSWORD", "xuefeng@2026")
@@ -384,6 +387,14 @@ def sync_content(session) -> dict:
             "bias": it.get("bias") or "",
             "tags": json.dumps(it.get("tags") or [], ensure_ascii=False),
             "verify": it.get("verify") or "",
+            # 内容治理字段落库（原仅存 content.json blob）
+            "source_year": int(it.get("source_year") or 0),
+            "source_note": it.get("source_note") or "",
+            "view_source": it.get("view_source") or "",
+            "evidence_grade": it.get("evidence_grade") or "",
+            "source_url": it.get("source_url") or "",
+            "reviewed_at": it.get("reviewed_at") or "",
+            "expires_at": it.get("expires_at") or "",
             **_cat_payload(it["name"]),
         }
         row = existing.get(it["name"])
@@ -430,6 +441,127 @@ def sync_content(session) -> dict:
         "NOTE": data.get("NOTE", ""),
     }, ensure_ascii=False))
     session.flush()
+    return stat
+
+
+# ---------------------------------------------------------------- L2 内容行级表同步（替代 blob）
+
+def sync_questions(session) -> dict:
+    """QUESTIONS → questions 表（八连问问卷，行级可编辑）。"""
+    data = _read_json(os.path.join(SHARED_DIR, "content.json"))
+    stat = _empty_stat()
+    existing = {q.id: q for q in session.scalars(select(Question)).all()}
+    for it in data.get("QUESTIONS", []):
+        payload = {
+            "label": it.get("label") or "",
+            "type": it.get("type") or "",
+            "options": json.dumps(it.get("options") or [], ensure_ascii=False),
+            "hint": it.get("hint") or "",
+        }
+        row = existing.get(str(it.get("id", "")))
+        if row is None:
+            session.add(Question(id=str(it.get("id", "")), **payload))
+            stat["inserted"] += 1
+        else:
+            if any(getattr(row, k) != v for k, v in payload.items()):
+                for k, v in payload.items():
+                    setattr(row, k, v)
+                stat["updated"] += 1
+            else:
+                stat["skipped"] += 1
+        stat["total"] += 1
+    return stat
+
+
+def sync_content_source(session) -> dict:
+    """CONTENT_SOURCE → content_sources 表（KV）。"""
+    data = _read_json(os.path.join(SHARED_DIR, "content.json"))
+    stat = _empty_stat()
+    existing = {r.field: r for r in session.scalars(select(ContentSource)).all()}
+    for key, val in (data.get("CONTENT_SOURCE") or {}).items():
+        value = val if isinstance(val, str) else json.dumps(val, ensure_ascii=False)
+        row = existing.get(key)
+        if row is None:
+            session.add(ContentSource(field=key, value=value))
+            stat["inserted"] += 1
+        else:
+            if row.value != value:
+                row.value = value
+                stat["updated"] += 1
+            else:
+                stat["skipped"] += 1
+        stat["total"] += 1
+    return stat
+
+
+def sync_school_graph(session) -> dict:
+    """school_graph.json → school_graph_nodes 表（meta/tier/league/school 统一行级）。"""
+    data = _read_json(os.path.join(SHARED_DIR, "school_graph.json"))
+    stat = _empty_stat()
+    existing = {r.node_key: r for r in session.scalars(select(SchoolGraphNode)).all()}
+    groups = [("meta", [data.get("meta") or {}])]
+    for kind in ("tiers", "leagues", "schools"):
+        groups.append((kind[:-1] if kind != "schools" else "school", data.get(kind) or []))
+    # provinces 是 [{省名: [...]}]，按省名展开为独立节点
+    provinces = data.get("provinces") or []
+    prov_nodes = []
+    for item in provinces:
+        if isinstance(item, dict):
+            for pname, payload in item.items():
+                prov_nodes.append({"name": pname, "_value": payload})
+    groups.append(("province", prov_nodes))
+    for kind, rows in groups:
+        for it in rows:
+            if not isinstance(it, dict):
+                continue
+            name = str(it.get("name", ""))
+            node_key = f"{kind}:{name or 'meta'}"
+            payload = json.dumps(it.get("_value", it), ensure_ascii=False)
+            row = existing.get(node_key)
+            if row is None:
+                session.add(SchoolGraphNode(node_key=node_key, kind=kind, name=name, payload=payload))
+                stat["inserted"] += 1
+            else:
+                if row.payload != payload:
+                    row.payload, row.name = payload, name
+                    stat["updated"] += 1
+                else:
+                    stat["skipped"] += 1
+            stat["total"] += 1
+    return stat
+
+
+def sync_glossary(session) -> dict:
+    """domain_glossary.json → glossary_nodes / glossary_edges 表。"""
+    data = _read_json(os.path.join(SHARED_DIR, "domain_glossary.json"))
+    stat = _empty_stat()
+    existing = {n.id: n for n in session.scalars(select(GlossaryNode)).all()}
+    for it in data.get("nodes", []):
+        payload = json.dumps(it, ensure_ascii=False)
+        row = existing.get(str(it.get("id", "")))
+        if row is None:
+            session.add(GlossaryNode(id=str(it.get("id", "")),
+                                     term=it.get("term", ""),
+                                     category=it.get("category", ""),
+                                     payload=payload))
+            stat["inserted"] += 1
+        else:
+            if row.payload != payload:
+                row.payload, row.term, row.category = payload, it.get("term", ""), it.get("category", "")
+                stat["updated"] += 1
+            else:
+                stat["skipped"] += 1
+        stat["total"] += 1
+    existing_edges = {(e.source, e.target, e.relation)
+                      for e in session.scalars(select(GlossaryEdge)).all()}
+    for it in data.get("edges", []):
+        key = (str(it.get("source", "")), str(it.get("target", "")), str(it.get("relation", "")))
+        if key not in existing_edges:
+            session.add(GlossaryEdge(source=key[0], target=key[1], relation=key[2]))
+            stat["inserted"] += 1
+        else:
+            stat["skipped"] += 1
+        stat["total"] += 1
     return stat
 
 
@@ -1015,6 +1147,14 @@ def _run(session, targets: list[str]) -> dict:
         result["foundation_kv"] = sync_foundation_kv(session)
     if "rank_segments" in targets:
         result["rank_segments"] = sync_rank_segments(session)
+    if "questions" in targets:
+        result["questions"] = sync_questions(session)
+    if "content_source" in targets:
+        result["content_source"] = sync_content_source(session)
+    if "school_graph" in targets:
+        result["school_graph"] = sync_school_graph(session)
+    if "glossary" in targets:
+        result["glossary"] = sync_glossary(session)
     if "admin" in targets:
         ensure_admin(session)
         result["admin"] = {"total": 1, "inserted": 0, "updated": 0, "skipped": 1}
@@ -1060,7 +1200,7 @@ def sync_all(targets: list[str] | None = None, force: bool = False) -> dict:
                                  os.path.join(DATA_DIR, "civil_service_official.json"))
             elif target == "identity":
                 sig = _signature(os.path.join(DATA_DIR, "unified_universities.json"))
-            elif target in ("content", "major_catalog"):
+            elif target == "major_catalog":
                 sig = _signature(os.path.join(DATA_DIR, "major_catalog.json"))
             elif target == "military":
                 sig = _signature(os.path.join(DATA_DIR, "military_registry.json"))
@@ -1080,6 +1220,12 @@ def sync_all(targets: list[str] | None = None, force: bool = False) -> dict:
             elif target == "rank_segments":
                 # 94 个文件的签名：用目录聚合 stamp（文件名+大小+mtime）
                 sig = _dir_signature(os.path.join(DATA_DIR, "rank_tables"))
+            elif target in ("questions", "content_source"):
+                sig = _signature(os.path.join(SHARED_DIR, "content.json"))
+            elif target == "school_graph":
+                sig = _signature(os.path.join(SHARED_DIR, "school_graph.json"))
+            elif target == "glossary":
+                sig = _signature(os.path.join(SHARED_DIR, "domain_glossary.json"))
             else:
                 sig = "-"
             if not force and _get_setting(session, sig_key) == sig:

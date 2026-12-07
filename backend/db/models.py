@@ -605,6 +605,7 @@ class Question(Base):
     type: Mapped[str] = mapped_column(String(32), default="")
     options: Mapped[str] = mapped_column(Text, default="[]")             # JSON 数组
     hint: Mapped[str] = mapped_column(Text, default="")
+    sort_order: Mapped[int] = mapped_column(Integer, default=0)          # 种子原始顺序
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now, onupdate=_now)
 
 
@@ -629,6 +630,7 @@ class SchoolGraphNode(Base):
     kind: Mapped[str] = mapped_column(String(16), index=True)
     name: Mapped[str] = mapped_column(String(128), default="", index=True)
     payload: Mapped[str] = mapped_column(Text, default="{}")
+    sort_order: Mapped[int] = mapped_column(Integer, default=0)          # kind 内原始顺序
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now, onupdate=_now)
 
 
@@ -641,6 +643,7 @@ class GlossaryNode(Base):
     term: Mapped[str] = mapped_column(String(128), default="", index=True)
     category: Mapped[str] = mapped_column(String(32), default="", index=True)
     payload: Mapped[str] = mapped_column(Text, default="{}")
+    sort_order: Mapped[int] = mapped_column(Integer, default=0)          # 种子原始顺序
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now, onupdate=_now)
 
 
@@ -653,4 +656,5 @@ class GlossaryEdge(Base):
     source: Mapped[str] = mapped_column(String(64), index=True)
     target: Mapped[str] = mapped_column(String(64), index=True)
     relation: Mapped[str] = mapped_column(String(32), default="")
+    sort_order: Mapped[int] = mapped_column(Integer, default=0)          # 种子原始顺序
     __table_args__ = (UniqueConstraint("source", "target", "relation", name="uq_glossary_edge"),)

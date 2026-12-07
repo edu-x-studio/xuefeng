@@ -24,11 +24,12 @@ def _rows_from_tables() -> dict | None:
         from db.models import ContentSource, Major, Question, Resource, Setting
         from sqlalchemy import select
         with session_scope() as s:
-            majors = s.scalars(select(Major).order_by(Major.name)).all()
+            # 按自增 id 排序 = 种子 JSON 的原始顺序（seed 按 JSON 顺序 insert）
+            majors = s.scalars(select(Major).order_by(Major.id)).all()
             if not majors:
                 return None
-            resources = s.scalars(select(Resource).order_by(Resource.name)).all()
-            questions = s.scalars(select(Question).order_by(Question.id)).all()
+            resources = s.scalars(select(Resource).order_by(Resource.id)).all()
+            questions = s.scalars(select(Question).order_by(Question.sort_order, Question.id)).all()
             sources = s.scalars(select(ContentSource)).all()
             meta_row = s.get(Setting, "content_meta")
             meta = json.loads(meta_row.value) if meta_row else {}

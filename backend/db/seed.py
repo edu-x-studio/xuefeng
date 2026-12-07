@@ -451,12 +451,13 @@ def sync_questions(session) -> dict:
     data = _read_json(os.path.join(SHARED_DIR, "content.json"))
     stat = _empty_stat()
     existing = {q.id: q for q in session.scalars(select(Question)).all()}
-    for it in data.get("QUESTIONS", []):
+    for idx, it in enumerate(data.get("QUESTIONS", [])):
         payload = {
             "label": it.get("label") or "",
             "type": it.get("type") or "",
             "options": json.dumps(it.get("options") or [], ensure_ascii=False),
             "hint": it.get("hint") or "",
+            "sort_order": idx,
         }
         row = existing.get(str(it.get("id", "")))
         if row is None:
@@ -511,7 +512,7 @@ def sync_school_graph(session) -> dict:
                 prov_nodes.append({"name": pname, "_value": payload})
     groups.append(("province", prov_nodes))
     for kind, rows in groups:
-        for it in rows:
+        for idx, it in enumerate(rows):
             if not isinstance(it, dict):
                 continue
             name = str(it.get("name", ""))
@@ -519,11 +520,12 @@ def sync_school_graph(session) -> dict:
             payload = json.dumps(it.get("_value", it), ensure_ascii=False)
             row = existing.get(node_key)
             if row is None:
-                session.add(SchoolGraphNode(node_key=node_key, kind=kind, name=name, payload=payload))
+                session.add(SchoolGraphNode(node_key=node_key, kind=kind, name=name,
+                                            payload=payload, sort_order=idx))
                 stat["inserted"] += 1
             else:
-                if row.payload != payload:
-                    row.payload, row.name = payload, name
+                if row.payload != payload or row.sort_order != idx:
+                    row.payload, row.name, row.sort_order = payload, name, idx
                     stat["updated"] += 1
                 else:
                     stat["skipped"] += 1
@@ -548,28 +550,29 @@ def sync_glossary(session) -> dict:
     else:
         stat["skipped"] += 1
     stat["total"] += 1
-    for it in data.get("nodes", []):
+    for idx, it in enumerate(data.get("nodes", [])):
         payload = json.dumps(it, ensure_ascii=False)
         row = existing.get(str(it.get("id", "")))
         if row is None:
             session.add(GlossaryNode(id=str(it.get("id", "")),
                                      term=it.get("term", ""),
                                      category=it.get("category", ""),
-                                     payload=payload))
+                                     payload=payload, sort_order=idx))
             stat["inserted"] += 1
         else:
-            if row.payload != payload:
-                row.payload, row.term, row.category = payload, it.get("term", ""), it.get("category", "")
+            if row.payload != payload or row.sort_order != idx:
+                row.payload, row.term, row.category, row.sort_order = (
+                    payload, it.get("term", ""), it.get("category", ""), idx)
                 stat["updated"] += 1
             else:
                 stat["skipped"] += 1
         stat["total"] += 1
     existing_edges = {(e.source, e.target, e.relation)
                       for e in session.scalars(select(GlossaryEdge)).all()}
-    for it in data.get("edges", []):
+    for idx, it in enumerate(data.get("edges", [])):
         key = (str(it.get("source", "")), str(it.get("target", "")), str(it.get("relation", "")))
         if key not in existing_edges:
-            session.add(GlossaryEdge(source=key[0], target=key[1], relation=key[2]))
+            session.add(GlossaryEdge(source=key[0], target=key[1], relation=key[2], sort_order=idx))
             stat["inserted"] += 1
         else:
             stat["skipped"] += 1

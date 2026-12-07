@@ -6,7 +6,6 @@
 from __future__ import annotations
 
 import json
-from functools import lru_cache
 
 
 def _load_rows() -> list[dict] | None:
@@ -16,12 +15,12 @@ def _load_rows() -> list[dict] | None:
         from sqlalchemy import select
         with session_scope() as s:
             return [{"kind": r.kind, "name": r.name, "payload": json.loads(r.payload or "{}")}
-                    for r in s.scalars(select(SchoolGraphNode)).all()]
+                    for r in s.scalars(select(SchoolGraphNode).order_by(
+                        SchoolGraphNode.kind, SchoolGraphNode.sort_order)).all()]
     except Exception:  # noqa: BLE001 - 建表前/无库
         return None
 
 
-@lru_cache(maxsize=1)
 def all() -> dict:
     rows = _load_rows()
     out = {"meta": {}, "tiers": [], "leagues": [], "provinces": [], "schools": []}
@@ -44,4 +43,5 @@ def all() -> dict:
 
 
 def invalidate_cache() -> None:
-    all.cache_clear()
+    """兼容旧调用点；无缓存可清。"""
+    return None

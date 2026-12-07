@@ -33,6 +33,17 @@ test("查专业：演示模式下核心核验可用，无「暂未覆盖」报�
   await expect(page.locator("text=演示模式：这是按位次生成的示意结论").first()).toBeVisible({ timeout: 10_000 });
   // 绝不出现演示缺口报错
   await expect(page.getByText("演示模式暂未覆盖", { exact: false })).toHaveCount(0);
+
+  // S12：证据详情默认收起，点「为什么这么判」展开，再点收起
+  const toggle = page.locator("text=为什么这么判？展开判定依据与证据").first();
+  await expect(toggle).toBeVisible({ timeout: 10_000 });
+  // 展开前依据不可见
+  await expect(page.locator("text=判定依据：该省/科类").first()).toHaveCount(0);
+  await toggle.click();
+  await expect(page.locator("text=判定依据：该省/科类").first()).toBeVisible({ timeout: 5_000 });
+  await page.locator("text=收起判定依据与证据").first().click();
+  await expect(page.locator("text=判定依据：该省/科类").first()).toHaveCount(0);
+
   expect(errors, `运行时异常：${errors.join(" | ")}`).toEqual([]);
 });
 

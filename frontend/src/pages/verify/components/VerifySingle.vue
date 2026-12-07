@@ -35,7 +35,7 @@
     <view class="align unverified">
       <text class="align-label">{{ res.alignment_label }}</text>
       <text class="align-sub">{{ res.alignment_message }}</text>
-      <text class="align-basis" v-if="res.alignment_basis && res.alignment_basis.min_lines">
+      <text class="align-basis" v-if="evidenceOpen && res.alignment_basis && res.alignment_basis.min_lines">
         判定依据：该省/科类 {{ res.alignment_basis.total_lines }} 条校线 ·
         {{ res.alignment_basis.total_schools }} 所院校
         （门槛 ≥{{ res.alignment_basis.min_lines }} 条 / ≥{{ res.alignment_basis.min_schools }} 所）
@@ -47,8 +47,20 @@
           ≥{{ res.alignment_basis.min_refute_schools }} 所才敢断言，当前未达
         </text>
       </text>
+      <!-- L1→L2：点击展开判定依据与证据详情 -->
+      <view class="evidence-toggle" @click="evidenceOpen = !evidenceOpen">
+        <text class="et-text">{{ evidenceOpen ? '收起判定依据与证据' : '为什么这么判？展开判定依据与证据' }}</text>
+        <text class="et-arrow">{{ evidenceOpen ? '收起 ▲' : '展开 ▼' }}</text>
+      </view>
     </view>
 
+    <!-- L0 主结论：先回答「够不够得着」 -->
+    <view class="reach" :class="res.reachability">
+      <text class="reach-label">{{ res.reachability_label }}</text>
+      <text class="reach-sub">{{ res.reachability_message }}</text>
+    </view>
+
+    <block v-if="evidenceOpen">
     <view class="auth" v-if="res.real_data && res.real_data.has_data">
       <view class="auth-head">
         <text class="h3">数据权威性</text>
@@ -110,11 +122,7 @@
         <text class="dm-sub">该 (省/科类) 暂无真实校线，仅展示观点侧；不出现「一致/冲突」横幅，不编造数据。</text>
       </view>
     </view>
-
-    <view class="reach" :class="res.reachability">
-      <text class="reach-label">{{ res.reachability_label }}</text>
-      <text class="reach-sub">{{ res.reachability_message }}</text>
-    </view>
+    </block>
 
     <view class="block meta">
       <text class="bk">证据等级（双向置信）</text>
@@ -196,6 +204,8 @@ const res = ref<any>(null);
 const err = ref("");
 const loading = ref(false);
 const schoolOpen = ref<string[]>([]);
+// S12：证据详情渐进披露——默认只给主结论，证据/依据按需展开
+const evidenceOpen = ref(false);
 
 const viewTagType = computed(() => {
   const v = res.value && res.value.view;
@@ -261,6 +271,7 @@ async function run() {
   }
   err.value = "";
   loading.value = true;
+  evidenceOpen.value = false;   // 新结论默认收起证据，先看主结论
   try {
     res.value = await api.verify({
       province: props.p.province, subject: props.p.subject,
@@ -288,6 +299,9 @@ defineExpose({ run });
 .align-label { display: block; font-size: 26rpx; font-weight: 700; color: var(--xf-text-2); }
 .align-sub { display: block; margin-top: 6rpx; font-size: 21rpx; color: var(--xf-text-3); line-height: 1.6; }
 .align-basis { display: block; margin-top: 6rpx; font-size: 20rpx; color: var(--xf-text-2); line-height: 1.6; }
+.evidence-toggle { display: flex; justify-content: space-between; align-items: center; margin-top: 10rpx; padding-top: 10rpx; border-top: 1px solid var(--xf-line); }
+.et-text { font-size: 21rpx; color: var(--xf-match); }
+.et-arrow { font-size: 19rpx; color: var(--xf-match); }
 .auth { border-radius: 0; padding: 14rpx 16rpx; margin-bottom: 16rpx; background: var(--xf-surface); border: 1px solid var(--xf-match); }
 .auth-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8rpx; }
 .auth-line { display: block; font-size: 22rpx; color: var(--xf-text-2); line-height: 1.6; }

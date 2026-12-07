@@ -22,6 +22,8 @@ import sys
 from datetime import datetime, timedelta, timezone
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+# 数据目录基于脚本位置解析，不依赖运行时 cwd（测试从仓库根执行也能找到）
+DATA_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data")
 
 from services import content as C
 from services import admission as A
@@ -161,11 +163,11 @@ def section_completeness() -> dict:
 
     # 就业 / 考公 / 志愿配额
     try:
-        ep = json.load(open(os.path.join("data", "employment_paths.json"), encoding="utf-8"))
+        ep = json.load(open(os.path.join(DATA_DIR, "employment_paths.json"), encoding="utf-8"))
         out["employment"] = {"paths": len(ep.get("paths", [])),
                              "meta_keys": list(ep.get("meta", {}).keys())}
         # P5：高校官方就业质量报告覆盖（事实层），与通用推导分列统计
-        erp = os.path.join("data", "employment_reports.json")
+        erp = os.path.join(DATA_DIR, "employment_reports.json")
         if os.path.exists(erp):
             er = json.load(open(erp, encoding="utf-8"))
             reports = er.get("reports", [])
@@ -180,8 +182,8 @@ def section_completeness() -> dict:
     except Exception as e:
         out["employment"] = {"error": str(e)}
     try:
-        cs = json.load(open(os.path.join("data", "civil_service.json"), encoding="utf-8"))
-        official_path = os.path.join("data", "civil_service_official.json")
+        cs = json.load(open(os.path.join(DATA_DIR, "civil_service.json"), encoding="utf-8"))
+        official_path = os.path.join(DATA_DIR, "civil_service_official.json")
         cso = json.load(open(official_path, encoding="utf-8")) if os.path.exists(official_path) else {}
         # P1：官方公告 summary + 第三方转录 by_major 的来源构成
         summ = cso.get("summaries") or cs.get("summaries", [])
@@ -201,9 +203,9 @@ def section_completeness() -> dict:
         out["civil_service"] = {"error": str(e)}
     try:
         # P2：志愿数读官方版（每省考试院官网链接）
-        vl_path = os.path.join("data", "volunteer_limits_official.json")
+        vl_path = os.path.join(DATA_DIR, "volunteer_limits_official.json")
         if not os.path.exists(vl_path):
-            vl_path = os.path.join("data", "volunteer_limits.json")
+            vl_path = os.path.join(DATA_DIR, "volunteer_limits.json")
         vl = json.load(open(vl_path, encoding="utf-8"))
         provs = vl.get("provinces", {})
         out["volunteer_limits"] = {
@@ -233,7 +235,7 @@ def section_completeness() -> dict:
 
 def section_freshness() -> dict:
     """时效性：数据文件落盘时间、源年份新鲜度、体检告警。"""
-    data_dir = "data"
+    data_dir = DATA_DIR
     files = {}
     for name in sorted(os.listdir(data_dir)):
         p = os.path.join(data_dir, name)

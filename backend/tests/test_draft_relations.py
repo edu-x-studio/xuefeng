@@ -18,9 +18,14 @@ def clean_drafts():
     init_db(seed=True)
     with session_scope() as s:
         s.query(DraftRelation).delete()
+        # confirm 会写正式 SchoolLine（draft_confirm），测试后清除，避免污染覆盖类断言
+        from db.models import SchoolLine
+        s.query(SchoolLine).filter(SchoolLine.match_method == "draft_confirm").delete()
     yield
     with session_scope() as s:
         s.query(DraftRelation).delete()
+        from db.models import SchoolLine
+        s.query(SchoolLine).filter(SchoolLine.match_method == "draft_confirm").delete()
 
 
 def _count():

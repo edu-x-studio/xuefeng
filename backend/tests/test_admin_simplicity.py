@@ -20,10 +20,11 @@ def _html():
 
 
 def test_nav_is_grouped_by_task():
+    """B3：导航按业务对象组织（总览 / 业务管理 / 系统），保持单一职责。"""
     js = _main()
     assert "const navGroups" in js
     assert "navGroups.flatMap" in js
-    for label in ("总览", "数据入库", "数据核验", "系统管理"):
+    for label in ("总览", "业务管理", "系统"):
         assert f'label: "{label}"' in js
 
 

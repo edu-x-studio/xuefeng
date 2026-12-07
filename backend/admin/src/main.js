@@ -36,10 +36,13 @@ const app = createApp({
     const loginForm = reactive({ username: "admin", password: "" });
     const loginLoading = ref(false);
     const loading = ref(false);
-    const page = ref("todos");   // 任务优先：默认落地「今日待办」
+    const page = ref("entity");   // 默认落地「院校库」列表：打开即数据，不是卡片看板
     const releaseTab = ref("versions");
+    const entityKey = ref("university");   // 当前对象（侧栏 entity:<key> 驱动）
+    const entityPreset = ref(null);        // 待办卡片预置筛选
 
-    // 导航按「人的任务」分组：总览 / 数据入库 / 数据核验 / 系统管理。
+    // 导航三组（对齐确认原型）：总览（不动）/ 业务管理（对象库，8 组）/ 系统（不动）。
+    // 旧作业入口（投档线/同步发布/地基体检等）保留在「系统管理·数据作业」子项，不丢功能、不独占主导航。
     const navGroups = [
       {
         key: "overview", label: "总览", items: [
@@ -48,37 +51,50 @@ const app = createApp({
         ],
       },
       {
-        key: "intake", label: "数据入库", items: [
-          { key: "entity", label: "实体工作台", icon: "database", title: "实体工作台", desc: "配置驱动的统一对象管理：切换实体、检索、查看、编辑与溯源" },
-          { key: "universities", label: "院校库", icon: "school", title: "全国院校库", desc: "教育部普通高校名单 2868 所，可检索与导出" },
-          { key: "baselines", label: "录取基线", icon: "chart", title: "录取基线", desc: "31 省估算基线 + 11 省官方省控线覆盖，支持按年份浏览与单条修正" },
-          { key: "school-lines", label: "投档线", icon: "upload", title: "院校投档线", desc: "上传投档表与官方原表，先预览匹配，再确认写库" },
-          { key: "rank-sync", label: "一分一段", icon: "sync", title: "一分一段同步", desc: "按省同步考试院成绩分段统计，逐省逐年留痕" },
-          { key: "release", label: "同步发布", icon: "database", title: "同步发布", desc: "数据源同步、版本发布、校验、审计与回滚" },
+        key: "business", label: "业务管理", items: [
+          { key: "entity:university", label: "院校库", icon: "school", title: "院校库", desc: "全国院校名册：检索、查看官网与血统、逐条溯源" },
+          { key: "entity:major", label: "专业库", icon: "school", title: "专业库", desc: "212 专业的教育部官方代码与映射类型" },
+          { key: "entity:opinion", label: "专业观点库", icon: "school", title: "专业观点库", desc: "观点方向、证据等级、复核到期与观点正文逐条核验", isNew: true },
+          { key: "entity:school_line", label: "投档线库", icon: "database", title: "投档线库", desc: "按年份汇总的院校投档线与来源原表" },
+          { key: "entity:control_line", label: "省控线库", icon: "chart", title: "省控线库", desc: "各省各年批次省控线，可检索与溯源" },
+          { key: "entity:rank", label: "一分一段库", icon: "database", title: "一分一段库", desc: "逐省逐年的成绩分段统计", isNew: true },
+          { key: "entity:equiv", label: "等位分规则", icon: "database", title: "等位分规则", desc: "跨年换算曲线与口径", isNew: true },
+          { key: "entity:military_claim", label: "军校证据库", icon: "database", title: "军校证据库", desc: "三源字段证据与官方声明，逐条补链核验" },
+          { key: "entity:police", label: "公安院校库", icon: "school", title: "公安院校库", desc: "公安类与司法类院校联考口径", isNew: true },
+          { key: "entity:exam_authority", label: "考试院来源", icon: "database", title: "考试院来源", desc: "逐省官方机构与可抓取链接", isNew: true },
+          { key: "entity:major_group", label: "院校专业组", icon: "database", title: "院校专业组", desc: "选科要求推导的专业组口径", isNew: true },
+          { key: "entity:volunteer", label: "志愿数上限", icon: "database", title: "志愿数上限", desc: "各省本专科批志愿配额与冲稳保分布" },
+          { key: "entity:employment", label: "就业职业库", icon: "database", title: "就业职业库", desc: "专业→职业族→岗位的映射与证据" },
+          { key: "entity:civil", label: "考公统计库", icon: "database", title: "考公统计库", desc: "国考招录大盘、分专业可报与易考排行", isNew: true },
+          { key: "entity:diagnose", label: "八连问问卷", icon: "database", title: "八连问问卷", desc: "诊断题目、选项与影响口径", isNew: true },
+          { key: "entity:glossary", label: "专业图谱词典", icon: "database", title: "专业图谱词典", desc: "术语节点与关联边，列表+详情管理不画图", isNew: true },
+          { key: "entity:school_graph", label: "院校图谱口径", icon: "database", title: "院校图谱口径", desc: "层次分层与联盟口径，可核验", isNew: true },
+          { key: "entity:resource", label: "开源资源库", icon: "database", title: "开源资源库", desc: "外链许可与可访问性核验", isNew: true },
+          { key: "entity:content_source", label: "内容来源治理", icon: "database", title: "内容来源治理", desc: "编制日期、观点/数据依据与免责声明", isNew: true },
         ],
       },
       {
-        key: "verify", label: "数据核验", items: [
+        key: "system", label: "系统", items: [
+          { key: "school-lines", label: "投档线导入", icon: "upload", title: "投档线导入", desc: "上传投档表与官方原表，先预览匹配再确认写库" },
+          { key: "rank-sync", label: "一分一段同步", icon: "sync", title: "一分一段同步", desc: "按省同步考试院成绩分段统计" },
+          { key: "release", label: "同步发布", icon: "database", title: "同步发布", desc: "数据源同步、版本发布、校验、审计与回滚" },
+          { key: "source-archive", label: "源文件处理", icon: "upload", title: "源文件人工处理", desc: "考试院链接、原件抓取归档与回写" },
           { key: "foundation-health", label: "地基体检", icon: "database", title: "地基体检", desc: "九类地基覆盖、采集进度与数据血统" },
-          { key: "majors", label: "专业库", icon: "school", title: "专业口径库", desc: "212 专业的教育部官方代码、映射类型与待核补码" },
-          { key: "ground-rules", label: "地基口径", icon: "database", title: "地基口径管理", desc: "考试院、特殊招生、批次、志愿数、省控线等口径的查看与维护" },
           { key: "identity", label: "院校身份", icon: "school", title: "院校身份", desc: "官网核心字段与公安、司法院校分组核验" },
           { key: "military-verify", label: "军校核验", icon: "database", title: "军校核验", desc: "三源证据矩阵、补链裁决与录取分核验" },
-          { key: "official-assets", label: "官方资产", icon: "upload", title: "官方资产核验", desc: "考公、志愿数、就业与投档源四类官方数据的来源与存证" },
-          { key: "source-archive", label: "源文件待办", icon: "upload", title: "源文件人工处理", desc: "可点考试院链接、下载原文件、抓取归档并回写处理状态" },
-        ],
-      },
-      {
-        key: "system", label: "系统管理", items: [
-          { key: "events", label: "查询日志", icon: "list", title: "查询日志", desc: "匿名记录核验与检索调用，用于产品分析" },
-          { key: "accounts", label: "账号审计", icon: "settings", title: "账号与登录审计", desc: "后台账号清单、角色与最近登录审计（成功/失败/锁定）" },
-          { key: "settings", label: "系统设置", icon: "settings", title: "系统设置", desc: "账号安全与运行环境" },
+          { key: "events", label: "查询日志", icon: "list", title: "查询日志", desc: "匿名记录核验与检索调用" },
+          { key: "accounts", label: "账号审计", icon: "settings", title: "账号与登录审计", desc: "账号清单、角色与最近登录审计" },
+          { key: "settings", label: "系统设置", icon: "settings", title: "系统设置", desc: "账号安全、运行环境、健康与审计" },
         ],
       },
     ];
     const navItems = navGroups.flatMap((g) => g.items);
-    const currentTitle = computed(() => (navItems.find((n) => n.key === page.value) || {}).title || "");
+    const currentTitle = computed(() => page.value === "entity"
+      ? ((navItems.find((n) => n.key === "entity:" + entityKey.value) || {}).title || "院校库")
+      : ((navItems.find((n) => n.key === page.value) || {}).title || "院校库"));
     const currentDesc = computed(() => (navItems.find((n) => n.key === page.value) || {}).desc || "");
+    // entity:<key> 高亮：page + 当前实体共同决定，保证侧栏选中态准确
+    const activeNavKey = computed(() => page.value === "entity" ? `entity:${entityKey.value}` : page.value);
 
     // 旧入口别名：老代码/待办卡片仍可跳到新页面，不破坏既有链接。
     const PAGE_ALIASES = {
@@ -155,6 +171,14 @@ const app = createApp({
     }
 
     function go(key) {
+      // 对象库入口：entity:<key> → 切统一编辑器并选中该对象（列表 + 行后操作）
+      if (key.startsWith("entity:")) {
+        entityKey.value = key.slice(7);
+        entityPreset.value = null;
+        page.value = "entity";
+        window.scrollTo({ top: 0, behavior: "smooth" });
+        return;
+      }
       const real = resolvePage(key);
       if (key === "versions") releaseTab.value = "versions";
       if (key === "sync") releaseTab.value = "sync";
@@ -180,8 +204,8 @@ const app = createApp({
       // 任务闭环：新待办带 entity → 打开统一编辑器筛选态
       if (action.entity) {
         entityKey.value = action.entity;
+        entityPreset.value = action.filters || null;
         page.value = "entity";
-        // EntityEditor 通过 watch(entityKey) 重新加载；预置筛选走组件 props（本批先置空）
         window.scrollTo({ top: 0, behavior: "smooth" });
         return;
       }
@@ -324,10 +348,10 @@ const app = createApp({
     return {
       // 全局共享
       token, user, profile, loginForm, loginLoading, loading, page, navItems, navGroups,
-      currentTitle, currentDesc, doLogin, logout, onUserCommand, refreshAll, go, goTodo,
+      currentTitle, currentDesc, activeNavKey, doLogin, logout, onUserCommand, refreshAll, go, goTodo,
       exportCsv, fmtTime, jobTag, jobLabel, alignLabel, releaseTab, resolvePage,
       // 实体工作台 + 系统视图
-      entityKey, ...sys,
+      entityKey, entityPreset, ...sys,
       // 各页面
       ...dash, ...todos, ...uni, ...base, ...ver, ...sync,
       ...schoolLines, ...rankSync, ...officialIntake, ...acq, ...sa,

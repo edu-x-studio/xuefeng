@@ -55,10 +55,11 @@
         <div v-for="g in navGroups" :key="g.key" class="nav-group">
           <div class="nav-group-label">{{ g.label }}</div>
           <a v-for="item in g.items" :key="item.key"
-             :class="['nav-item', { active: page === item.key }]" @click="go(item.key)">
+             :class="['nav-item', { active: activeNavKey === item.key }]" @click="go(item.key)">
             <app-icon :name="item.icon"></app-icon>
             <span>{{ item.label }}</span>
-            <em v-if="item.key === 'sync' && overview && overview.kpis.pending_sync" class="dot">{{ overview.kpis.pending_sync }}</em>
+            <em v-if="item.isNew" class="new-badge">新</em>
+            <em v-else-if="item.key === 'sync' && overview && overview.kpis.pending_sync" class="dot">{{ overview.kpis.pending_sync }}</em>
           </a>
         </div>
       </nav>
@@ -242,7 +243,7 @@
         <!-- ---------------- 院校库 ---------------- -->
         <!-- ---------------- 实体工作台（批1 试点：配置驱动统一编辑器） ---------------- -->
         <section v-if="page === 'entity'" class="page">
-          <entity-editor :entity-key="entityKey"></entity-editor>
+          <entity-editor :entity-key="entityKey" :preset-filters="entityPreset || {}"></entity-editor>
         </section>
 
         <section v-if="page === 'universities'" class="page">

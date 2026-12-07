@@ -59,9 +59,11 @@ def test_todos_endpoint_exposes_entity():
 
 # ---------------------------------------------------------------- 前端：任务闭环接线
 
-def test_default_landing_page_is_todos():
+def test_default_landing_page_is_object_library():
+    """B3：默认落地页必须是院校库对象列表，不是待办卡片看板。"""
     txt = (ADMIN / "src/main.js").read_text(encoding="utf-8")
-    assert 'ref("todos")' in txt, "默认落地页应为今日待办"
+    assert 'const page = ref("entity")' in txt, "默认落地页应为院校库"
+    assert 'entityKey = ref("university")' in txt, "默认对象应为院校库"
 
 
 def test_go_todo_handles_entity():

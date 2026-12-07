@@ -31,6 +31,9 @@ ignore = [
 "tests/*" = ["F401", "F811", "B011", "SIM115", "E741"]
 "scripts/*" = ["B023", "SIM115", "F841"]
 "rank_sync/common.py" = ["SIM115", "B023"]
+# G5 路由拆分：子模块从 _common 全量导入共享名（保留类型注解所需的 import），
+# 未使用项由 per-file 豁免；mypy 严格检查仍覆盖全部。
+"routers/admin_routes/*" = ["F401", "F811"]
 
 [tool.ruff.format]
 quote-style = "double"

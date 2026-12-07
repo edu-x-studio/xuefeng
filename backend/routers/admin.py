@@ -1432,6 +1432,37 @@ def _dispatch_write(key: str, entity_id: str, req: EntityEditRequest,
             add_link=payload.get("add_link", ""),
             winner_source_id=payload.get("winner_source_id", ""),
             reason=reason, operator=operator)
+    # B8：内容对象写回权威源 content namespace（观点/问卷/资源/治理）
+    content_key_map = {
+        "opinion": "MAJORS", "diagnose": "QUESTIONS",
+        "resource": "RESOURCES", "content_source": "CONTENT_SOURCE",
+    }
+    if key in content_key_map:
+        from services import authoritative as AUTH
+        from services import content as C
+        doc = AUTH.doc("content")
+        if not isinstance(doc, dict):
+            return {"ok": False, "error": "权威源 content 尚未初始化"}
+        field = content_key_map[key]
+        if field == "CONTENT_SOURCE":
+            # 治理字段：以 field 名为 entity_id，改单个字段
+            cur = doc.get("CONTENT_SOURCE", {})
+            if not isinstance(cur, dict):
+                cur = {}
+            cur[entity_id] = payload.get("value", payload.get(entity_id, ""))
+            doc["CONTENT_SOURCE"] = cur
+        else:
+            rows = doc.get(field, [])
+            pos = next((i for i, r in enumerate(rows)
+                        if str(r.get("name", r.get("id", ""))) == str(entity_id)), None)
+            if pos is None:
+                return {"ok": False, "error": f"未找到 {key} 记录：{entity_id}"}
+            doc[field][pos] = {**rows[pos], **payload}
+        out = AUTH.put("content", doc, operator=operator, reason=reason,
+                       action="verify" if mode == "verify" else "patch")
+        C.reload_from_db()  # 模块级导出切到新权威文档，前端 /api/majors 立即读到新值
+        return {"ok": True, "namespace": "content", "field": field,
+                "sha256": out.get("sha256", ""), "entity": entity_id}
     return {"ok": False, "error": f"实体 {key} 不支持在线{mode}，请使用对应作业入口"}
 
 

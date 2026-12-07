@@ -9,7 +9,7 @@
 
       <view v-if="!hasPlan" class="xf-hero">
         <view class="xf-tile xf-tile--gold">
-          <app-icon name="list" color="#ffd24d" :size="36"></app-icon>
+          <app-icon name="list" color="gold" :size="36"></app-icon>
         </view>
         <view class="xf-hero-body">
           <text class="xf-h1">志愿表</text>
@@ -20,24 +20,24 @@
       <view v-if="isEmpty" class="empty-wrap">
         <view class="xf-card empty-card">
           <view class="xf-empty">
-            <app-icon name="list" color="#4b515b" :size="64"></app-icon>
+            <app-icon name="list" color="muted" :size="64"></app-icon>
             <text class="xf-empty-title">还没有志愿表</text>
             <text class="xf-empty-desc">先按位次生成一份冲稳保院校清单，再来这里调整顺序、填专业、导出。</text>
           </view>
           <view class="xf-action xf-action--primary" @click="goRecommend">
             <view class="xf-tile xf-tile--gold">
-              <app-icon name="school" color="#ffd24d" :size="32"></app-icon>
+              <app-icon name="school" color="gold" :size="32"></app-icon>
             </view>
             <view class="xf-action-label">
               <text class="xf-action-title">去生成院校推荐</text>
               <text class="xf-action-desc">用你的位次算出冲稳保三档院校</text>
             </view>
-            <app-icon name="chevron-right" color="#c9a53a" :size="26"></app-icon>
+            <app-icon name="chevron-right" color="goldDim" :size="26"></app-icon>
           </view>
           <view class="link-row" @click="goCompass">
-            <app-icon name="calendar" color="#8f96a2" :size="28"></app-icon>
+            <app-icon name="calendar" color="muted" :size="28"></app-icon>
             <text class="link-row-t">查看历年省控线（2022–2026）</text>
-            <app-icon name="chevron-right" color="#6f7683" :size="24"></app-icon>
+            <app-icon name="chevron-right" color="subtle" :size="24"></app-icon>
           </view>
         </view>
       </view>
@@ -45,12 +45,12 @@
       <view v-if="hasPlan" class="section">
         <view class="xf-card meta-card">
           <view class="meta-row">
-            <app-icon name="user" color="#8f96a2" :size="26"></app-icon>
+            <app-icon name="user" color="muted" :size="26"></app-icon>
             <text class="meta-line">{{ plan.province }} · {{ plan.subject }} · {{ plan.user_rank }} 名</text>
             <text class="meta-time">{{ timeLabel }}</text>
           </view>
           <view v-if="plan.major" class="meta-row">
-            <app-icon name="bulb" color="#8f96a2" :size="26"></app-icon>
+            <app-icon name="bulb" color="muted" :size="26"></app-icon>
             <text class="meta-line">目标专业：{{ plan.major }}</text>
           </view>
         </view>
@@ -105,7 +105,7 @@
 
           <view v-if="breach.cls === 'danger'" class="xf-action xf-action--primary no-print" @click="patchSafe">
             <view class="xf-tile xf-tile--gold">
-              <app-icon name="refresh" :color="patching ? '#8f96a2' : '#ffd24d'" :size="30"></app-icon>
+              <app-icon name="refresh" :color="patching ? 'muted' : 'gold'" :size="30"></app-icon>
             </view>
             <view class="xf-action-label">
               <text class="xf-action-title">{{ patching ? "正在补位…" : "一键补位" }}</text>
@@ -169,10 +169,10 @@
               <input class="row-major" v-model="r.major" placeholder="拟报专业" />
               <view class="row-actions no-print">
                 <view class="row-move" @click="move(r.key, 'up')">
-                  <app-icon name="arrow-up" color="#9aa0aa" :size="26"></app-icon>
+                  <app-icon name="arrow-up" color="subtle" :size="26"></app-icon>
                 </view>
                 <view class="row-move" @click="move(r.key, 'down')">
-                  <app-icon name="arrow-down" color="#9aa0aa" :size="26"></app-icon>
+                  <app-icon name="arrow-down" color="subtle" :size="26"></app-icon>
                 </view>
               </view>
             </view>
@@ -189,58 +189,58 @@
           <!-- #ifdef H5 -->
           <view class="xf-action xf-action--primary" @click="print">
             <view class="xf-tile xf-tile--gold">
-              <app-icon name="printer" color="#ffd24d" :size="32"></app-icon>
+              <app-icon name="printer" color="gold" :size="32"></app-icon>
             </view>
             <view class="xf-action-label">
               <text class="xf-action-title">打印 / 另存为 PDF</text>
               <text class="xf-action-desc">自动隐藏按钮，切浅色 A4 版式</text>
             </view>
-            <app-icon name="chevron-right" color="#c9a53a" :size="26"></app-icon>
+            <app-icon name="chevron-right" color="goldDim" :size="26"></app-icon>
           </view>
           <!-- #endif -->
 
           <view class="xf-action" @click="copy">
             <view class="xf-tile">
-              <app-icon name="copy" color="#c2c8d0" :size="30"></app-icon>
+              <app-icon name="copy" color="subtle" :size="30"></app-icon>
             </view>
             <view class="xf-action-label">
               <text class="xf-action-title">复制为文本</text>
               <text class="xf-action-desc">粘到微信 / 备忘录里继续改</text>
             </view>
-            <app-icon name="chevron-right" color="#6f7683" :size="26"></app-icon>
+            <app-icon name="chevron-right" color="subtle" :size="26"></app-icon>
           </view>
 
           <view class="xf-action" @click="toggleFillOrder">
             <view class="xf-tile">
-              <app-icon name="trending-up" color="#c2c8d0" :size="30"></app-icon>
+              <app-icon name="trending-up" color="subtle" :size="30"></app-icon>
             </view>
             <view class="xf-action-label">
               <text class="xf-action-title">{{ showFillOrder ? "收起填报顺序" : "看填报顺序" }}</text>
               <text class="xf-action-desc">按往年投档位次的相对可及性排序</text>
             </view>
-            <app-icon :name="showFillOrder ? 'chevron-down' : 'chevron-right'" color="#6f7683" :size="26"></app-icon>
+            <app-icon :name="showFillOrder ? 'chevron-down' : 'chevron-right'" color="subtle" :size="26"></app-icon>
           </view>
 
           <view class="xf-action" @click="copyFillOrder">
             <view class="xf-tile">
-              <app-icon name="download" color="#c2c8d0" :size="30"></app-icon>
+              <app-icon name="download" color="subtle" :size="30"></app-icon>
             </view>
             <view class="xf-action-label">
               <text class="xf-action-title">复制填报顺序</text>
               <text class="xf-action-desc">带序号的纯文本清单，可直接照抄</text>
             </view>
-            <app-icon name="chevron-right" color="#6f7683" :size="26"></app-icon>
+            <app-icon name="chevron-right" color="subtle" :size="26"></app-icon>
           </view>
 
           <view class="xf-action" @click="goRecommend">
             <view class="xf-tile">
-              <app-icon name="refresh" color="#c2c8d0" :size="30"></app-icon>
+              <app-icon name="refresh" color="subtle" :size="30"></app-icon>
             </view>
             <view class="xf-action-label">
               <text class="xf-action-title">重新生成</text>
               <text class="xf-action-desc">回到院校池换条件再出表</text>
             </view>
-            <app-icon name="chevron-right" color="#6f7683" :size="26"></app-icon>
+            <app-icon name="chevron-right" color="subtle" :size="26"></app-icon>
           </view>
         </view>
 
@@ -270,7 +270,7 @@
         </view>
 
         <view class="disclaimer">
-          <app-icon name="shield" color="#6f7683" :size="26"></app-icon>
+          <app-icon name="shield" color="subtle" :size="26"></app-icon>
           <text class="disclaimer-t">本表仅为学习参考：院校池不等于录取承诺，正式填报请以各省考试院与院校招生网为准。</text>
         </view>
       </view>
@@ -398,9 +398,9 @@ const breachIcon = computed(() => {
   return "info";
 });
 const breachColor = computed(() => {
-  if (breach.value.cls === "danger") return "#ff8787";
-  if (breach.value.cls === "ok") return "#5fd87f";
-  return "#8f96a2";
+  if (breach.value.cls === "danger") return "dangerText";
+  if (breach.value.cls === "ok") return "safe";
+  return "muted";
 });
 
 function rowBreach(r: any) {

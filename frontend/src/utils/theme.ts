@@ -317,11 +317,33 @@ const ICON_COLOR_MAP: Record<string, string> = {
   "#6b7280": "--xf-text-3",
   "#5fd87f": "--xf-safe", "#f0ad4e": "--xf-reach", "#6db3f2": "--xf-match",
   "#e5484d": "--xf-danger", "#ff6b6b": "--xf-danger", "#ff8787": "--xf-danger-text",
+  // S4：补全此前未覆盖、写死后不跟随主题的残留色值
+  "#d35224": "--xf-reach", "#a20000": "--xf-danger",
+  "#4a7a8c": "--xf-safe", "#94070a": "--xf-gold",
+  "#333": "--xf-text", "#333333": "--xf-text",
+  "#555": "--xf-text-2", "#555555": "--xf-text-2",
+  "#444": "--xf-text-2", "#444444": "--xf-text-2",
 };
+
+// S4：语义 token 名——页面改用 color="gold" 这样的语义名，彻底不再写裸 hex。
+const ICON_TOKENS: Record<string, string> = {
+  gold: "--xf-gold", goldDim: "--xf-gold-dim", reach: "--xf-reach",
+  match: "--xf-match", safe: "--xf-safe", danger: "--xf-danger",
+  dangerText: "--xf-danger-text", official: "--xf-official",
+  muted: "--xf-text-3", subtle: "--xf-text-4", onSurface: "--xf-text",
+};
+
 export function resolveIconColor(color: string): string {
-  const token = ICON_COLOR_MAP[(color || "").toLowerCase()];
-  if (!token) return color;
-  return themeById(_active).vars[token] || color;
+  const key = (color || "").toLowerCase();
+  // 1) 语义 token 名优先（S4 新写法）
+  const tokenName = ICON_TOKENS[color];
+  if (tokenName) return themeById(_active).vars[tokenName] || color;
+  // 2) 旧 hex 兼容映射（含 S4 补全的残留色）
+  const token = ICON_COLOR_MAP[key];
+  if (token) return themeById(_active).vars[token] || color;
+  // 3) 中性色白名单：浅深主题均成立，无需映射
+  if (["#fff", "#ffffff", "#111", "#111111"].includes(key)) return color;
+  return color;
 }
 
 // 档位 → 语义色（冲/稳/保 全站统一，跟随当前主题）

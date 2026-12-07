@@ -3,7 +3,7 @@
     <view class="page">
       <view class="xf-hero">
         <view class="xf-tile xf-tile--gold">
-          <app-icon name="chart" color="#ffd24d" :size="36"></app-icon>
+          <app-icon name="chart" color="gold" :size="36"></app-icon>
         </view>
         <view class="xf-hero-body">
           <text class="xf-h1">同分去向</text>
@@ -40,7 +40,7 @@
       </view>
 
       <view v-if="err" class="err">
-        <app-icon name="alert" color="#ff8787" :size="26"></app-icon>
+        <app-icon name="alert" color="dangerText" :size="26"></app-icon>
         <text class="err-t">{{ err }}</text>
         <sync-action v-if="isMissingData" target="school_lines" :province="province" label="同步该校投档线" @done="onSynced"></sync-action>
       </view>
@@ -101,7 +101,7 @@
 
       <view v-else-if="!loading" class="xf-card">
         <view class="xf-empty">
-          <app-icon name="info" color="#4b515b" :size="56"></app-icon>
+          <app-icon name="info" color="muted" :size="56"></app-icon>
           <text class="xf-empty-title">输入位次，看看同分去向</text>
           <text class="xf-empty-desc">数据来自院校投档线，未导入投档线的省份会提示暂无。</text>
         </view>

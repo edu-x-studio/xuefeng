@@ -36,6 +36,17 @@ for (const file of files) {
   const src = fs.readFileSync(file, "utf8");
   checked++;
 
+  // —— 规则 S4：app-icon 的 color 不得再写裸 hex（应传语义 token 名或 CSS 变量）——
+  // 裸 hex 虽然 app-icon 旧映射能兜底，但源码纪律要求统一走语义 token，
+  // 且部分残留色（#D35224/#A20000/#4A7A8C）在旧映射表未覆盖、不跟随主题。
+  const iconTagRe = /<app-icon\b[^>]*>/g;
+  let iconMatch;
+  while ((iconMatch = iconTagRe.exec(src)) !== null) {
+    if (/color\s*=\s*["'][^"']*#[0-9a-fA-F]{3,8}/.test(iconMatch[0])) {
+      problems.push(`${rel(file)}: app-icon 仍使用裸 hex 色值（应改语义 token，如 color="gold"）`);
+    }
+  }
+
   // —— 规则 1：使用 TS 语法的 <script setup> 必须带 lang="ts" ——
   // 识别 sign: ref<any>, as any, : any, Partial<>, Record<>, string[] 等类型注解
   const scriptOpen = src.match(/<script\s*setup([^>]*)>/);

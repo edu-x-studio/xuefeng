@@ -1,7 +1,9 @@
 // 志愿表草稿的纯函数层：与页面解耦，便于零依赖单测（Node / tsx 内直接跑）。
 // 页面只负责渲染与交互，数据变换都在这里。
+import { STORAGE_KEYS } from "./storage.ts";
 
-export const PLAN_KEY = "zhiyuan_plan_v1";
+// S6：存储键单一真源，派生自 storage.ts（值不变，兼容老用户草稿）。
+export const PLAN_KEY = STORAGE_KEYS.PLAN;
 
 export const LEVELS = [
   { key: "冲", title: "冲（够一够）" },

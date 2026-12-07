@@ -176,7 +176,7 @@ function requireConditions() {
 
 // 把「画布推荐方向」落盘，供核验页读取（P1→P2 打通的桥梁，仍仅存本机）
 function persistPicks() {
-  uni.setStorageSync("zhiyuan_canvas_v2", {
+  uni.setStorageSync(STORAGE_KEYS.CANVAS, {
     province: form.province,
     subject: form.subject,
     user_rank: rankInput.value,
@@ -191,7 +191,7 @@ function goVerify(name: any) {
   if (!requireConditions()) return;
   persistPicks();
   setProfile({ province: form.province, subject: form.subject, rank: rankInput.value, major: name });
-  try { uni.removeStorageSync("zhiyuan_pending_batch"); } catch (e: any) {}
+  try { uni.removeStorageSync(STORAGE_KEYS.PENDING_BATCH); } catch (e: any) {}
   uni.switchTab({ url: "/pages/verify/verify" });
 }
 
@@ -205,7 +205,7 @@ function goVerifyBatch() {
   persistPicks();
   setProfile({ province: form.province, subject: form.subject, rank: rankInput.value, major: "" });
   // 批量标记存端侧，由「查专业」页 onShow 读取并自动开跑
-  try { uni.setStorageSync("zhiyuan_pending_batch", 1); } catch (e: any) {}
+  try { uni.setStorageSync(STORAGE_KEYS.PENDING_BATCH, 1); } catch (e: any) {}
   uni.switchTab({ url: "/pages/verify/verify" });
 }
 

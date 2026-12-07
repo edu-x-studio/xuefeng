@@ -306,6 +306,7 @@ import { onLoad, onShow } from "@dcloudio/uni-app";
 import { useToast } from "wot-design-uni";
 import { MAJORS, ensureContent } from "@/utils/content";
 import { api } from "@/utils/api";
+import { PROFILE_OPTIONS } from "@/constants";
 import { themeVars } from "@/utils/theme";
 import { applyProfile, setProfile } from "@/utils/profile";
 import { STORAGE_KEYS } from "@/utils/storage";
@@ -313,8 +314,8 @@ import { STORAGE_KEYS } from "@/utils/storage";
 const toast = useToast();
 
 // 全国 31 省（与 admission_real_baseline.json 覆盖一致）
-const provinces = ["北京", "天津", "河北", "山西", "内蒙古", "辽宁", "吉林", "黑龙江", "上海", "江苏", "浙江", "安徽", "福建", "江西", "山东", "河南", "湖北", "湖南", "广东", "广西", "海南", "重庆", "四川", "贵州", "云南", "西藏", "陕西", "甘肃", "青海", "宁夏", "新疆"];
-const subjects = ["物理类", "历史类", "综合/未改革"];
+const provinces = PROFILE_OPTIONS.provinces;
+const subjects = PROFILE_OPTIONS.subjects;
 const majorNames = ref<any[]>([]);
 
 const p = reactive({ province: "", subject: "", user_rank: "", major_name: "" });

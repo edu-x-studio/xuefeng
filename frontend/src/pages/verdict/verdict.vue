@@ -5,7 +5,7 @@
       <view v-if="!r" class="ask">
         <view class="ask-mark">
           <view class="xf-tile xf-tile--gold">
-            <app-icon name="target" color="#ffd24d" :size="40"></app-icon>
+            <app-icon name="target" color="gold" :size="40"></app-icon>
           </view>
         </view>
         <text class="ask-h1">你多少名？</text>
@@ -34,9 +34,9 @@
 
         <view class="ask-foot">
           <view class="ask-link" @click="goDiagnose">
-            <app-icon name="bulb" color="#8f96a2" :size="28"></app-icon>
+            <app-icon name="bulb" color="muted" :size="28"></app-icon>
             <text class="ask-link-t">说不清自己要什么？先做八连问</text>
-            <app-icon name="chevron-right" color="#6f7683" :size="24"></app-icon>
+            <app-icon name="chevron-right" color="subtle" :size="24"></app-icon>
           </view>
         </view>
       </view>
@@ -44,7 +44,7 @@
       <!-- 结论：一张主结果卡，然后是三个动作 -->
       <view v-else class="res xf-fade">
         <view v-if="offlineHint" class="offline-tip">
-          <app-icon name="alert" color="#f0ad4e" :size="28"></app-icon>
+          <app-icon name="alert" color="reach" :size="28"></app-icon>
           <text class="offline-tip-t">{{ offlineHint }}</text>
         </view>
 
@@ -110,7 +110,7 @@
         </view>
 
         <view v-if="r.guard" class="guard">
-          <app-icon name="alert" color="#ff8787" :size="30"></app-icon>
+          <app-icon name="alert" color="dangerText" :size="30"></app-icon>
           <text class="guard-t">{{ r.guard }}</text>
         </view>
 
@@ -129,35 +129,35 @@
         <view class="actions">
           <view class="xf-action xf-action--primary" @click="goPlan">
             <view class="xf-tile xf-tile--gold">
-              <app-icon name="list" color="#ffd24d" :size="32"></app-icon>
+              <app-icon name="list" color="gold" :size="32"></app-icon>
             </view>
             <view class="xf-action-label">
               <text class="xf-action-title">{{ making ? "正在生成…" : "生成我的志愿表" }}</text>
               <text class="xf-action-desc">按冲稳保排好顺序，可改可导出</text>
             </view>
-            <app-icon name="chevron-right" color="#c9a53a" :size="26"></app-icon>
+            <app-icon name="chevron-right" color="goldDim" :size="26"></app-icon>
           </view>
 
           <view class="xf-action" @click="goSameRank">
             <view class="xf-tile">
-              <app-icon name="chart" color="#c2c8d0" :size="32"></app-icon>
+              <app-icon name="chart" color="subtle" :size="32"></app-icon>
             </view>
             <view class="xf-action-label">
               <text class="xf-action-title">看看同分的人去了哪</text>
               <text class="xf-action-desc">按位次区间查院校投档线，含来源标注</text>
             </view>
-            <app-icon name="chevron-right" color="#6f7683" :size="26"></app-icon>
+            <app-icon name="chevron-right" color="subtle" :size="26"></app-icon>
           </view>
 
           <view class="xf-action" @click="goCivil">
             <view class="xf-tile">
-              <app-icon name="chart" color="#c2c8d0" :size="32"></app-icon>
+              <app-icon name="chart" color="subtle" :size="32"></app-icon>
             </view>
             <view class="xf-action-label">
               <text class="xf-action-title">这个专业能考什么岗</text>
               <text class="xf-action-desc">查考公招录大盘、专业能报岗位与易考度</text>
             </view>
-            <app-icon name="chevron-right" color="#6f7683" :size="26"></app-icon>
+            <app-icon name="chevron-right" color="subtle" :size="26"></app-icon>
           </view>
         </view>
 
@@ -165,13 +165,13 @@
         <view class="draft-row" v-if="hasDraft" @click="openPlan">
           <text class="draft-dot"></text>
           <text class="draft-txt">你有一份志愿表草稿，点击继续编辑</text>
-          <app-icon name="chevron-right" color="#5fd87f" :size="24"></app-icon>
+          <app-icon name="chevron-right" color="safe" :size="24"></app-icon>
         </view>
 
         <view class="link-row" @click="goCompass">
-          <app-icon name="calendar" color="#8f96a2" :size="28"></app-icon>
+          <app-icon name="calendar" color="muted" :size="28"></app-icon>
           <text class="link-row-t">查看历年省控线（2022–2026）</text>
-          <app-icon name="chevron-right" color="#6f7683" :size="24"></app-icon>
+          <app-icon name="chevron-right" color="subtle" :size="24"></app-icon>
         </view>
 
         <view class="xf-divider"></view>
@@ -185,7 +185,7 @@
       <view class="intro-card xf-fade">
         <view class="intro-head">
           <view class="xf-tile xf-tile--gold">
-            <app-icon name="compass" color="#ffd24d" :size="34"></app-icon>
+            <app-icon name="compass" color="gold" :size="34"></app-icon>
           </view>
           <view class="intro-head-body">
             <text class="intro-title">先看三件事</text>
@@ -223,7 +223,7 @@
           <view class="xf-action-label">
             <text class="xf-action-title">知道了，开始</text>
           </view>
-          <app-icon name="chevron-right" color="#c9a53a" :size="26"></app-icon>
+          <app-icon name="chevron-right" color="goldDim" :size="26"></app-icon>
         </view>
       </view>
     </view>
@@ -235,6 +235,7 @@ import { computed, reactive, ref } from "vue";
 import { onLoad } from "@dcloudio/uni-app";
 import { useToast } from "wot-design-uni";
 import { api } from "@/utils/api";
+import { PROFILE_OPTIONS } from "@/constants";
 import { PLAN_KEY, mergePlanDraft } from "@/utils/plan";
 import { themeVars, credMeta, levelColor, levelIcon } from "@/utils/theme";
 import { applyProfile, saveFromForm, getProfile } from "@/utils/profile";
@@ -242,10 +243,8 @@ import { STORAGE_KEYS } from "@/utils/storage";
 
 const toast = useToast();
 
-const provinces = ["北京", "天津", "河北", "山西", "内蒙古", "辽宁", "吉林", "黑龙江", "上海",
-  "江苏", "浙江", "安徽", "福建", "江西", "山东", "河南", "湖北", "湖南", "广东", "广西",
-  "海南", "重庆", "四川", "贵州", "云南", "西藏", "陕西", "甘肃", "青海", "宁夏", "新疆"];
-const subjects = ["物理类", "历史类", "综合/未改革"];
+const provinces = PROFILE_OPTIONS.provinces;
+const subjects = PROFILE_OPTIONS.subjects;
 const KEY = STORAGE_KEYS.VERDICT;
 
 const f = reactive({ province: "", subject: "", rank: "" });
@@ -310,9 +309,9 @@ function shortLabel(label: any) {
 
 // 三个判断按「定位 → 主攻 → 保底」给不同语气，避免三行长得一样
 const STANCE_TONES = [
-  { icon: "target", tone: "gold", color: "#ffd24d" },
-  { icon: "trending-up", tone: "reach", color: "#f0ad4e" },
-  { icon: "shield", tone: "safe", color: "#5fd87f" },
+  { icon: "target", tone: "gold", color: "gold" },
+  { icon: "trending-up", tone: "reach", color: "reach" },
+  { icon: "shield", tone: "safe", color: "safe" },
 ];
 function stanceTone(i: any) { return (STANCE_TONES[i] || STANCE_TONES[0]).tone; }
 function stanceIcon(i: any) { return (STANCE_TONES[i] || STANCE_TONES[0]).icon; }

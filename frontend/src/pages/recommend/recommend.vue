@@ -5,14 +5,14 @@
       <view v-if="hasResult" class="sticky-bar">
         <text class="sticky-cond">{{ f.province }} · {{ f.subject }} · {{ f.user_rank }} 名</text>
         <view class="sticky-act" @click="editConditions">
-          <app-icon name="refresh" color="#8f96a2" :size="26"></app-icon>
+          <app-icon name="refresh" color="muted" :size="26"></app-icon>
           <text class="sticky-act-t">改条件</text>
         </view>
       </view>
 
       <view v-if="!hasResult" class="xf-hero">
         <view class="xf-tile xf-tile--gold">
-          <app-icon name="school" color="#ffd24d" :size="36"></app-icon>
+          <app-icon name="school" color="gold" :size="36"></app-icon>
         </view>
         <view class="xf-hero-body">
           <text class="xf-h1">能上哪些学校</text>
@@ -25,7 +25,7 @@
         <view class="section-head">
           <text class="xf-h3">输入你的条件</text>
           <view class="xf-chip">
-            <app-icon name="layers" color="#8f96a2" :size="22"></app-icon>
+            <app-icon name="layers" color="muted" :size="22"></app-icon>
             <text>教育部 2868 所</text>
           </view>
         </view>
@@ -85,12 +85,12 @@
 
         <!-- S5-A / P3：校线权威声明——区分考试院官方投档表与真实抓取估算 -->
         <view v-if="result && result.school_line_hits" class="notice notice--real">
-          <app-icon name="info" color="#6db3f2" :size="28"></app-icon>
+          <app-icon name="info" color="match" :size="28"></app-icon>
           <text v-if="result.official_hits" class="notice-t">其中 {{ result.school_line_hits }} 所院校已匹配投档线，其中 {{ result.official_hits }} 所为省考试院官方投档表（行内「官方」徽章可点来源核实），其余为真实抓取估算。</text>
           <text v-else class="notice-t">其中 {{ result.school_line_hits }} 所院校已匹配投档线（行内标「去年最低」）；当前为真实抓取结果，非考试院官方发布。</text>
         </view>
         <view v-else-if="result" class="notice">
-          <app-icon name="info" color="#8f96a2" :size="28"></app-icon>
+          <app-icon name="info" color="muted" :size="28"></app-icon>
           <text class="notice-t">该省尚未导入院校级投档线，院校行不含「去年最低」。可同步已有校线种子后重新生成。</text>
           <sync-action target="school_lines" :province="f.province" label="同步院校投档线" @done="onSynced"></sync-action>
         </view>
@@ -116,12 +116,12 @@
                 <text class="school-name">{{ s.name }}</text>
                 <view class="school-right">
                   <text v-if="s.nature" class="school-nature">{{ s.nature }}</text>
-                  <app-icon name="chevron-right" color="#6f7683" :size="24"></app-icon>
+                  <app-icon name="chevron-right" color="subtle" :size="24"></app-icon>
                 </view>
               </view>
               <text class="school-meta">{{ s.province }}<text v-if="s.city"> · {{ s.city }}</text><text v-if="s.category"> · {{ s.category }}</text></text>
               <view v-if="s.min_score" class="school-line">
-                <app-icon name="check" color="#5fd87f" :size="22"></app-icon>
+                <app-icon name="check" color="safe" :size="22"></app-icon>
                 <text class="school-line-t">去年最低 {{ s.min_score }} 分<text v-if="s.min_rank"> · 位次 {{ s.min_rank }}</text><text v-if="s.line_year">（{{ s.line_year }} 年投档线）</text></text>
                 <text v-if="s.data_source === 'official'" class="school-official">官方</text>
                 <text v-if="s.data_source === 'official' && s.source_url" class="school-src" @click.stop="openSource(s.source_url)">来源 ›</text>
@@ -138,20 +138,20 @@
         <view class="actions">
           <view class="xf-action xf-action--primary" @click="goPlan">
             <view class="xf-tile xf-tile--gold">
-              <app-icon name="list" color="#ffd24d" :size="32"></app-icon>
+              <app-icon name="list" color="gold" :size="32"></app-icon>
             </view>
             <view class="xf-action-label">
               <text class="xf-action-title">生成志愿表</text>
               <text class="xf-action-desc">可继续编辑、复制、打印或导出 PDF</text>
             </view>
-            <app-icon name="chevron-right" color="#c9a53a" :size="26"></app-icon>
+            <app-icon name="chevron-right" color="goldDim" :size="26"></app-icon>
           </view>
         </view>
 
         <view class="draft-row" v-if="hasDraft" @click="openPlan">
           <text class="draft-dot"></text>
           <text class="draft-txt">你有一份志愿表草稿，点击继续编辑</text>
-          <app-icon name="chevron-right" color="#5fd87f" :size="24"></app-icon>
+          <app-icon name="chevron-right" color="safe" :size="24"></app-icon>
         </view>
 
         <view v-if="result.notes && result.notes.length" class="notes">
@@ -169,14 +169,15 @@ import { onLoad, onShow } from "@dcloudio/uni-app";
 import { useToast } from "wot-design-uni";
 import { MAJORS, ensureContent } from "@/utils/content";
 import { api } from "@/utils/api";
+import { PROFILE_OPTIONS } from "@/constants";
 import { PLAN_KEY, mergePlanDraft } from "@/utils/plan";
 import { themeVars, credMeta, levelColor, levelIcon } from "@/utils/theme";
 import { applyProfile, saveFromForm } from "@/utils/profile";
 
 const toast = useToast();
 
-const provinces = ["北京", "天津", "河北", "山西", "内蒙古", "辽宁", "吉林", "黑龙江", "上海", "江苏", "浙江", "安徽", "福建", "江西", "山东", "河南", "湖北", "湖南", "广东", "广西", "海南", "重庆", "四川", "贵州", "云南", "西藏", "陕西", "甘肃", "青海", "宁夏", "新疆"];
-const subjects = ["物理类", "历史类", "综合/未改革"];
+const provinces = PROFILE_OPTIONS.provinces;
+const subjects = PROFILE_OPTIONS.subjects;
 const NO_MAJOR = "不限（用省份基线）";
 const majorOptions = ref<any[]>([]);
 

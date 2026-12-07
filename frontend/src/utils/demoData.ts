@@ -525,17 +525,27 @@ export function resolveDemo(method: string, path: string, data?: unknown): unkno
       note: "演示数据：院校搜索请连接后端查看真实数据。" };
   }
   if (method === "GET" && path === "/api/equiv/years") {
-    return { ok: true, years: [
-      { year: 2025, data_source: "estimated" }, { year: 2024, data_source: "estimated" },
+    return { ok: true, province: d.province, subject: d.subject, years: [
+      { year: 2025, data_source: "estimated", anchors: 6 },
+      { year: 2024, data_source: "estimated", anchors: 6 },
     ], note: "演示数据：等位分锚点为示意。", data_source: "demo" };
   }
   if (method === "GET" && path === "/api/equiv/curve") {
     return { ok: true, year: d.year, province: d.province, subject: d.subject,
-      points: [], note: "演示数据：暂无等位分曲线，请连接后端。", data_source: "demo" };
+      data_source: "demo", anchors: [], note: "演示数据：暂无等位分曲线，请连接后端。" };
   }
   if (method === "GET" && path === "/api/equiv/convert") {
-    return { ok: true, delta_score: 0, method: "rank", score: Number(d.score) || 0,
-      note: "演示数据：等位分换算请连接后端查看真实锚点。", data_source: "demo" };
+    // 字段对齐后端 services/equiv_score.py::_pack_convert()，前端 eqRes.from/.to/.caveat 直接消费
+    const y = Number(d.year) || 2024, ty = Number(d.target_year) || 2025;
+    const sScore = Number(d.score) || 600, sRank = Number(d.rank) || 40000;
+    return {
+      ok: true, province: d.province, subject: d.subject,
+      from: { year: y, score: sScore, rank: sRank, data_source: "demo", anchors: [] },
+      to: { year: ty, score: sScore, rank: sRank, data_source: "demo", anchors: [] },
+      delta_score: 0, percentile: null, method: "rank", extrapolated: false,
+      caveat: "演示数据：未接入真实一分一段表，换算结果仅供界面体验。",
+      note: "演示数据：正式填报以各省考试院一分一段表为准。",
+    };
   }
   if (method === "GET" && path === "/api/major-groups/universities") {
     return { ok: true, province: d.province, subject: d.subject,

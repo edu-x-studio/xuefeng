@@ -3,7 +3,7 @@
     <view class="page">
       <view class="xf-hero">
         <view class="avatar">
-          <app-icon name="user" color="#ffd24d" :size="44"></app-icon>
+          <app-icon name="user" color="gold" :size="44"></app-icon>
         </view>
         <view class="xf-hero-body">
           <text class="xf-h1">我的</text>
@@ -16,7 +16,7 @@
         <view class="pf-head">
           <text class="xf-h3">我的高考信息</text>
           <view v-if="hasProfile && !editing" class="pf-edit" @click="editing = true">
-            <app-icon name="refresh" color="#8f96a2" :size="24"></app-icon>
+            <app-icon name="refresh" color="muted" :size="24"></app-icon>
             <text class="pf-edit-t">修改</text>
           </view>
         </view>
@@ -29,7 +29,7 @@
           <text class="pf-cond">{{ pf.province }} · {{ pf.subject }}<text v-if="pf.major !== NO_MAJOR"> · {{ pf.major }}</text></text>
           <view class="pf-go" @click="goVerdict">
             <text class="pf-go-t">去看我能上哪</text>
-            <app-icon name="chevron-right" color="#c9a53a" :size="24"></app-icon>
+            <app-icon name="chevron-right" color="goldDim" :size="24"></app-icon>
           </view>
         </view>
 
@@ -52,7 +52,7 @@
       <view class="xf-card demo-card">
         <view class="demo-row">
           <view class="xf-tile xf-tile--reach">
-            <app-icon name="sparkle" color="#f0ad4e" :size="30"></app-icon>
+            <app-icon name="sparkle" color="reach" :size="30"></app-icon>
           </view>
           <view class="demo-body">
             <text class="xf-h3">演示模式</text>
@@ -61,7 +61,7 @@
           <wd-switch v-model="demoOn" @change="onDemo" />
         </view>
         <view v-if="demoOn" class="demo-note">
-          <app-icon name="info" color="#f0ad4e" :size="24"></app-icon>
+          <app-icon name="info" color="reach" :size="24"></app-icon>
           <text class="demo-note-t">当前为演示数据（示意值，非真实录取信息）。</text>
         </view>
       </view>
@@ -70,7 +70,7 @@
       <view class="xf-card theme-card">
         <view class="th-head">
           <view class="xf-tile">
-            <app-icon name="theme" color="#c2c8d0" :size="30"></app-icon>
+            <app-icon name="theme" color="subtle" :size="30"></app-icon>
           </view>
           <view class="th-body">
             <text class="xf-h3">外观主题</text>
@@ -105,7 +105,7 @@
               <text class="step-t">在「我能上哪」填位次</text>
               <text class="step-d">看自己落在哪一档、冲稳保怎么分</text>
             </view>
-            <app-icon name="target" color="#6f7683" :size="26"></app-icon>
+            <app-icon name="target" color="subtle" :size="26"></app-icon>
           </view>
           <view class="step">
             <view class="step-n">2</view>
@@ -113,7 +113,7 @@
               <text class="step-t">去「院校池」挑学校</text>
               <text class="step-d">每个层次有哪些院校、去年多少分</text>
             </view>
-            <app-icon name="school" color="#6f7683" :size="26"></app-icon>
+            <app-icon name="school" color="subtle" :size="26"></app-icon>
           </view>
           <view class="step">
             <view class="step-n">3</view>
@@ -121,7 +121,7 @@
               <text class="step-t">在「志愿表」排顺序</text>
               <text class="step-d">填拟报专业，打印或导出给家人看</text>
             </view>
-            <app-icon name="list" color="#6f7683" :size="26"></app-icon>
+            <app-icon name="list" color="subtle" :size="26"></app-icon>
           </view>
         </view>
       </view>
@@ -132,63 +132,63 @@
         <view class="tool-list">
           <view class="xf-action" @click="goGraph">
             <view class="xf-tile">
-              <app-icon name="graph" color="#c2c8d0" :size="30"></app-icon>
+              <app-icon name="graph" color="subtle" :size="30"></app-icon>
             </view>
             <view class="xf-action-label">
               <text class="xf-action-title">专业图谱</text>
               <text class="xf-action-desc">看专业的观点、就业与偏见校正</text>
             </view>
-            <app-icon name="chevron-right" color="#6f7683" :size="26"></app-icon>
+            <app-icon name="chevron-right" color="subtle" :size="26"></app-icon>
           </view>
           <view class="xf-action" @click="goDiagnose">
             <view class="xf-tile">
-              <app-icon name="bulb" color="#c2c8d0" :size="30"></app-icon>
+              <app-icon name="bulb" color="subtle" :size="30"></app-icon>
             </view>
             <view class="xf-action-label">
               <text class="xf-action-title">八连问 · 自我诊断</text>
               <text class="xf-action-desc">说不清想要什么？先回答几个问题</text>
             </view>
-            <app-icon name="chevron-right" color="#6f7683" :size="26"></app-icon>
+            <app-icon name="chevron-right" color="subtle" :size="26"></app-icon>
           </view>
           <view class="xf-action" @click="goCompass">
             <view class="xf-tile">
-              <app-icon name="calendar" color="#c2c8d0" :size="30"></app-icon>
+              <app-icon name="calendar" color="subtle" :size="30"></app-icon>
             </view>
             <view class="xf-action-label">
               <text class="xf-action-title">历年省控线</text>
               <text class="xf-action-desc">2022–2026 各省批次线及走势</text>
             </view>
-            <app-icon name="chevron-right" color="#6f7683" :size="26"></app-icon>
+            <app-icon name="chevron-right" color="subtle" :size="26"></app-icon>
           </view>
           <view class="xf-action" @click="goCivil">
             <view class="xf-tile">
-              <app-icon name="chart" color="#c2c8d0" :size="30"></app-icon>
+              <app-icon name="chart" color="subtle" :size="30"></app-icon>
             </view>
             <view class="xf-action-label">
               <text class="xf-action-title">查考公 · 专业能报岗位</text>
               <text class="xf-action-desc">国考招录大盘、专业可报岗位与易考度</text>
             </view>
-            <app-icon name="chevron-right" color="#6f7683" :size="26"></app-icon>
+            <app-icon name="chevron-right" color="subtle" :size="26"></app-icon>
           </view>
           <view class="xf-action" @click="goVerifyTab('eq')">
             <view class="xf-tile">
-              <app-icon name="calendar" color="#c2c8d0" :size="30"></app-icon>
+              <app-icon name="calendar" color="subtle" :size="30"></app-icon>
             </view>
             <view class="xf-action-label">
               <text class="xf-action-title">等位分换算</text>
               <text class="xf-action-desc">把某年分数/位次换算到另一年</text>
             </view>
-            <app-icon name="chevron-right" color="#6f7683" :size="26"></app-icon>
+            <app-icon name="chevron-right" color="subtle" :size="26"></app-icon>
           </view>
           <view class="xf-action" @click="goVerifyTab('batch')">
             <view class="xf-tile">
-              <app-icon name="list" color="#c2c8d0" :size="30"></app-icon>
+              <app-icon name="list" color="subtle" :size="30"></app-icon>
             </view>
             <view class="xf-action-label">
               <text class="xf-action-title">批量核验专业</text>
               <text class="xf-action-desc">一次算多个专业的一致 / 需谨慎 / 冲突</text>
             </view>
-            <app-icon name="chevron-right" color="#6f7683" :size="26"></app-icon>
+            <app-icon name="chevron-right" color="subtle" :size="26"></app-icon>
           </view>
         </view>
       </view>
@@ -221,14 +221,14 @@
               <text class="p kv">整理年份 · {{ src.compiled_year }} 年（{{ src.compiled_date }}）</text>
               <text class="p small">{{ src.caveat }}</text>
               <view class="src-entry" @click="openLineage">
-                <app-icon name="shield" color="#c2c8d0" :size="26"></app-icon>
+                <app-icon name="shield" color="subtle" :size="26"></app-icon>
                 <text class="src-entry-t">查看本省数据溯源（谁提供、多少行、何时更新）</text>
-                <app-icon name="chevron-right" color="#8f96a2" :size="22"></app-icon>
+                <app-icon name="chevron-right" color="muted" :size="22"></app-icon>
               </view>
               <view class="src-entry" @click="coverageOpen = true">
-                <app-icon name="shield" color="#c2c8d0" :size="26"></app-icon>
+                <app-icon name="shield" color="subtle" :size="26"></app-icon>
                 <text class="src-entry-t">数据覆盖地图（哪些省/年份有数据、为什么缺）</text>
-                <app-icon name="chevron-right" color="#8f96a2" :size="22"></app-icon>
+                <app-icon name="chevron-right" color="muted" :size="22"></app-icon>
               </view>
             </wd-collapse-item>
           </wd-collapse>
@@ -254,7 +254,7 @@
             <view class="res-acts">
               <view v-for="l in item.links" :key="l.u" class="res-link" @click="openLink(l.u)">
                 <text class="res-link-t">{{ l.t }}</text>
-                <app-icon name="external" :color="l.t.indexOf('GitHub') >= 0 ? '#6db3f2' : '#8f96a2'" :size="22"></app-icon>
+                <app-icon name="external" :color="l.t.indexOf('GitHub') >= 0 ? 'match' : 'muted'" :size="22"></app-icon>
               </view>
             </view>
           </view>
@@ -264,7 +264,7 @@
       <!-- 免责 -->
       <view class="xf-card disclaimer">
         <view class="dis-head">
-          <app-icon name="shield" color="#f0ad4e" :size="28"></app-icon>
+          <app-icon name="shield" color="reach" :size="28"></app-icon>
           <text class="dis-title">免责声明</text>
         </view>
         <text class="p">本应用由 AI 基于公开资料与开源社区内容整理，<text class="strong">仅供学习参考，不构成正式升学 / 志愿填报建议</text>。实际填报请以各省教育考试院官方数据为准。</text>

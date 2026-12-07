@@ -3,7 +3,7 @@
     <view class="page">
       <view class="xf-hero">
         <view class="xf-tile xf-tile--gold">
-          <app-icon name="chart" color="#ffd24d" :size="36"></app-icon>
+          <app-icon name="chart" color="gold" :size="36"></app-icon>
         </view>
         <view class="xf-hero-body">
           <text class="xf-h1">查考公</text>

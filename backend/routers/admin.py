@@ -2336,10 +2336,15 @@ def _dispatch_write(
                     operator=operator,
                 )
             )
-        # 重载模块级导出 + 清理服务缓存，前端立即读到新值
-        C.reload_from_db()
-        SG.invalidate_cache()
-        GL.invalidate_cache()
+        # 统一缓存失效：content 重载 + 全部服务缓存清理，前端立即读到新值。
+        # 见 services/cache.py——显式注册三大内容缓存 + 动态发现其余服务缓存，
+        # 新增缓存只要提供 invalidate_cache() 即自动纳入，不再漏调。
+        from services import cache as CACHE
+
+        CACHE.register("services.content.reload_from_db", C.reload_from_db)
+        CACHE.register("services.school_graph.invalidate_cache", SG.invalidate_cache)
+        CACHE.register("services.glossary.invalidate_cache", GL.invalidate_cache)
+        CACHE.invalidate_all()
         return {"ok": True, "dataset": dataset, "field": field, "entity": entity}
     return {"ok": False, "error": f"实体 {key} 不支持在线{mode}，请使用对应作业入口"}
 

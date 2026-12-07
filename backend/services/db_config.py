@@ -26,6 +26,8 @@ from urllib.parse import quote_plus
 
 from sqlalchemy import create_engine, inspect, text
 
+from services.config import settings
+
 DATA_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "data"))
 CONFIG_PATH = os.path.join(DATA_DIR, "db_config.json")
 
@@ -363,14 +365,14 @@ def state() -> dict:
     saved = saved_config()
     url = database_url()
     dialect = _dialect_of_url(url)
-    env_url = os.environ.get("XUEFENG_DATABASE_URL")
+    env_url = settings.database_url
     return {
         "ok": True,
         "config": public_config(saved or blank_config()),
         "saved": bool(saved),
         "source": active_url_source(),
         "env_url": _mask_url(env_url) if env_url else "",
-        "env_locked": bool(env_url or os.environ.get("XUEFENG_DB_PATH")),
+        "env_locked": bool(env_url or settings.db_path),
         "override": _mask_url(get_database_url_override()),
         "active": {
             "url": _mask_url(url),

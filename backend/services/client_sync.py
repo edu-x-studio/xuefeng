@@ -33,11 +33,13 @@ from datetime import UTC, datetime
 
 from fastapi import HTTPException
 
+from services.config import settings
+
 # ---- 开关与限流参数（环境变量可覆盖，默认对自部署开源工具友好） ----
-ENABLED = os.environ.get("XUEFENG_CLIENT_SYNC", "1").strip().lower() not in ("0", "false", "no")
-WINDOW_SEC = int(os.environ.get("XUEFENG_CLIENT_SYNC_WINDOW", "60"))
-MAX_PER_WINDOW = int(os.environ.get("XUEFENG_CLIENT_SYNC_MAX", "6"))
-TIMEOUT_SEC = int(os.environ.get("XUEFENG_CLIENT_SYNC_TIMEOUT", "300"))
+ENABLED = settings.client_sync
+WINDOW_SEC = settings.client_sync_window
+MAX_PER_WINDOW = settings.client_sync_max
+TIMEOUT_SEC = settings.client_sync_timeout
 
 _LOGGER = logging.getLogger("xuefeng.client_sync")
 if not _LOGGER.handlers:

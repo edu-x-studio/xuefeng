@@ -17,14 +17,15 @@ from __future__ import annotations
 
 import json
 import logging
-import os
 import time
 import uuid
 from collections import deque
 from datetime import UTC, datetime
 
-SLOW_MS = int(os.environ.get("XUEFENG_SLOW_MS", "800"))
-LOG_ACCESS = os.environ.get("XUEFENG_ACCESS_LOG", "1").strip().lower() not in ("0", "false", "no")
+from services.config import settings
+
+SLOW_MS = settings.slow_ms
+LOG_ACCESS = settings.access_log
 
 _LOGGER = logging.getLogger("xuefeng.access")
 _STARTED_AT = time.time()

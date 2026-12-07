@@ -60,6 +60,7 @@ from services import school_lines as SL
 from services import verdict as VD
 from services import verify as V
 from services import volunteer_limits as VL
+from services.config import settings
 
 APP_VERSION = C.APP_VERSION
 
@@ -74,23 +75,8 @@ app = FastAPI(
 # XUEFENG_CORS_ORIGINS="https://a.example.com,https://b.example.com" 显式白名单，
 # 避免 CORS 全开带来的数据被任意站点读取风险。
 def _cors_origins() -> list[str]:
-    raw = os.environ.get("XUEFENG_CORS_ORIGINS", "").strip()
-    if raw == "*":
-        return ["*"]
-    if raw:
-        return [o.strip() for o in raw.split(",") if o.strip()]
-    return [
-        "http://localhost:5173",
-        "http://127.0.0.1:5173",
-        "http://172.0.100.168:5173",
-        "http://172.0.100.88:5173",  # uni-app H5 dev
-        "http://localhost:8000",
-        "http://127.0.0.1:8000",
-        "http://172.0.100.168:8000",
-        "http://172.0.100.88:8000",  # 本机后端 / 管理端
-        "http://localhost:8080",
-        "http://127.0.0.1:8080",
-    ]
+    # 解析逻辑已收敛到 services.config；保留函数壳供测试/外部引用
+    return settings.cors_origin_list
 
 
 CORS_ORIGINS = _cors_origins()
@@ -132,7 +118,7 @@ except Exception as exc:  # 落库失败时仍可依赖 JSON 兜底对外服务
 
 # 公开 demo 部署（C1）时可用 XUEFENG_DISABLE_ADMIN=1 关掉管理端：
 # 只保留只读的公开 API，避免把管理端控制台/默认口令暴露在公网上。
-DISABLE_ADMIN = os.environ.get("XUEFENG_DISABLE_ADMIN", "").strip().lower() in ("1", "true", "yes")
+DISABLE_ADMIN = settings.disable_admin
 if not DISABLE_ADMIN:
     app.include_router(admin_api.router)
 

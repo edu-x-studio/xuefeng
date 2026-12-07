@@ -12,6 +12,8 @@ from datetime import UTC, datetime, timedelta
 
 from sqlalchemy import func, or_, select
 
+from services.config import settings
+
 from .database import DEFAULT_DB_PATH, session_scope
 from .models import (
     AdmissionBaseline,
@@ -504,7 +506,7 @@ def content_counts() -> dict:
 
 
 def db_info() -> dict:
-    path = os.environ.get("XUEFENG_DB_PATH", DEFAULT_DB_PATH)
+    path = settings.db_path or DEFAULT_DB_PATH
     size = os.path.getsize(path) if os.path.exists(path) else 0
     with session_scope() as s:
         base_rows = int(s.scalar(select(func.count()).select_from(AdmissionBaseline)) or 0)

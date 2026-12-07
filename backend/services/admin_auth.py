@@ -13,7 +13,6 @@ import hashlib
 import hmac
 import json
 import math
-import os
 import secrets
 import time
 from datetime import UTC, datetime, timedelta
@@ -24,12 +23,13 @@ from sqlalchemy import func, select
 from db.database import session_scope
 from db.models import AdminUser, LoginAttempt, Setting
 from db.seed import hash_password, verify_password
+from services.config import settings
 
-TOKEN_TTL = int(os.environ.get("XUEFENG_TOKEN_TTL", "43200"))  # 默认 12 小时
+TOKEN_TTL = settings.token_ttl  # 默认 12 小时
 # 登录限流：窗口内失败达到上限即锁定（可按部署环境用环境变量调整）
-LOGIN_MAX_FAILS = int(os.environ.get("XUEFENG_LOGIN_MAX_FAILS", "5"))
-LOGIN_WINDOW = int(os.environ.get("XUEFENG_LOGIN_WINDOW", "300"))  # 失败统计窗口（秒）
-LOGIN_LOCK = int(os.environ.get("XUEFENG_LOGIN_LOCK", "900"))  # 锁定时长（秒）
+LOGIN_MAX_FAILS = settings.login_max_fails
+LOGIN_WINDOW = settings.login_window  # 失败统计窗口（秒）
+LOGIN_LOCK = settings.login_lock  # 锁定时长（秒）
 _secret_cache: tuple[float, bytes] | None = None
 
 
@@ -58,7 +58,7 @@ def _secret() -> bytes:
     now = time.time()
     if _secret_cache and now - _secret_cache[0] < 300:
         return _secret_cache[1]
-    env = os.environ.get("XUEFENG_AUTH_SECRET")
+    env = settings.auth_secret
     if env:
         value = env.encode()
     else:

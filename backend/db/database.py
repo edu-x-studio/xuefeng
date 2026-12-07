@@ -13,6 +13,8 @@ from contextlib import contextmanager
 from sqlalchemy import create_engine, event
 from sqlalchemy.orm import DeclarativeBase, sessionmaker
 
+from services.config import settings
+
 BASE_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 DEFAULT_DB_PATH = os.path.join(BASE_DIR, "data", "xuefeng.db")
 
@@ -28,12 +30,11 @@ def database_url() -> str:
     页面上的一次误操作覆盖；管理端在「系统设置」里保存的配置写入
     ``backend/data/db_config.json``，由 services/db_config 在启动时/应用时装载进来。
     """
-    url = os.environ.get("XUEFENG_DATABASE_URL")
-    if url:
-        return url
+    if settings.database_url:
+        return settings.database_url
     if _override_url:
         return _override_url
-    path = os.environ.get("XUEFENG_DB_PATH", DEFAULT_DB_PATH)
+    path = settings.db_path or DEFAULT_DB_PATH
     os.makedirs(os.path.dirname(path), exist_ok=True)
     return f"sqlite:///{path}"
 
@@ -50,9 +51,9 @@ def get_database_url_override() -> str:
 
 def active_url_source() -> str:
     """当前连接串来自哪：env / admin-config / default。"""
-    if os.environ.get("XUEFENG_DATABASE_URL"):
+    if settings.database_url:
         return "env"
-    if os.environ.get("XUEFENG_DB_PATH"):
+    if settings.db_path:
         return "env-path"
     if _override_url:
         return "admin-config"

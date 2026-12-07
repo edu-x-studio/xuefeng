@@ -17,6 +17,8 @@ from datetime import UTC, datetime
 
 from sqlalchemy import select
 
+from services.config import settings
+
 from .database import session_scope
 from .models import (
     AdminUser,
@@ -66,8 +68,8 @@ TARGETS = (
     "glossary",
 )
 
-DEFAULT_ADMIN_USER = os.environ.get("XUEFENG_ADMIN_USER", "admin")
-DEFAULT_ADMIN_PASSWORD = os.environ.get("XUEFENG_ADMIN_PASSWORD", "xuefeng@2026")
+DEFAULT_ADMIN_USER = settings.admin_user
+DEFAULT_ADMIN_PASSWORD = settings.admin_password
 
 
 # ---------------------------------------------------------------- 工具函数

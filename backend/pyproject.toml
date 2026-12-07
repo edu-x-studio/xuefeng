@@ -34,6 +34,9 @@ ignore = [
 # G5 路由拆分：子模块从 _common 全量导入共享名（保留类型注解所需的 import），
 # 未使用项由 per-file 豁免；mypy 严格检查仍覆盖全部。
 "routers/admin_routes/*" = ["F401", "F811"]
+# G6 种子分层：子模块从 _common star-import 共享实现（barrel 零变化），
+# F405 为 star-import 静态分析局限，mypy 严格检查仍覆盖全部。
+"db/seeds/*" = ["F405", "F401", "F811"]
 
 [tool.ruff.format]
 quote-style = "double"

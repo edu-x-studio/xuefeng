@@ -1,0 +1,33 @@
+{
+  "updated_at": "2026-12-07T16:37:41.631483+00:00",
+  "files": [
+    {
+      "file": "gd_2024.csv",
+      "province": "广东",
+      "year": 2096,
+      "subject": "物理类",
+      "source_url": "https://eea.gd.gov.cn/zwgk/sjfb/tjsj/content/post_4444840.html",
+      "source_org": "广东省教育考试院",
+      "rows": 2,
+      "rejected": 1,
+      "sha256": "3ed001c35db1aa0970100ec7d070ce557d308a61589adc404020ecb8c5f08e30",
+      "archive": "official/archive/3ed001c35db1aa09-gd_2024.csv",
+      "operator": "tester",
+      "imported_at": "2026-12-07T16:37:41.620102+00:00"
+    },
+    {
+      "file": "gd_2024.json",
+      "province": "广东",
+      "year": 2096,
+      "subject": "物理类",
+      "source_url": "https://eea.gd.gov.cn/zwgk/sjfb/tjsj/content/post_4444840.html",
+      "source_org": "",
+      "rows": 1,
+      "rejected": 0,
+      "sha256": "686e65907d28003927178498fdfe39ee79c938308b01c7b6a357b8fb019aabd1",
+      "archive": "official/archive/686e65907d280039-gd_2024.json",
+      "operator": "admin",
+      "imported_at": "2026-12-07T16:37:41.631483+00:00"
+    }
+  ]
+}

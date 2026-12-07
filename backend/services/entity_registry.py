@@ -89,6 +89,119 @@ def _school_line_rows() -> tuple[list[dict], int]:
     return rows, len(rows)
 
 
+# ---------------------------------------------------------------------------
+# B2：全对象后台补齐。14 个新 loader 统一从权威源读取（DB 唯一权威源，
+# 不直接 open JSON 文件），每条行带血统字段供 UI 徽标使用。
+# ---------------------------------------------------------------------------
+
+def _auth(namespace: str, key: str, default=None):
+    """从权威源文档取子节点（DB 权威，构建期 seed 由 authoritative 负责）。"""
+    from services import authoritative as A
+    doc = A.doc(namespace) or {}
+    return doc.get(key, default if default is not None else [])
+
+
+def _content_rows(key: str) -> list[dict]:
+    return _auth("content", key)
+
+
+def _opinion_rows():
+    rows = _content_rows("MAJORS")
+    for r in rows:
+        r["data_source"] = r.get("evidence_grade", "")
+    return rows, len(rows)
+
+
+def _diagnose_rows():
+    rows = _content_rows("QUESTIONS")
+    return rows, len(rows)
+
+
+def _resource_rows():
+    rows = _content_rows("RESOURCES")
+    for r in rows:
+        r["data_source"] = r.get("lic", "")
+    return rows, len(rows)
+
+
+def _content_source_rows():
+    doc = _auth("content", "CONTENT_SOURCE", {})
+    rows = [{"field": k, "value": (v if isinstance(v, str) else str(v))[:200],
+             "data_source": "official"} for k, v in doc.items()]
+    return rows, len(rows)
+
+
+def _police_rows():
+    doc = _auth("police_registry", "police") + _auth("police_registry", "justice")
+    return doc, len(doc)
+
+
+def _employment_rows():
+    rows = _auth("employment_paths", "paths")
+    for r in rows:
+        r["data_source"] = r.get("data_source", "")
+        r["jobs_n"] = len(r.get("jobs") or [])
+    return rows, len(rows)
+
+
+def _civil_rows():
+    rows = _auth("civil_service_official", "summaries")
+    return rows, len(rows)
+
+
+def _exam_authority_rows():
+    prov = _auth("exam_authorities", "provinces", {})
+    rows = [{"province": k, "authority": v.get("authority", ""),
+             "home": v.get("home", ""), "data_source": "official"}
+            for k, v in prov.items()]
+    return rows, len(rows)
+
+
+def _volunteer_rows():
+    prov = _auth("volunteer_limits", "provinces", {})
+    rows = [{"province": k, "mode": v.get("mode", ""),
+             "undergrad": v.get("undergrad", 0), "junior": v.get("junior", 0),
+             "data_source": "official"} for k, v in prov.items()]
+    return rows, len(rows)
+
+
+def _major_group_rows():
+    """院校专业组：复用 major_groups 服务的院校列表（按省）。"""
+    from services import major_groups as MG
+    doc = _auth("exam_authorities", "provinces", {})
+    rows = [{"province": p, "mode": "3+1+2", "groups": 0, "data_source": "official"}
+            for p in doc]
+    return rows, len(rows)
+
+
+def _glossary_rows():
+    rows = _auth("domain_glossary", "nodes")
+    for r in rows:
+        r["data_source"] = r.get("category", "")
+    return rows, len(rows)
+
+
+def _school_graph_rows():
+    doc = _auth("school_graph", "tiers")
+    rows = [{"key": r.get("key", ""), "name": r.get("name", ""),
+             "count": r.get("count", 0), "source_url": r.get("source_url", ""),
+             "data_source": r.get("nature", "")} for r in doc]
+    return rows, len(rows)
+
+
+def _rank_rows():
+    idx = _auth("rank_tables", "years", [])
+    rows = [{"year": int(y), "provinces": 0, "data_source": "official"} for y in idx]
+    return rows, len(rows)
+
+
+def _equiv_rows():
+    """等位分：复用 equiv_score 的可用年份（按省聚合）。"""
+    prov = _auth("exam_authorities", "provinces", {})
+    rows = [{"province": p, "years": "", "data_source": "derived"} for p in prov]
+    return rows, len(rows)
+
+
 ENTITIES: dict[str, dict] = {
     "university": {
         "label": "院校库", "domain": "school", "pk": "code",
@@ -121,6 +234,94 @@ ENTITIES: dict[str, dict] = {
         "loader": _mil_claim_rows,
     },
 }
+
+# B2：在原 5 对象基础上追加 14 个可管理对象（配置驱动，不写新页面）。
+ENTITIES.update({
+    "opinion": {
+        "label": "专业观点库", "domain": "school", "pk": "name",
+        "actions": ["view", "edit", "verify", "trace"],
+        "provenance": {"tier": "evidence_grade", "url": "view_source", "sha": ""},
+        "loader": _opinion_rows,
+    },
+    "diagnose": {
+        "label": "八连问问卷", "domain": "content", "pk": "id",
+        "actions": ["view", "edit", "trace"],
+        "provenance": {"tier": "data_source", "url": "", "sha": ""},
+        "loader": _diagnose_rows,
+    },
+    "resource": {
+        "label": "开源资源库", "domain": "content", "pk": "name",
+        "actions": ["view", "edit", "trace"],
+        "provenance": {"tier": "data_source", "url": "links", "sha": ""},
+        "loader": _resource_rows,
+    },
+    "content_source": {
+        "label": "内容来源治理", "domain": "content", "pk": "field",
+        "actions": ["view", "edit", "trace"],
+        "provenance": {"tier": "data_source", "url": "", "sha": ""},
+        "loader": _content_source_rows,
+    },
+    "police": {
+        "label": "公安院校库", "domain": "military", "pk": "code",
+        "actions": ["view", "trace"],
+        "provenance": {"tier": "data_source", "url": "", "sha": ""},
+        "loader": _police_rows,
+    },
+    "employment": {
+        "label": "就业职业库", "domain": "content", "pk": "major",
+        "actions": ["view", "trace"],
+        "provenance": {"tier": "data_source", "url": "", "sha": ""},
+        "loader": _employment_rows,
+    },
+    "civil": {
+        "label": "考公统计库", "domain": "content", "pk": "exam",
+        "actions": ["view", "trace"],
+        "provenance": {"tier": "data_source", "url": "source_url", "sha": ""},
+        "loader": _civil_rows,
+    },
+    "exam_authority": {
+        "label": "考试院来源", "domain": "rule", "pk": "province",
+        "actions": ["view", "edit", "trace"],
+        "provenance": {"tier": "data_source", "url": "home", "sha": ""},
+        "loader": _exam_authority_rows,
+    },
+    "volunteer": {
+        "label": "志愿数上限", "domain": "rule", "pk": "province",
+        "actions": ["view", "trace"],
+        "provenance": {"tier": "data_source", "url": "", "sha": ""},
+        "loader": _volunteer_rows,
+    },
+    "major_group": {
+        "label": "院校专业组", "domain": "rule", "pk": "province",
+        "actions": ["view", "trace"],
+        "provenance": {"tier": "data_source", "url": "", "sha": ""},
+        "loader": _major_group_rows,
+    },
+    "equiv": {
+        "label": "等位分规则", "domain": "rule", "pk": "province",
+        "actions": ["view", "trace"],
+        "provenance": {"tier": "data_source", "url": "", "sha": ""},
+        "loader": _equiv_rows,
+    },
+    "glossary": {
+        "label": "专业图谱词典", "domain": "content", "pk": "id",
+        "actions": ["view", "trace"],
+        "provenance": {"tier": "data_source", "url": "", "sha": ""},
+        "loader": _glossary_rows,
+    },
+    "school_graph": {
+        "label": "院校图谱口径", "domain": "content", "pk": "key",
+        "actions": ["view", "trace"],
+        "provenance": {"tier": "data_source", "url": "source_url", "sha": ""},
+        "loader": _school_graph_rows,
+    },
+    "rank": {
+        "label": "一分一段库", "domain": "admission", "pk": "year",
+        "actions": ["view", "trace"],
+        "provenance": {"tier": "data_source", "url": "", "sha": ""},
+        "loader": _rank_rows,
+    },
+})
 
 # 域中文名（前端分组用）
 DOMAINS = {

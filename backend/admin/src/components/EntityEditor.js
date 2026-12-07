@@ -6,6 +6,7 @@ import { api } from '../api.js';
 import { ENTITY_UI, ACTION_LABEL } from '../registry/entities.js';
 import { useEntities } from '../composables/useEntities.js';
 import { ImportWizard } from './ImportWizard.js';
+import { useDrafts } from '../composables/useDrafts.js';
 
 export const EntityEditor = defineComponent({
   name: 'EntityEditor',
@@ -30,7 +31,19 @@ export const EntityEditor = defineComponent({
     const activeRelTab = ref('base');   // 详情关联数据 Tab
     const draftRows = ref([]);          // 采集草稿待核区（B6 注入）
     const importVisible = ref(false);   // 批量导入向导
-    function confirmDraft() { /* B7 接线：确认官方 → 写正式关系 + 审计 */ }
+    const D = useDrafts();              // B7：草稿核验
+
+    // B7：确认官方 → 端点硬校验血统 → 写正式关系 + 审计 → 从待核区移除
+    async function confirmDraft(row) {
+      if (!row.id) { ElMessage.warning('草稿尚未落库，无法确认'); return; }
+      const res = await D.confirm(row.id, '详情待核区确认');
+      if (!res.ok) { ElMessage.error(res.error || '确认失败'); return; }
+      ElMessage.success('已确认转正式关系，变更已记入审计');
+      draftRows.value = draftRows.value.filter(x => x.id !== row.id);
+      if (detailVisible.value && E.detail.value?.id) {
+        await E.loadDetail(selected.value, String(E.detail.value.id));
+      }
+    }
 
     // B6：向导生成草稿 → 跳当前对象详情的关联 Tab，注入待核行
     function onGenerated(payload) {
@@ -39,6 +52,13 @@ export const EntityEditor = defineComponent({
         attr: `${r.min_score}/位次${r.min_rank}`,
         source: r.source_url || '官方原表', id: null,
       }));
+      // 生成草稿已落库，取回带 id 的草稿行填充待核区
+      D.list(selected.value).then(items => {
+        draftRows.value = items.map(d => ({
+          relation: d.relation_type, target: `${d.province}·${d.year}`,
+          attr: `${d.score}/位次${d.rank}`, source: d.source_url || '官方原表', id: d.id,
+        }));
+      });
       openDetailByKey(E.rows.value[0]);
     }
     function openDetailByKey(row) {

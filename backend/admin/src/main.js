@@ -205,6 +205,8 @@ const app = createApp({
       if (action.entity) {
         entityKey.value = action.entity;
         entityPreset.value = action.filters || null;
+        // drafts 模式：草稿待核在对象详情内，打开对象列表并预置筛选
+        if (action.mode === "drafts") entityPreset.value = { status: "draft" };
         page.value = "entity";
         window.scrollTo({ top: 0, behavior: "smooth" });
         return;

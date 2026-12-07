@@ -77,3 +77,24 @@ def test_endpoints_registered():
     for p in ("/api/admin/drafts/preview", "/api/admin/drafts",
               "/api/admin/drafts/{draft_id}/confirm", "/api/admin/drafts/{draft_id}/reject"):
         assert p in paths, f"缺端点 {p}"
+
+
+def test_todo_card_for_drafts():
+    """B7：草稿待核进今日待办，action 直达对象详情待核区。"""
+    from services import admin_todos as T
+    from db.database import session_scope
+    from db.models import DraftRelation
+    # 造一条草稿
+    with session_scope() as s:
+        s.add(DraftRelation(entity_key="school_line", entity_id="91002",
+                            province="河南", year=2025, status="draft",
+                            operator="test"))
+    try:
+        ov = T.overview()
+        card = next((i for i in ov["items"] if i["id"] == "draft_relations"), None)
+        assert card is not None, "缺草稿待核卡片"
+        assert card["action"].get("mode") == "drafts"
+        assert card["action"].get("entity") == "school_line"
+    finally:
+        with session_scope() as s:
+            s.query(DraftRelation).delete()

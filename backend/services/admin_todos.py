@@ -18,6 +18,7 @@ _GROUP_ORDER = [
     ("military", "军校数据"),
     ("sync", "同步台账"),
     ("official", "官方资产"),
+    ("draft", "待核草稿"),
 ]
 
 
@@ -203,6 +204,23 @@ def _collect(errors: list[dict]) -> list[dict]:
             ))
     except Exception as exc:  # noqa: BLE001
         errors.append({"source": "major_catalog", "error": str(exc)})
+
+    # B7：采集草稿待核队列 → 直达对象详情待核区
+    try:
+        from db.database import session_scope
+        from db.models import DraftRelation
+        with session_scope() as s:
+            pending = s.query(DraftRelation).filter(DraftRelation.status == "draft").count()
+        if pending:
+            items.append(_item(
+                id="draft_relations", group="draft", level="warning",
+                title=f"{pending} 条采集草稿待核",
+                detail="采集产出的关系草稿带 source_url + sha256，核验通过才转正式关系。",
+                count=pending, page="entity", tab="drafts",
+                entity="school_line", mode="drafts", filters={"status": "draft"},
+            ))
+    except Exception as exc:  # noqa: BLE001
+        errors.append({"source": "draft_relations", "error": str(exc)})
 
     items.sort(key=lambda x: (_LEVEL_ORDER.get(x["level"], 9), x["id"]))
     return items

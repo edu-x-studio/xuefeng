@@ -32,17 +32,14 @@ SEEDS: dict[str, str] = {
     "province_admission_sources": "province_admission_sources.json",
     "civil_service_official": "civil_service_official.json",
     "employment_reports": "employment_reports.json",
-    "content": "../shared/content.json",  # 观点/资源/问答（前后端共用内容源）
     # B1：全对象后台补齐的权威源 namespace（文件已存在，之前未纳入）
     "police_registry": "police_registry.json",       # 公安院校库
     "employment_paths": "employment_paths.json",     # 就业职业映射
-    "school_graph": "school_graph.json",             # 院校图谱口径（shared）
-    "domain_glossary": "domain_glossary.json",       # 专业图谱词典（shared）
     "rank_tables": "rank_tables/",                   # 一分一段（目录型，只存索引）
 }
 
-# 位于 shared/ 目录的种子（与 content 同口径，不在 backend/data）
-SHARED_SEEDS = {"content", "school_graph", "domain_glossary"}
+# 内容类（content/school_graph/domain_glossary）已改行级表，不再作为 blob 种子。
+SHARED_SEEDS: set[str] = set()
 # 目录型种子：只把目录结构摘要（年份/省份清单）灌入权威表，明细仍按文件读取
 DIR_SEEDS = {"rank_tables"}
 
@@ -185,3 +182,29 @@ def seed_all(force: bool = False) -> dict:
     from db.database import session_scope
     with session_scope() as s:
         return seed_into(s, force=force)
+
+
+# ---------------------------------------------------------------------------
+# 迁移辅助：删除已改为行级表的内容 blob namespace（手动触发，不自动执行）
+# ---------------------------------------------------------------------------
+LEGACY_CONTENT_NAMESPACES = ("content", "school_graph", "domain_glossary")
+
+
+def purge_legacy_namespaces() -> dict:
+    """删除历史库中残留的内容 blob namespace。
+
+    这些内容已改由行级表（majors/resources/questions/content_sources/
+    school_graph_nodes/glossary_nodes）承载，blob 不再被读取。本函数供管理端
+    或迁移脚本**手动**调用，避免升级时意外删数据。幂等。
+    """
+    from db.database import session_scope
+    from db.models import AuthoritativeDoc
+    from sqlalchemy import select
+    deleted = []
+    with session_scope() as s:
+        for ns in LEGACY_CONTENT_NAMESPACES:
+            row = s.get(AuthoritativeDoc, ns)
+            if row is not None:
+                s.delete(row)
+                deleted.append(ns)
+    return {"ok": True, "deleted": deleted}

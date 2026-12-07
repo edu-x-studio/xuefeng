@@ -536,6 +536,18 @@ def sync_glossary(session) -> dict:
     data = _read_json(os.path.join(SHARED_DIR, "domain_glossary.json"))
     stat = _empty_stat()
     existing = {n.id: n for n in session.scalars(select(GlossaryNode)).all()}
+    # meta 作为特殊节点落库（id=__meta__），保证运行时不读 JSON 文件
+    meta_payload = json.dumps(data.get("meta") or {}, ensure_ascii=False)
+    meta_row = existing.get("__meta__")
+    if meta_row is None:
+        session.add(GlossaryNode(id="__meta__", term="", category="meta", payload=meta_payload))
+        stat["inserted"] += 1
+    elif meta_row.payload != meta_payload:
+        meta_row.payload = meta_payload
+        stat["updated"] += 1
+    else:
+        stat["skipped"] += 1
+    stat["total"] += 1
     for it in data.get("nodes", []):
         payload = json.dumps(it, ensure_ascii=False)
         row = existing.get(str(it.get("id", "")))

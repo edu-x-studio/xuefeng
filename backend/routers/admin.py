@@ -14,7 +14,7 @@ from sqlalchemy import select
 
 from db import repository as repo
 from db.database import session_scope
-from db.models import AdminUser
+from db.models import AdminUser, ContentSource, DataChange, Major, Question, Resource
 from db import seed as seed_mod
 from services import acquisition as ACQ
 from services import admission as A
@@ -1586,37 +1586,72 @@ def _dispatch_write(key: str, entity_id: str, req: EntityEditRequest,
             add_link=payload.get("add_link", ""),
             winner_source_id=payload.get("winner_source_id", ""),
             reason=reason, operator=operator)
-    # B8：内容对象写回权威源 content namespace（观点/问卷/资源/治理）
-    content_key_map = {
-        "opinion": "MAJORS", "diagnose": "QUESTIONS",
-        "resource": "RESOURCES", "content_source": "CONTENT_SOURCE",
-    }
-    if key in content_key_map:
-        from services import authoritative as AUTH
+    # 内容对象写行级表（观点/问卷/资源/治理），写 data_changes 审计，不再写 blob。
+    if key in ("opinion", "diagnose", "resource", "content_source"):
         from services import content as C
-        doc = AUTH.doc("content")
-        if not isinstance(doc, dict):
-            return {"ok": False, "error": "权威源 content 尚未初始化"}
-        field = content_key_map[key]
-        if field == "CONTENT_SOURCE":
-            # 治理字段：以 field 名为 entity_id，改单个字段
-            cur = doc.get("CONTENT_SOURCE", {})
-            if not isinstance(cur, dict):
-                cur = {}
-            cur[entity_id] = payload.get("value", payload.get(entity_id, ""))
-            doc["CONTENT_SOURCE"] = cur
-        else:
-            rows = doc.get(field, [])
-            pos = next((i for i, r in enumerate(rows)
-                        if str(r.get("name", r.get("id", ""))) == str(entity_id)), None)
-            if pos is None:
-                return {"ok": False, "error": f"未找到 {key} 记录：{entity_id}"}
-            doc[field][pos] = {**rows[pos], **payload}
-        out = AUTH.put("content", doc, operator=operator, reason=reason,
-                       action="verify" if mode == "verify" else "patch")
-        C.reload_from_db()  # 模块级导出切到新权威文档，前端 /api/majors 立即读到新值
-        return {"ok": True, "namespace": "content", "field": field,
-                "sha256": out.get("sha256", ""), "entity": entity_id}
+        from services import school_graph as SG, glossary as GL
+        action = "verify" if mode == "verify" else "patch"
+        with session_scope() as s:
+            old_value = ""
+            field = ""
+            if key == "opinion":
+                row = s.query(Major).filter(Major.name == str(entity_id)).first()
+                if row is None:
+                    return {"ok": False, "error": f"未找到 {key} 记录：{entity_id}"}
+                updatable = ("cat", "view", "reason", "bias", "verify", "source_year",
+                             "source_note", "view_source", "evidence_grade", "source_url",
+                             "reviewed_at", "expires_at")
+                for k in updatable:
+                    if k in payload:
+                        old_value += f"{k}={getattr(row, k, '')};"
+                        setattr(row, k, payload[k])
+                        field = k
+                if "tags" in payload:
+                    row.tags = json.dumps(payload["tags"], ensure_ascii=False)
+                dataset, entity = "majors", str(entity_id)
+            elif key == "diagnose":
+                row = s.get(Question, str(entity_id))
+                if row is None:
+                    return {"ok": False, "error": f"未找到 {key} 记录：{entity_id}"}
+                for k in ("label", "type", "hint"):
+                    if k in payload:
+                        setattr(row, k, payload[k])
+                        field = k
+                if "options" in payload:
+                    row.options = json.dumps(payload["options"], ensure_ascii=False)
+                dataset, entity = "questions", str(entity_id)
+            elif key == "resource":
+                row = s.query(Resource).filter(Resource.name == str(entity_id)).first()
+                if row is None:
+                    return {"ok": False, "error": f"未找到 {key} 记录：{entity_id}"}
+                for k in ("cat", "lic", "meta", "desc"):
+                    if k in payload:
+                        setattr(row, k, payload[k])
+                        field = k
+                if "links" in payload:
+                    row.links = json.dumps(payload["links"], ensure_ascii=False)
+                dataset, entity = "resources", str(entity_id)
+            else:  # content_source
+                val = payload.get("value", payload.get(entity_id, ""))
+                if isinstance(val, (dict, list)):
+                    val = json.dumps(val, ensure_ascii=False)
+                row = s.get(ContentSource, str(entity_id))
+                if row is None:
+                    row = ContentSource(field=str(entity_id), value=str(val))
+                    s.add(row)
+                else:
+                    row.value = str(val)
+                field, dataset, entity = str(entity_id), "content_sources", str(entity_id)
+                old_value = row.value
+            s.add(DataChange(dataset=dataset, year=0, action=action, entity=entity,
+                             field=field, old_value=old_value[:500],
+                             new_value=json.dumps(payload, ensure_ascii=False)[:500],
+                             reason=reason, operator=operator))
+        # 重载模块级导出 + 清理服务缓存，前端立即读到新值
+        C.reload_from_db()
+        SG.invalidate_cache()
+        GL.invalidate_cache()
+        return {"ok": True, "dataset": dataset, "field": field, "entity": entity}
     return {"ok": False, "error": f"实体 {key} 不支持在线{mode}，请使用对应作业入口"}
 
 

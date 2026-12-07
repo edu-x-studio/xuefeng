@@ -1,7 +1,7 @@
-"""B8 验收：内容对象写回权威源，前端 /api/majors 立即读到新值。
+"""内容对象写回行级表，前端 /api/majors 立即读到新值。
 
-纪律：DB 是唯一权威源；后台写入经 authoritative.put + data_changes；
-content.reload_from_db() 切换模块级导出，不改 JSON 种子文件。
+纪律：行级表是唯一权威源；后台写入 majors/resources/questions 表 + data_changes
+审计；content.reload_from_db() 从表重载模块级导出，不改 JSON 种子文件。
 """
 import os
 import sys

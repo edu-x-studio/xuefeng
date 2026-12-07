@@ -334,6 +334,28 @@ def get_content():
     }
 
 
+@app.get("/api/content/bundle")
+def get_content_bundle():
+    """前端内容聚合端点：一次返回前端 ensureContent() 所需全部字段。
+
+    数据全部来自行级表（content 模块从 majors/resources/questions/content_sources
+    装配；school_graph/glossary 服务从各自行级表装配），用于替代前端打包的
+    3 个 JSON。字段与前端 buildData() 对齐，MAJORS 为 list（与种子同形）。
+    """
+    from services import school_graph as SG, glossary as GL
+    return {
+        "ok": True,
+        "APP_VERSION": C.APP_VERSION,
+        "DATA_DATE": C.DATA_DATE,
+        "QUESTIONS": C.QUESTIONS,
+        "MAJORS": C.MAJORS,
+        "RESOURCES": C.RESOURCES,
+        "CONTENT_SOURCE": C.CONTENT_SOURCE,
+        "SCHOOL_GRAPH": SG.all(),
+        "GLOSSARY": GL.all(),
+    }
+
+
 @app.get("/api/majors")
 def get_majors(cat: str = "all"):
     majors = C.MAJORS if cat == "all" else [m for m in C.MAJORS if m["cat"] == cat]

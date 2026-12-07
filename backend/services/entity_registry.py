@@ -95,14 +95,22 @@ def _school_line_rows() -> tuple[list[dict], int]:
 # ---------------------------------------------------------------------------
 
 def _auth(namespace: str, key: str, default=None):
-    """从权威源文档取子节点（DB 权威，构建期 seed 由 authoritative 负责）。"""
+    """从权威源文档取子节点（DB 权威，构建期 seed 由 authoritative 负责）。
+
+    仅用于非内容类 namespace（police/employment/civil/exam 等）；内容类
+    （content/school_graph/domain_glossary）已改读行级表，不再走此函数。
+    """
     from services import authoritative as A
     doc = A.doc(namespace) or {}
     return doc.get(key, default if default is not None else [])
 
 
 def _content_rows(key: str) -> list[dict]:
-    return _auth("content", key)
+    """内容数据统一从行级表服务读取（content 模块已从 majors/resources/questions 表装配）。"""
+    from services import content as C
+    mapping = {"MAJORS": C.MAJORS, "QUESTIONS": C.QUESTIONS, "RESOURCES": C.RESOURCES}
+    rows = mapping.get(key, [])
+    return [dict(r) for r in rows]
 
 
 def _opinion_rows():
@@ -125,9 +133,9 @@ def _resource_rows():
 
 
 def _content_source_rows():
-    doc = _auth("content", "CONTENT_SOURCE", {})
+    from services import content as C
     rows = [{"field": k, "value": (v if isinstance(v, str) else str(v))[:200],
-             "data_source": "official"} for k, v in doc.items()]
+             "data_source": "official"} for k, v in C.CONTENT_SOURCE.items()]
     return rows, len(rows)
 
 
@@ -175,14 +183,16 @@ def _major_group_rows():
 
 
 def _glossary_rows():
-    rows = _auth("domain_glossary", "nodes")
+    from services import glossary as GL
+    rows = [dict(r) for r in GL.all()["nodes"]]
     for r in rows:
         r["data_source"] = r.get("category", "")
     return rows, len(rows)
 
 
 def _school_graph_rows():
-    doc = _auth("school_graph", "tiers")
+    from services import school_graph as SG
+    doc = SG.all()["tiers"]
     rows = [{"key": r.get("key", ""), "name": r.get("name", ""),
              "count": r.get("count", 0), "source_url": r.get("source_url", ""),
              "data_source": r.get("nature", "")} for r in doc]
@@ -408,9 +418,9 @@ def _relations(key: str, row: dict) -> dict:
     base = {"base": grp("基本信息", [row])}
     if key == "university":
         majors = _content_rows("MAJORS")[:12]
-        lines = _auth("content", "school_lines", []) or []
         base["major"] = grp("开设专业", majors, ["name", "cat", "view"])
-        base["school_line"] = grp("各省投档线", lines, ["province", "year", "score", "rank"])
+        # 投档线明细走 /school-lines 端点（province+subject 维度）；此处不内联全量。
+        base["school_line"] = grp("各省投档线", [], ["province", "year", "score", "rank"])
         # 溯源：统一院校表逐行血统（来源 URL / tier / 编码空间）
         trace = [{
             "name": row.get("name", ""), "code": row.get("code", ""),
@@ -453,9 +463,8 @@ def _relations(key: str, row: dict) -> dict:
                                         "expires_at": r.get("expires_at", "")}
                                        for r in _content_rows("MAJORS")[:8]])
     elif key in ("school_line", "rank", "control_line", "equiv"):
-        base["source"] = grp("来源原表", [{"source": r.get("source_url", ""),
-                                        "tier": r.get("data_source", "")}
-                                       for r in _auth("content", "school_lines", [])[:8]])
+        base["source"] = grp("来源原表", [{"source": row.get("source_url", ""),
+                                        "tier": row.get("data_source", "")}])
     elif key in ("employment", "civil", "resource", "content_source"):
         base["related"] = grp("关联数据", [{"field": k, "value": str(v)[:120]}
                                         for k, v in row.items() if k != "data_source"][:8])

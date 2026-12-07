@@ -1,9 +1,9 @@
 """内容服务（前端与后端共用）。
 
-D0 架构翻转：运行时权威源是 DB（authoritative_docs 的 content namespace），
-shared/content.json 降级为**构建期种子**。因本模块在 main 的 init_db 之前被 import，
-模块级首次读取允许用种子引导（表尚未建立）；init_db 后由 main 调用 reload_from_db()
-切换到权威表，之后运行时全部读 DB。
+架构：运行时权威源是**行级表**（majors / resources / questions / content_sources /
+settings），shared/content.json 仅为构建期种子。因本模块在 main 的 init_db 之前被
+import，模块级首次读取用种子引导（表尚未建立）；init_db 后由 main 调用
+reload_from_db() 切换到行级表，之后运行时全部读表，不再读 blob 或 JSON 文件。
 """
 import json
 import os
@@ -12,50 +12,97 @@ _SHARED = os.path.join(os.path.dirname(__file__), "..", "..", "shared", "content
 
 
 def _seed_fallback() -> dict:
+    """仅 import 期引导：表尚未建立时读一次种子文件（写回 JSON 禁止）。"""
     with open(os.path.abspath(_SHARED), "r", encoding="utf-8") as f:
         return json.load(f)
 
 
+def _rows_from_tables() -> dict | None:
+    """从行级表装配完整内容文档（与种子同形）。表未建/未播种返回 None。"""
+    try:
+        from db.database import session_scope
+        from db.models import ContentSource, Major, Question, Resource, Setting
+        from sqlalchemy import select
+        with session_scope() as s:
+            majors = s.scalars(select(Major).order_by(Major.name)).all()
+            if not majors:
+                return None
+            resources = s.scalars(select(Resource).order_by(Resource.name)).all()
+            questions = s.scalars(select(Question).order_by(Question.id)).all()
+            sources = s.scalars(select(ContentSource)).all()
+            meta_row = s.get(Setting, "content_meta")
+            meta = json.loads(meta_row.value) if meta_row else {}
+
+        majors_out = [{
+            "name": m.name, "cat": m.cat, "view": m.view,
+            "tags": json.loads(m.tags or "[]"),
+            "reason": m.reason, "bias": m.bias, "verify": m.verify,
+            "source_year": m.source_year or 0, "source_note": m.source_note or "",
+            "view_source": m.view_source or "", "evidence_grade": m.evidence_grade or "",
+            "source_url": m.source_url or "", "reviewed_at": m.reviewed_at or "",
+            "expires_at": m.expires_at or "",
+        } for m in majors]
+        resources_out = [{
+            "name": r.name, "cat": r.cat, "lic": r.lic, "meta": r.meta,
+            "desc": r.desc, "links": json.loads(r.links or "[]"),
+        } for r in resources]
+        questions_out = [{
+            "id": q.id, "label": q.label, "type": q.type,
+            "options": json.loads(q.options or "[]"), "hint": q.hint,
+        } for q in questions]
+        source_out = {}
+        for row in sources:
+            try:
+                source_out[row.field] = json.loads(row.value)
+            except (ValueError, TypeError):
+                source_out[row.field] = row.value
+        return {
+            "APP_VERSION": meta.get("APP_VERSION", "2.0.0"),
+            "DATA_DATE": meta.get("DATA_DATE", ""),
+            "MAJORS": majors_out, "RESOURCES": resources_out,
+            "QUESTIONS": questions_out, "CONTENT_SOURCE": source_out,
+        }
+    except Exception:  # noqa: BLE001 - 建表前/无库，交给种子引导
+        return None
+
+
 def load_content() -> dict:
-    """读权威表；表未建/未播种时用种子引导（仅 import 期一次）。"""
-    from services import authoritative as AUTH
-
-    doc = AUTH.doc("content")
-    if isinstance(doc, dict) and doc.get("MAJORS"):
-        return doc
-    return _seed_fallback()
+    """import 期引导：优先行级表，未就绪时用种子文件。"""
+    return _rows_from_tables() or _seed_fallback()
 
 
-CONTENT = load_content()
+def _apply(doc: dict) -> None:
+    global CONTENT, MAJORS, RESOURCES, QUESTIONS, APP_VERSION, DATA_DATE, CONTENT_SOURCE
+    CONTENT = doc
+    MAJORS = doc.get("MAJORS", [])
+    RESOURCES = doc.get("RESOURCES", [])
+    QUESTIONS = doc.get("QUESTIONS", [])
+    APP_VERSION = doc.get("APP_VERSION", "2.0.0")
+    DATA_DATE = doc.get("DATA_DATE", "")
+    CONTENT_SOURCE = doc.get("CONTENT_SOURCE", {})
 
-MAJORS = CONTENT["MAJORS"]
-RESOURCES = CONTENT["RESOURCES"]
-QUESTIONS = CONTENT["QUESTIONS"]
-APP_VERSION = CONTENT.get("APP_VERSION", "2.0.0")
-DATA_DATE = CONTENT.get("DATA_DATE", "")
-# 内容可溯：观点整理年份/证据口径（每个专业另带 source_year / source_note）
-CONTENT_SOURCE = CONTENT.get("CONTENT_SOURCE", {})
+
+CONTENT: dict = {}
+MAJORS: list = []
+RESOURCES: list = []
+QUESTIONS: list = []
+APP_VERSION: str = "2.0.0"
+DATA_DATE: str = ""
+CONTENT_SOURCE: dict = {}
+_apply(load_content())
 
 # 视图标签映射
 VIEW_LABEL = {"recommend": "推荐", "caution": "慎选", "avoid": "避坑"}
 
 
 def reload_from_db() -> dict:
-    """init_db 后调用：把模块级导出切换到权威表（DB 是唯一运行时源）。"""
-    global CONTENT, MAJORS, RESOURCES, QUESTIONS, APP_VERSION, DATA_DATE, CONTENT_SOURCE
-    from services import authoritative as AUTH
-
-    doc = AUTH.doc("content")
-    if not isinstance(doc, dict) or not doc.get("MAJORS"):
-        return {"ok": False, "reason": "authoritative content 尚未播种"}
-    CONTENT = doc
-    MAJORS = CONTENT["MAJORS"]
-    RESOURCES = CONTENT["RESOURCES"]
-    QUESTIONS = CONTENT["QUESTIONS"]
-    APP_VERSION = CONTENT.get("APP_VERSION", "2.0.0")
-    DATA_DATE = CONTENT.get("DATA_DATE", "")
-    CONTENT_SOURCE = CONTENT.get("CONTENT_SOURCE", {})
-    return {"ok": True, "majors": len(MAJORS), "resources": len(RESOURCES)}
+    """init_db 后调用：强制从行级表重载（DB 是唯一运行时源，不读 blob）。"""
+    doc = _rows_from_tables()
+    if doc is None:
+        return {"ok": False, "reason": "行级表尚未播种"}
+    _apply(doc)
+    return {"ok": True, "majors": len(MAJORS), "resources": len(RESOURCES),
+            "questions": len(QUESTIONS)}
 
 # ---------------------------------------------------------------- 内容治理（S1）
 

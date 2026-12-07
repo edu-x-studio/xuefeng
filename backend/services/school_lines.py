@@ -25,6 +25,7 @@ import os
 import re
 import unicodedata
 from datetime import UTC, datetime
+from typing import Any
 from urllib.parse import urlparse
 
 from sqlalchemy import func, select
@@ -268,7 +269,7 @@ def official_url_audit() -> dict:
     try:
         from services import exam_authorities as EA
     except Exception:
-        EA = None
+        EA = None  # type: ignore[assignment]
     total = 0
     official_domain = 0
     specific = 0
@@ -588,7 +589,10 @@ def import_table(
         )
     ]
 
-    records, invalid, unmatched, seen = [], [], [], {}
+    records: list[dict] = []
+    invalid: list[dict] = []
+    unmatched: list[dict] = []
+    seen: dict = {}
     for offset, row in enumerate(parsed["rows"], start=1):
         rec = normalize_row(row, mapping, defaults)
         if not rec["ok"]:
@@ -618,7 +622,7 @@ def import_table(
         seen[key] = offset + parsed["header_index"] + 1
         records.append(rec)
 
-    report = {
+    report: dict[str, Any] = {
         "ok": True,
         "dry_run": dry_run,
         "filename": filename,
@@ -1071,7 +1075,7 @@ def seed_meta() -> dict:
 def verify_seed(path: str | None = None) -> dict:
     """校验种子完整性：文件在、JSON 可解析、sha256 与清单一致。"""
     path = path or _resolve_seed()
-    out = {
+    out: dict[str, Any] = {
         "path": path,
         "exists": os.path.exists(path),
         "rows": 0,
@@ -1513,7 +1517,7 @@ def parse_official_table(raw: bytes, filename: str = "", defaults: dict | None =
             doc = json.loads(raw.decode("utf-8"))
         except (UnicodeDecodeError, ValueError):
             doc = json.loads(raw.decode("utf-8-sig", errors="replace"))
-        rows = list(doc.get("rows") if isinstance(doc, dict) else doc) or []
+        rows = list((doc.get("rows") if isinstance(doc, dict) else doc) or [])
         for k in ("year", "province", "subject", "batch", "source_url", "source_org"):
             if isinstance(doc, dict) and doc.get(k) and not defaults.get(k):
                 defaults[k] = doc[k]
@@ -1646,7 +1650,7 @@ def import_official(
     from services import data_quality as DQ  # 局部导入避免环
 
     cross = DQ.annotate_cross_check(res["accepted"])
-    report = {
+    report: dict[str, Any] = {
         "ok": True,
         "dry_run": dry_run,
         "operator": operator,
@@ -1806,7 +1810,7 @@ def import_seed(
     不会重复插入。``commit=False`` 时只返回「可落库行数」，不写库。
     """
     include = include or ["estimated", "official"]
-    report = {
+    report: dict[str, Any] = {
         "ok": True,
         "dry_run": not commit,
         "operator": operator,

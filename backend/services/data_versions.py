@@ -210,7 +210,7 @@ def validate_year(year: int, dataset: str = "admission") -> dict:
                 "year": year,
             }
 
-        by_key: dict[tuple, dict] = {}
+        by_key: dict[tuple, AdmissionBaseline] = {}
         provinces: set[str] = set()
         for r in rows:
             by_key[(r.province, r.subject, r.tier)] = r

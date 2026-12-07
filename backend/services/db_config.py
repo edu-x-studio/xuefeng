@@ -34,7 +34,7 @@ CONFIG_PATH = os.path.join(DATA_DIR, "db_config.json")
 MASK = "••••••"
 
 # 方言元信息：驱动候选按「推荐 → 备选」排列，install 字段给运维可直接复制的命令。
-DIALECTS = [
+DIALECTS: list[dict[str, Any]] = [
     {
         "key": "sqlite",
         "label": "SQLite（本地文件）",
@@ -397,7 +397,7 @@ def _dialect_of_url(url: str) -> str:
 def _dialect_label(key: str) -> str:
     for d in DIALECTS:
         if d["key"] == key:
-            return d["label"]
+            return str(d["label"])
     return key
 
 
@@ -440,7 +440,7 @@ def test_connection(cfg: dict, timeout: int = 8) -> dict:
             "url": _mask_url(url),
             "dialect": dialect,
         }
-    kwargs = {"future": True, "pool_pre_ping": True}
+    kwargs: dict[str, Any] = {"future": True, "pool_pre_ping": True}
     if dialect == "sqlite":
         kwargs["connect_args"] = {"check_same_thread": False, "timeout": max(1, timeout)}
     else:

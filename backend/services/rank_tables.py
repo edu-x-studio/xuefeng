@@ -31,7 +31,7 @@ def _load(path: str) -> dict | None:
 
 def years() -> list[dict]:
     """可用年份与覆盖概览：[{year, provinces: [{province, subjects: [...], rows}]}]"""
-    out = []
+    out: list[dict] = []
     if not DATA.is_dir():
         return out
     for ydir in sorted(DATA.iterdir(), reverse=True):

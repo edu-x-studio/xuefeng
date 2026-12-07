@@ -621,7 +621,7 @@ def _relations(key: str, row: dict) -> dict:
     try:
         from services import data_versions as DV
 
-        changes = DV.changes(limit=5).get("changes", [])
+        changes = DV.changes(limit=5)
         base["log"] = grp("变更历史", changes, ["created_at", "action", "field", "operator"])
     except Exception:  # noqa: BLE001
         base["log"] = grp("变更历史", [])

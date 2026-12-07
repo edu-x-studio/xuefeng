@@ -23,6 +23,8 @@ S7-C 增补「证据门槛 + 单侧降级」：一条校线就敢说「支持/�
     每条都带可点击的原始数据链接（``source_url``），满足"逐条展示两种来源、原始数据点击可达"。
 """
 
+from typing import Any
+
 from sqlalchemy import select
 
 from db import repository as _repo
@@ -654,7 +656,7 @@ def verify_many(province: str, subject: str, user_rank: int, majors: list[dict])
             r["major"],
         )
     )
-    summary = {
+    summary: dict[str, Any] = {
         "total": len(results),
         "out_of_reach": 0,
         "low": 0,

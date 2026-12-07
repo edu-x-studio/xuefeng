@@ -54,7 +54,7 @@ def cross_check(rec: dict) -> dict | None:
     if not score or not rank:
         return None
     expected = _expected_rank(
-        rec.get("year"),
+        int(rec.get("year") or 0),
         rec.get("province", ""),
         rec.get("subject", ""),
         score,
@@ -173,8 +173,8 @@ def control_line_violations() -> list[dict]:
         scores = [
             v.get("score") for k, v in (block or {}).items() if keyword in k and isinstance(v, dict)
         ]
-        scores = [int(s) for s in scores if s is not None]
-        return min(scores) if scores else None
+        int_scores = [int(s) for s in scores if s is not None]
+        return min(int_scores) if int_scores else None
 
     with session_scope() as s:
         rows = s.execute(

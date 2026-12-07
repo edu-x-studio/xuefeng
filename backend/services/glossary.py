@@ -8,7 +8,7 @@ from __future__ import annotations
 import json
 
 
-def _load_rows() -> tuple[list[dict], list[dict]] | None:
+def _load_rows() -> tuple[dict, list[dict], list[dict]] | None:
     try:
         from sqlalchemy import select
 
@@ -27,7 +27,7 @@ def _load_rows() -> tuple[list[dict], list[dict]] | None:
                 {"source": e.source, "target": e.target, "relation": e.relation}
                 for e in s.scalars(select(GlossaryEdge).order_by(GlossaryEdge.sort_order)).all()
             ]
-        return [{"meta": meta}, nodes, edges]
+        return ({"meta": meta}, nodes, edges)
     except Exception:  # noqa: BLE001
         return None
 

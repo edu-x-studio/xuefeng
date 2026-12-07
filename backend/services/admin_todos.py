@@ -93,8 +93,8 @@ def _collect(errors: list[dict]) -> list[dict]:
 
         cov = UU.coverage()
         try:
-            pending = SA.list_artifacts(category="website", status="pending_manual")
-            queue = pending.get("total", 0)
+            pending_artifacts = SA.list_artifacts(category="website", status="pending_manual")
+            queue = pending_artifacts.get("total", 0)
         except Exception:  # noqa: BLE001
             queue = 0
         count = max(int(queue or 0), int(cov.get("website_pending") or 0))

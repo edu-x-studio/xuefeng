@@ -9,6 +9,7 @@
 
 import os
 from contextlib import contextmanager
+from typing import Any
 
 from sqlalchemy import create_engine, event
 from sqlalchemy.orm import DeclarativeBase, sessionmaker
@@ -72,7 +73,7 @@ def get_engine():
     global _engine
     if _engine is None:
         url = database_url()
-        kwargs = {"future": True, "pool_pre_ping": True}
+        kwargs: dict[str, Any] = {"future": True, "pool_pre_ping": True}
         if url.startswith("sqlite"):
             kwargs["connect_args"] = {"check_same_thread": False, "timeout": 15}
         _engine = create_engine(url, **kwargs)

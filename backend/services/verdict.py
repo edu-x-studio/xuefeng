@@ -126,8 +126,8 @@ def build(province: str, subject: str, user_rank: int) -> dict:
     r = user_rank
     gates = _gates(th["tiers"], r)
     g = {x["tier"]: x for x in gates}
-    g985, g211 = g.get("985"), g.get("211")
-    g_ben, g_zhuan = g.get("普通二本"), g.get("专科")
+    g985, g211 = g.get("985") or {}, g.get("211") or {}
+    g_ben, g_zhuan = g.get("普通二本") or {}, g.get("专科") or {}
     bands = _bands(r)
     local_all, local_real = _local_211(province)
     nat_211 = sum(1 for u in _roster() if u.get("is_211"))

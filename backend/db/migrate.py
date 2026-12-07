@@ -92,7 +92,7 @@ def migrate() -> dict:
         def expr(name: str, fallback: str) -> str:
             return f"COALESCE({name}, {fallback})" if name in legacy_cols else fallback
 
-        cols = ", ".join(BASELINE_COLUMNS)
+        cols_sql = ", ".join(BASELINE_COLUMNS)
         # year 统一为版本年份；原 year 退化为 source_year
         year_expr = str(fallback_year)
         source_expr = (
@@ -125,7 +125,7 @@ def migrate() -> dict:
         with engine.begin() as conn:
             conn.execute(
                 text(
-                    f"INSERT INTO admission_baselines ({cols}) SELECT {select_cols} "
+                    f"INSERT INTO admission_baselines ({cols_sql}) SELECT {select_cols} "
                     "FROM admission_baselines_legacy"
                 )
             )

@@ -26,7 +26,7 @@ _DATA = os.path.join(os.path.dirname(__file__), "..", "data", "volunteer_limits.
 _DATA_OFFICIAL = os.path.join(
     os.path.dirname(__file__), "..", "data", "volunteer_limits_official.json"
 )
-_CACHE = {}
+_CACHE: dict = {}
 
 
 def _load() -> dict:

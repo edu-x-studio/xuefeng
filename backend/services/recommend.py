@@ -118,7 +118,7 @@ def recommend_schools(
     if err:
         return {"ok": False, "error": err}
 
-    major = _major_of(major_name)
+    major = _major_of(major_name or "")
     if major_name and not major:
         return {"ok": False, "error": f"未找到专业：{major_name}"}
     major_cat = major["cat"] if major else None
@@ -136,7 +136,7 @@ def recommend_schools(
     for t in th["tiers"]:
         tier = t["tier"]
         pool = _filter_pool(unis, tier)
-        pool.sort(key=lambda u: _sort_key(u, province if prefer_local else None))
+        pool.sort(key=lambda u: _sort_key(u, province if prefer_local else ""))
         metas.append(
             {
                 "tier": tier,

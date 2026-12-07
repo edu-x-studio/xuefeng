@@ -28,7 +28,7 @@ from .models import (
 )
 
 _TTL = 30.0
-_threshold_cache: dict[tuple[str, str], tuple[float, dict]] = {}
+_threshold_cache: dict[tuple[str, str, int], tuple[float, dict]] = {}
 _counts_cache: dict[str, tuple[float, dict]] = {}
 
 

@@ -14,6 +14,8 @@
 
 from __future__ import annotations
 
+from typing import Any
+
 from services import admission as A
 from services import content as C
 from services import control_lines as CL
@@ -215,12 +217,12 @@ def coverage() -> dict:
     years = sorted(set(list(cl_by_year.keys()) + [2022, 2023, 2024, 2025, 2026]), reverse=True)
     matrix = []
     for year in years:
-        row = {"year": year, "provinces": {}}
+        row: dict[str, Any] = {"year": year, "provinces": {}}
         for prov in _ALL_PROVINCES:
             re = rank_by_prov.get(prov, {})
             rank_cov = year in (re.get("covered_years") or [])
             cl_cov = prov in cl_by_year.get(year, set())
-            cell = {
+            cell: dict[str, Any] = {
                 "rank_table": rank_cov,
                 "control_line": cl_cov,
             }

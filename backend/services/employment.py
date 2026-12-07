@@ -150,10 +150,10 @@ def _merge_prefer_official(paths: list[dict], *, by_family: bool = False) -> lis
     for p in paths:
         if p["data_source"] != "official" and p.get("family") in official_families:
             continue  # 该族有「具体专业」官方覆盖，推导行兜底让位
-        key = (p.get("family") or "", p.get("university") or "")
-        if key in seen_off:
+        fam_key = (p.get("family") or "", p.get("university") or "")
+        if fam_key in seen_off:
             continue
-        seen_off.add(key)
+        seen_off.add(fam_key)
         out.append(p)
     return out
 

@@ -38,6 +38,8 @@ def overview() -> dict:
     for key, label, svc in _FOUNDATION:
         fn = getattr(svc, "coverage", None) or getattr(svc, "contract", None)
         try:
+            if fn is None:
+                raise TypeError(f"{key}: 无 coverage/contract 实现")
             data = fn() or {}
             # B4：G3a 暴露军校三源证据完整率（复用 military_graph.matrix summary，不重造判定）
             if key == "special_admission":

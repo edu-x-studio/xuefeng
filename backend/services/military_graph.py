@@ -240,7 +240,7 @@ def patch_evidence(
         )
         changed.append("link")
         # 补的是 bulletin 校官网链接 → 勾上 bulletin 证据并重算 evidence_complete
-        src = next((s for s in reg.get("sources", []) if s["id"] == sid), {})
+        src: dict = next((s for s in reg.get("sources", []) if s["id"] == sid), {})
         if src.get("role") == "bulletin":
             ev = row.setdefault("evidence", {})
             ev["bulletin"] = True
@@ -249,11 +249,11 @@ def patch_evidence(
             )
             changed.append("evidence")
     if url and DC.website_is_clickable(url):
-        src = next((s for s in reg.get("sources", []) if s["id"] == (role or "S_WX")), None)
-        if src:
-            src["url"] = url
-            src["status"] = "active"
-            src.pop("note", None)
+        src_row = next((s for s in reg.get("sources", []) if s["id"] == (role or "S_WX")), None)
+        if src_row:
+            src_row["url"] = url
+            src_row["status"] = "active"
+            src_row.pop("note", None)
             changed.append("source_url")
     if winner_source_id:
         res = row.setdefault("resolution", {})

@@ -54,7 +54,7 @@ RANKTABLE_SUBJECT_ALIASES = dict(_SR.ALIASES)
 SCORE_MIN, SCORE_MAX = 0, 750
 RANK_MAX = 2_000_000
 
-_CACHE = {}
+_CACHE: dict = {}
 
 _SOURCE_LABEL = {
     "official": "官方省控线/投档线",
@@ -69,9 +69,9 @@ try:  # 标准包内运行（services 包）
     from services import rank_tables as _RT
 except Exception:  # 兼容以脚本方式直接运行
     try:
-        import rank_tables as _RT
+        import rank_tables as _RT  # type: ignore[no-redef]
     except Exception:
-        _RT = None
+        _RT = None  # type: ignore[assignment]
 
 
 def _norm_subject(subject: str) -> str:
@@ -204,7 +204,7 @@ def _clean(anchors: list) -> list:
         and a["rank"] > 0
     ]
     valid.sort(key=lambda a: (a["rank"], -a["score"]))
-    out = []
+    out: list[dict] = []
     for a in valid:
         if out and out[-1]["rank"] == a["rank"]:
             continue
@@ -387,8 +387,8 @@ def convert(
     # 0) 口径提示：官方省控线锚点与估算基线锚点混用会放大误差，必须显式说明
     if src.get("data_source") != dst.get("data_source"):
         caveats.append(
-            f"源年锚点为「{_SOURCE_LABEL.get(src.get('data_source'), src.get('data_source'))}」、"
-            f"目标年为「{_SOURCE_LABEL.get(dst.get('data_source'), dst.get('data_source'))}」，"
+            f"源年锚点为「{_SOURCE_LABEL.get(str(src.get('data_source')), src.get('data_source'))}」、"
+            f"目标年为「{_SOURCE_LABEL.get(str(dst.get('data_source')), dst.get('data_source'))}」，"
             "两年口径不同，换算偏差可能较大"
         )
     # 1) 源年：拿到 (score, rank)
@@ -400,6 +400,8 @@ def convert(
         s_rank = rank
         s_score, s_ext = score_of_rank(src, s_rank)
     else:
+        if score is None:
+            return {"ok": False, "error": "请提供 score 或 rank"}
         if not (SCORE_MIN <= score <= SCORE_MAX):
             return {"ok": False, "error": f"分数需在 {SCORE_MIN}~{SCORE_MAX} 之间"}
         s_score = float(score)

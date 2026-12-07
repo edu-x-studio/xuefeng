@@ -25,6 +25,9 @@ export const EntityEditor = defineComponent({
     const editReason = ref('');
     const editMode = ref('edit');
     const editTargetId = ref('');
+    const activeRelTab = ref('base');   // 详情关联数据 Tab
+    const draftRows = ref([]);          // 采集草稿待核区（B6 注入）
+    function confirmDraft() { /* B7 接线：确认官方 → 写正式关系 + 审计 */ }
 
     // 发现页：可管理实体 + 域分组
     const grouped = computed(() => {
@@ -56,6 +59,7 @@ export const EntityEditor = defineComponent({
       const pk = E.meta.value?.pk || 'id';
       const id = row[pk] ?? row.name ?? row.code;
       if (!id) { ElMessage.warning('该行缺少主键，无法查看详情'); return; }
+      activeRelTab.value = 'base';
       await E.loadDetail(selected.value, String(id));
       detailVisible.value = true;
     }
@@ -121,7 +125,7 @@ export const EntityEditor = defineComponent({
 
     return {
       E, selected, ui, detailVisible, editVisible, editPayload, editReason,
-      editMode, grouped, ACTION_LABEL,
+      editMode, editTargetId, activeRelTab, draftRows, confirmDraft, grouped, ACTION_LABEL,
       choose, refresh, applyFilters, resetFilters, gotoPage,
       openDetail, openEdit, submitEdit, renderCell, isLink, isProv, can,
     };
@@ -179,26 +183,67 @@ export const EntityEditor = defineComponent({
         </div>
       </div>
 
-      <el-drawer v-model="detailVisible.value" size="46%" :title="'详情 · ' + selected">
+      <el-drawer v-model="detailVisible.value" size="52%" :title="'详情 · ' + selected">
         <div v-if="E.detailLoading.value" class="hint">加载中…</div>
         <template v-else-if="E.detail.value && E.detail.value.ok">
-          <el-descriptions :column="1" border size="small">
-            <el-descriptions-item v-for="(v, k) in E.detail.value.row" :key="k" :label="k">{{ v }}</el-descriptions-item>
-          </el-descriptions>
-          <div class="panel-head" style="margin-top:18px">
-            <div><h3>血统 / 溯源</h3></div>
+          <!-- 血统摘要：常驻顶部，任何 Tab 都可见 -->
+          <div class="rel-note">
+            💡 这些 Tab 就是本对象的「关联数据」——点开一条跳到对应对象；改完就地留痕，每条带血统，不跨模块找。
           </div>
-          <el-descriptions :column="1" border size="small">
-            <el-descriptions-item label="来源级别">{{ E.detail.value.provenance.tier || '—' }}</el-descriptions-item>
-            <el-descriptions-item label="来源链接">
-              <el-link v-if="E.detail.value.provenance.source_url" :href="E.detail.value.provenance.source_url" target="_blank" type="primary">
-                {{ E.detail.value.provenance.source_url }}
-              </el-link>
-              <span v-else class="hint">—</span>
-            </el-descriptions-item>
-            <el-descriptions-item label="SHA256">{{ E.detail.value.provenance.sha256 || '—' }}</el-descriptions-item>
-            <el-descriptions-item label="可核验">{{ E.detail.value.provenance.can_verify ? '是' : '否（缺来源）' }}</el-descriptions-item>
-          </el-descriptions>
+          <el-tabs v-model="activeRelTab" type="card" size="small">
+            <el-tab-pane v-for="(rel, rk) in (E.detail.value.relations || {})" :key="rk" :label="rel.label + (rel.rows && rel.rows.length ? ' (' + rel.rows.length + ')' : '')" :name="rk">
+              <!-- 基本信息 Tab：字段 + 血统 -->
+              <template v-if="rk === 'base'">
+                <el-descriptions :column="1" border size="small">
+                  <el-descriptions-item v-for="(v, k) in E.detail.value.row" :key="k" :label="k">{{ v }}</el-descriptions-item>
+                </el-descriptions>
+                <div class="panel-head" style="margin-top:16px"><div><h3>血统 / 溯源</h3></div></div>
+                <el-descriptions :column="1" border size="small">
+                  <el-descriptions-item label="来源级别">{{ E.detail.value.provenance.tier || '—' }}</el-descriptions-item>
+                  <el-descriptions-item label="来源链接">
+                    <el-link v-if="E.detail.value.provenance.source_url" :href="E.detail.value.provenance.source_url" target="_blank" type="primary">
+                      {{ E.detail.value.provenance.source_url }}
+                    </el-link>
+                    <span v-else class="hint">—</span>
+                  </el-descriptions-item>
+                  <el-descriptions-item label="SHA256">{{ E.detail.value.provenance.sha256 || '—' }}</el-descriptions-item>
+                  <el-descriptions-item label="可核验">{{ E.detail.value.provenance.can_verify ? '是' : '否（缺来源）' }}</el-descriptions-item>
+                </el-descriptions>
+              </template>
+              <!-- 关联数据 Tab：表格 + 行内血统徽标 + 就地操作 -->
+              <template v-else>
+                <div v-if="!rel.rows || !rel.rows.length" class="hint">暂无关联数据</div>
+                <el-table v-else :data="rel.rows" stripe size="small" max-height="380">
+                  <el-table-column v-for="col in (rel.cols && rel.cols.length ? rel.cols : Object.keys(rel.rows[0]).slice(0,5))" :key="col" :prop="col" :label="col" min-width="110" show-overflow-tooltip></el-table-column>
+                  <el-table-column label="操作" width="180" fixed="right">
+                    <template #default="s">
+                      <el-button link type="primary" size="small">查看</el-button>
+                      <el-button link type="success" size="small">核验</el-button>
+                      <el-button link size="small">溯源</el-button>
+                    </template>
+                  </el-table-column>
+                </el-table>
+                <!-- 采集草稿待核区：由 B6 向导生成后注入 -->
+                <div v-if="draftRows && draftRows.length" class="draft-zone">
+                  <div class="panel-head"><div><h3>待核草稿（{{ draftRows.length }}）</h3></div></div>
+                  <el-table :data="draftRows" stripe size="small">
+                    <el-table-column prop="relation" label="关系" width="100"></el-table-column>
+                    <el-table-column prop="target" label="终点" min-width="140"></el-table-column>
+                    <el-table-column prop="attr" label="属性" min-width="140"></el-table-column>
+                    <el-table-column prop="source" label="来源" min-width="140"></el-table-column>
+                    <el-table-column label="状态" width="100"><template #default><span class="tag t-warn">draft 待核</span></template></el-table-column>
+                    <el-table-column label="操作" width="180" fixed="right">
+                      <template #default="s">
+                        <el-button link type="success" size="small" @click="confirmDraft(s.row)">确认官方</el-button>
+                        <el-button link size="small">编辑</el-button>
+                        <el-button link type="danger" size="small">退回</el-button>
+                      </template>
+                    </el-table-column>
+                  </el-table>
+                </div>
+              </template>
+            </el-tab-pane>
+          </el-tabs>
         </template>
         <div v-else class="hint">{{ (E.detail.value && E.detail.value.error) || '暂无详情' }}</div>
       </el-drawer>

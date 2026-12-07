@@ -49,7 +49,8 @@ def test_main_registers_editor():
     txt = (ADMIN / "src/main.js").read_text(encoding="utf-8")
     assert "EntityEditor" in txt
     assert "entityKey" in txt
-    assert "key: \"entity\"" in txt or "key: 'entity'" in txt
+    # B3：对象库用 entity:<key> 约定直达，不再有独立「实体工作台」入口
+    assert 'key: "entity:university"' in txt or "page.value = \"entity\"" in txt
 
 
 def test_index_mounts_entity_section():

@@ -390,4 +390,50 @@ def detail(key: str, entity_id: str) -> dict:
             "tier": tier, "source_url": url, "sha256": sha,
             "can_verify": bool(url.startswith("http")),
         },
+        "relations": _relations(key, row),
     }
+
+
+def _relations(key: str, row: dict) -> dict:
+    """详情关联数据分组（B4）：点开一条对象即见其关联数据，就地核验。
+
+    每条关联行都带血统字段；预览/草稿关系由 draft_relations 端点注入，
+    本函数只给「已存在的关联」聚合视图，不写库、不跨模块。
+    """
+    from services import authoritative as A
+
+    def grp(label: str, rows: list[dict], cols: list[str] | None = None) -> dict:
+        return {"label": label, "cols": cols or [], "rows": rows[:200]}
+
+    base = {"base": grp("基本信息", [row])}
+    if key == "university":
+        majors = _content_rows("MAJORS")[:12]
+        lines = _auth("content", "school_lines", []) or []
+        base["major"] = grp("开设专业", majors, ["name", "cat", "view"])
+        base["school_line"] = grp("各省投档线", lines, ["province", "year", "score", "rank"])
+        base["evidence"] = grp("军校证据", _mil_claim_rows()[0][:8], ["code", "field", "tier"])
+    elif key in ("opinion", "major"):
+        base["evidence"] = grp("证据来源", [{"source": r.get("view_source", ""),
+                                          "grade": r.get("evidence_grade", "")}
+                                         for r in _content_rows("MAJORS")[:8]])
+        base["review"] = grp("复核历史", [{"reviewed_at": r.get("reviewed_at", ""),
+                                        "expires_at": r.get("expires_at", "")}
+                                       for r in _content_rows("MAJORS")[:8]])
+    elif key in ("school_line", "rank", "control_line", "equiv"):
+        base["source"] = grp("来源原表", [{"source": r.get("source_url", ""),
+                                        "tier": r.get("data_source", "")}
+                                       for r in _auth("content", "school_lines", [])[:8]])
+    elif key in ("employment", "civil", "resource", "content_source"):
+        base["related"] = grp("关联数据", [{"field": k, "value": str(v)[:120]}
+                                        for k, v in row.items() if k != "data_source"][:8])
+    else:
+        base["related"] = grp("关联数据", [{"field": k, "value": str(v)[:120]}
+                                        for k, v in row.items()][:8])
+    # 变更历史（统一从审计表取最近 5 条）
+    try:
+        from services import data_versions as DV
+        changes = DV.changes(limit=5).get("changes", [])
+        base["log"] = grp("变更历史", changes, ["created_at", "action", "field", "operator"])
+    except Exception:  # noqa: BLE001
+        base["log"] = grp("变更历史", [])
+    return base

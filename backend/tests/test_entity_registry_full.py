@@ -46,3 +46,15 @@ def test_frontend_config_matches():
     js = (Path(__file__).parent.parent / "admin" / "src" / "registry" / "entities.js").read_text()
     for key in EXPECTED:
         assert f"  {key}: {{" in js, f"前端配置缺 {key}"
+
+
+def test_detail_has_relations_groups():
+    """B4：详情返回关系分组，每条含 label/cols/rows，UI 据此渲染 Tab。"""
+    from services import entity_registry as ER
+    first = ER.load("university", page=1, page_size=1)["items"][0]
+    d = ER.detail("university", first["code"])
+    assert d["ok"]
+    rel = d["relations"]
+    assert "base" in rel and "log" in rel
+    for key, grp in rel.items():
+        assert "label" in grp and "rows" in grp, f"{key} 结构不完整"

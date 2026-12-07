@@ -56,85 +56,14 @@
         </view>
       </view>
 
-      <!-- S10-B：志愿个数上限（各省本科批配额），超填/偏少都提醒 -->
+      <!-- S10-B：志愿个数上限（各省本科批配额） -->
       <view v-if="hasPlan && volLimit" class="section">
-        <view class="xf-card cap-card" :class="'cap--' + capCls">
-          <view class="cap-head">
-            <view class="cap-num-wrap">
-              <text class="cap-num" :class="capCls">{{ filledCount }}</text>
-              <text class="cap-den">/ {{ volLimit.undergrad }}</text>
-            </view>
-            <view class="cap-head-body">
-              <text class="cap-title">本科批志愿上限</text>
-              <text class="cap-sub">{{ modeLabel }} · 最多 {{ volLimit.undergrad }} 个</text>
-            </view>
-            <view :class="['xf-chip', capChipCls]">{{ capText }}</view>
-          </view>
-
-          <view class="cap-bar">
-            <view class="cap-fill" :class="capCls" :style="{ width: fillPct + '%' }"></view>
-          </view>
-
-          <view class="cap-levels">
-            <text class="cap-lvl reach">冲 {{ levelCounts.reach }}</text>
-            <text class="cap-lvl match">稳 {{ levelCounts.match }}</text>
-            <text class="cap-lvl safe">保 {{ levelCounts.safe }}</text>
-            <text v-if="volLimit.split" class="cap-suggest">建议 冲{{ volLimit.split.reach }} 稳{{ volLimit.split.match }} 保{{ volLimit.split.safe }}</text>
-          </view>
-
-          <text class="cap-note">专科批上限 {{ volLimit.junior }} 个；提前批 / 艺术体育类另计。{{ volLimit.note || '每年可能调整，正式填报以本省教育考试院为准。' }}</text>
-          <view v-if="volLimit.source_url" class="cap-source" @click="openVolLimitSource">
-            <text class="cap-source-t">{{ volLimit.source_is_official ? '查看本省考试院官方规定' : '查看志愿数来源' }} ›</text>
-          </view>
-        </view>
+        <VolLimitCard :vol-limit="volLimit" :rows="rows" @open-source="openVolLimitSource" />
       </view>
 
       <!-- 保底安全网 -->
       <view v-if="hasPlan" class="section">
-        <view class="xf-card safe-net" :class="breach.cls">
-          <view class="safe-head">
-            <view class="xf-tile" :class="breachTile">
-              <app-icon :name="breachIcon" :color="breachColor" :size="30"></app-icon>
-            </view>
-            <view class="safe-head-body">
-              <text class="safe-title">保底安全网</text>
-              <text class="safe-count" :class="breach.cls">{{ breach.text }}</text>
-            </view>
-          </view>
-          <text class="safe-desc">{{ breach.desc }}</text>
-
-          <view v-if="breach.cls === 'danger'" class="xf-action xf-action--primary no-print" @click="patchSafe">
-            <view class="xf-tile xf-tile--gold">
-              <app-icon name="refresh" :color="patching ? 'muted' : 'gold'" :size="30"></app-icon>
-            </view>
-            <view class="xf-action-label">
-              <text class="xf-action-title">{{ patching ? "正在补位…" : "一键补位" }}</text>
-              <text class="xf-action-desc">拉取更低层次、你能稳够的兜底院校</text>
-            </view>
-          </view>
-
-          <!-- S7-E 补位前后对比：用户真正关心的是「失守有没有被填平」 -->
-          <view v-if="patchDiff" class="patch-diff no-print">
-            <text class="patch-title">补位前后对比</text>
-            <text class="patch-line">
-              可稳够：{{ patchDiff.safe_before }} 所 →
-              <text class="patch-good">{{ patchDiff.safe_after }} 所</text>
-            </text>
-            <text class="patch-line">
-              失守院校：{{ patchDiff.before.breach }} 所 → {{ patchDiff.after.breach }} 所
-              <text v-if="patchDiff.before.breach > patchDiff.after.breach" class="patch-good">
-                （填平 {{ patchDiff.before.breach - patchDiff.after.breach }} 所）
-              </text>
-            </text>
-            <text class="patch-line">新增兜底：{{ patchAddedNames }}</text>
-            <text v-if="patchDiff.skipped" class="patch-line muted">
-              {{ patchDiff.skipped }} 所候选已在志愿表中，未重复加入
-            </text>
-            <text v-if="patchDiff.still_breach.length" class="patch-line warn">
-              仍失守：{{ patchDiff.still_breach.join("、") }}（位次够不上，建议继续下调保底预期）
-            </text>
-          </view>
-        </view>
+        <SafeNetCard :breach="breach" :patch-diff="patchDiff" :patch-added-names="patchAddedNames" :patching="patching" @patch-safe="patchSafe" />
       </view>
 
       <!-- 三档明细 -->
@@ -245,29 +174,7 @@
         </view>
 
         <!-- S8-D：按可及性排序的填报顺序；S9-B 跨年/跨批次可比性标注 -->
-        <view v-if="showFillOrder && hasPlan" class="fill-order">
-          <text class="fo-title">填报顺序建议（{{ fillOrder.total }} 所）</text>
-          <view v-if="fillOrder.reference_year" class="fo-ref">
-            <text class="fo-ref-tag">位次余量参考口径</text>
-            <text class="fo-ref-text">年份 {{ fillOrder.reference_year }}{{ fillOrder.reference_batch ? ' · 批次「' + fillOrder.reference_batch + '」' : '' }}</text>
-          </view>
-          <text class="fo-basis">排序依据：{{ fillOrder.basis }}</text>
-          <view v-for="it in fillOrder.items" :key="it.seq" :class="foRowClass(it)">
-            <text class="fo-seq">{{ it.seq }}.</text>
-            <view class="fo-main">
-              <text class="fo-name">[{{ it.level }}] {{ it.name }}</text>
-              <text class="fo-meta">{{ it.margin_label }}</text>
-              <text v-if="it.has_line_data && !it.comparable" class="fo-warn">余量仅供参考</text>
-            </view>
-          </view>
-          <text v-if="fillOrder.unknown_count" class="fo-note">
-            其中 {{ fillOrder.unknown_count }} 所缺往年投档位次，附在同档末尾，顺序不代表可及性判断。
-          </text>
-          <text v-if="fillOrder.incomparable_count" class="fo-note warn">
-            另有 {{ fillOrder.incomparable_count }} 所投档线与参考年份/批次口径不同，其位次余量仅供参考。
-          </text>
-          <text class="fo-note">顺序仅反映往年投档位次的相对关系，不构成录取承诺。</text>
-        </view>
+        <FillOrderPanel v-if="showFillOrder && hasPlan" :fill-order="fillOrder" />
 
         <view class="disclaimer">
           <app-icon name="shield" color="subtle" :size="26"></app-icon>
@@ -286,6 +193,9 @@ import { useToast } from "wot-design-uni";
 import { themeVars, levelColor, levelIcon } from "@/utils/theme";
 import { api } from "@/api";
 import { PLAN_KEY, applyMajors, breachStats, breachStatus, buildFillOrderText, buildPlanText, collectMajors, diffSafePatch, fillOrder as buildFillOrder, fillStats, flattenPlan, formatTime, groupRows, selectBackstops } from "@/utils/plan";
+import VolLimitCard from "./components/VolLimitCard.vue";
+import SafeNetCard from "./components/SafeNetCard.vue";
+import FillOrderPanel from "./components/FillOrderPanel.vue";
 
 const toast = useToast();
 const plan = ref<any>(null);
@@ -310,60 +220,13 @@ const printMeta = computed(() => {
   return `${p.province} · ${p.subject} · 位次 ${p.user_rank}${p.major ? " · 目标专业 " + p.major : ""} · ${timeLabel.value}`;
 });
 
-// S10-B：志愿个数上限相关派生量
-const modeLabel = computed(() => {
-  if (!volLimit.value) return "";
-  const m = volLimit.value.mode;
-  if (m === "院校专业组") return "院校专业组模式";
-  if (m === "专业+院校") return "专业+院校模式";
-  return "旧高考院校志愿模式";
-});
-const filledCount = computed(() => rows.value.length);
-const levelCounts = computed(() => {
-  const c = { reach: 0, match: 0, safe: 0 };
-  rows.value.forEach((r) => {
-    if (r.level === "冲") c.reach++;
-    else if (r.level === "稳") c.match++;
-    else if (r.level === "保") c.safe++;
-  });
-  return c;
-});
-const overLimit = computed(() => volLimit.value && filledCount.value > volLimit.value.undergrad);
-const minSafe = computed(() => (volLimit.value && volLimit.value.split ? volLimit.value.split.safe : 0));
-const fillPct = computed(() => {
-  if (!volLimit.value) return 0;
-  return Math.min(100, Math.round((filledCount.value / volLimit.value.undergrad) * 100));
-});
-const capCls = computed(() => {
-  if (overLimit.value) return "over";
-  if (filledCount.value === 0) return "empty";
-  if (filledCount.value < minSafe.value) return "low";
-  return "ok";
-});
-// 上限状态用一句话说清，避免只靠颜色传达
-const capText = computed(() => {
-  if (capCls.value === "over") return "已超出";
-  if (capCls.value === "empty") return "尚未填写";
-  if (capCls.value === "low") return "偏少";
-  return "数量合理";
-});
-const capChipCls = computed(() => {
-  if (capCls.value === "over") return "xf-chip--reach";
-  if (capCls.value === "ok") return "xf-chip--safe";
-  return "xf-chip--est";
-});
 const capInfo = computed(() => (volLimit.value ? {
   volLimit: volLimit.value, adjust: adjust.value,
-  filledCount: filledCount.value, levelCounts: levelCounts.value,
+  filledCount: rows.value.length,
 } : null));
 
 // S8-D：按可及性排序的填报顺序（纯函数，随 rows 变动实时重算）
 const fillOrder = computed(() => buildFillOrder(plan.value, rows.value));
-// S9-B：跨年/跨批次的行底色高亮（避免在模板表达式里写 && 触发编译器告警）
-function foRowClass(it: any) {
-  return it && it.has_line_data && !it.comparable ? "fo-row fo-row-warn" : "fo-row";
-}
-
 // S4 验收点：保底安全网红灯数可见。
 const breach = computed(() => {
   const s = breachStats(plan.value, rows.value);
@@ -387,22 +250,6 @@ const breach = computed(() => {
     desc: "保底院校暂无院校级投档线，无法判定是否真能兜底；请以本省考试院/院校招生网公布的往年投档位次为准。",
   };
 });
-const breachTile = computed(() => {
-  if (breach.value.cls === "danger") return "xf-tile--danger";
-  if (breach.value.cls === "ok") return "xf-tile--safe";
-  return "";
-});
-const breachIcon = computed(() => {
-  if (breach.value.cls === "danger") return "alert";
-  if (breach.value.cls === "ok") return "shield";
-  return "info";
-});
-const breachColor = computed(() => {
-  if (breach.value.cls === "danger") return "dangerText";
-  if (breach.value.cls === "ok") return "safe";
-  return "muted";
-});
-
 function rowBreach(r: any) {
   return breachStatus(plan.value && plan.value.user_rank, r);
 }

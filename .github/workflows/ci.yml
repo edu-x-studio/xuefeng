@@ -32,9 +32,9 @@ jobs:
       - name: Typecheck (mypy, strict + shrinking baseline)
         # 严格度配置是最终的；基线清单随每批改造缩小，G7 清空后全量严格
         run: bash scripts/typecheck.sh
-      - name: Unit tests
-        # G4 完成测试隔离后切换为 `pytest -q -n auto` 并行
-        run: pytest -q
+      - name: Unit tests (parallel)
+        # G4：worker 独立测试库 + loadfile 分发，与本地 `make test-parallel` 同口径
+        run: pytest -q -n auto
       - name: Validate current data version (no blocking issues)
         run: |
           python -c "from db import init_db; init_db()" && \

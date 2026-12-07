@@ -67,8 +67,7 @@ def test_freshness_reports_today_and_alerts():
 
 
 def test_days_since_handles_bad_input():
-    from datetime import date
-
     assert AD._days_since("not-a-date") is None
-    # 用当天日期，避免硬编码日期随时间推移导致脆弱失败
-    assert AD._days_since(date.today().isoformat()) == 0
+    # 用审计模块自身的基准日（模块 import 时固化），避免测试跨午夜时与
+    # date.today() 相差一天导致脆弱失败
+    assert AD._days_since(AD.TODAY.isoformat()) == 0

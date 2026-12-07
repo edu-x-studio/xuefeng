@@ -13,17 +13,32 @@ alignment_evidence / api / official_table 家族会假红（gate_profile combos=
 
 import os
 
-# 与各测试文件的 setdefault 保持一致：无显式环境时用统一测试库
-os.environ.setdefault("XUEFENG_DB_PATH", "/tmp/xf_test.db")
-
 import pytest
 
 
 def pytest_configure(config):
-    """注册网络标记：默认跳过，CI 需 -m network 显式开启。"""
+    """注册网络标记 + 为并行 worker 分配独立测试库（G4 测试隔离）。
+
+    pytest-xdist 下每个 worker 是独立进程但继承主进程环境变量。这里按 ``workerid``
+    覆盖成各自唯一的库路径，使 ``pytest -n auto`` 不再因共享 ``/tmp/xf_test.db``
+    并发播种而互相冲突。单进程（无 xdist）沿用默认库名。
+
+    必须在测试模块 import（触发 main.init_db）之前设置——pytest_configure 是
+    最早的 hook，早于收集阶段，满足该约束。测试文件里的 ``setdefault`` 此时不会
+    覆盖已设置的值。
+    """
     config.addinivalue_line(
         "markers", "network: 需要真实外网访问的回归（默认跳过，避免网络波动影响单测）"
     )
+
+    worker = getattr(config, "workerinput", {}).get("workerid")
+    if worker:
+        # 并行：强制每个 worker 独立库（覆盖继承来的主进程路径）
+        if "XUEFENG_DATABASE_URL" not in os.environ:
+            os.environ["XUEFENG_DB_PATH"] = f"/tmp/xf_test_{worker}.db"
+    else:
+        # 单进程：尊重外部显式配置，否则用默认库名
+        os.environ.setdefault("XUEFENG_DB_PATH", "/tmp/xf_test.db")
 
 
 @pytest.fixture(scope="session", autouse=True)

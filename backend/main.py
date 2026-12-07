@@ -47,6 +47,7 @@ from services import data_lineage as DL
 from services import db_config as DBC
 from services import employment as EM
 from services import equiv_score as E
+from services import errors as ERR
 from services import exam_authorities as EA
 from services import major_groups as MG
 from services import military_graph as MGRAPH
@@ -69,6 +70,9 @@ app = FastAPI(
     description="就业确定性优先 + 开源资源 + P2 观点×数据交叉核验 API + 管理端",
     version=APP_VERSION,
 )
+
+# 统一错误响应契约：detail 原文保留 + 新增 code/ok/error（前端零改动）
+ERR.install(app)
 
 
 # 允许前端跨域调用。默认放行本地开发端口，生产环境用

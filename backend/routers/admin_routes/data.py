@@ -241,6 +241,37 @@ def sync_async(
     )
 
 
+@router.post("/approvals/prepare")
+def prepare_approval(
+    req: dict, admin: dict = Depends(require_action("approve", ready=True))
+) -> dict[str, Any]:
+    """G11-B6：提议高风险操作（publish/rollback），生成待确认审批。"""
+    from services import approvals as AP
+
+    body = req or {}
+    return AP.prepare(str(body.get("action", "")), body, admin["username"])
+
+
+@router.get("/approvals")
+def list_approvals(
+    limit: int = 50, admin: dict = Depends(require_action("approve", ready=True))
+) -> dict[str, Any]:
+    """G11-B6：审批列表。"""
+    from services import approvals as AP
+
+    return AP.list_approvals(limit)
+
+
+@router.post("/approvals/{approval_id}/confirm")
+def confirm_approval(
+    approval_id: int, admin: dict = Depends(require_action("approve", ready=True))
+) -> dict[str, Any]:
+    """G11-B6：第二人确认并执行；禁止自操作自确认（409）。"""
+    from services import approvals as AP
+
+    return AP.confirm(approval_id, admin["username"])
+
+
 @router.get("/universities")
 def list_universities(
     q: str | None = None,

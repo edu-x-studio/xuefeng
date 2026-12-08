@@ -22,6 +22,7 @@ from . import (
     m007_majors,
     m008_admin_active,
     m009_todo_tasks,
+    m010_approvals,
 )
 from ._common import (
     META_TABLE,
@@ -42,6 +43,7 @@ STEPS = [
     (m007_majors.VERSION, m007_majors.NAME, m007_majors.apply),
     (m008_admin_active.VERSION, m008_admin_active.NAME, m008_admin_active.apply),
     (m009_todo_tasks.VERSION, m009_todo_tasks.NAME, m009_todo_tasks.apply),
+    (m010_approvals.VERSION, m010_approvals.NAME, m010_approvals.apply),
 ]
 
 

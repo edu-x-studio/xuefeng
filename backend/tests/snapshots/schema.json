@@ -197,6 +197,80 @@
     }
    ]
   },
+  "approvals": {
+   "columns": [
+    {
+     "name": "action",
+     "nullable": false,
+     "type": "VARCHAR(32)"
+    },
+    {
+     "name": "confirmed_at",
+     "nullable": true,
+     "type": "DATETIME"
+    },
+    {
+     "name": "confirmed_by",
+     "nullable": false,
+     "type": "VARCHAR(64)"
+    },
+    {
+     "name": "created_at",
+     "nullable": false,
+     "type": "DATETIME"
+    },
+    {
+     "name": "id",
+     "nullable": false,
+     "type": "INTEGER"
+    },
+    {
+     "name": "payload",
+     "nullable": false,
+     "type": "TEXT"
+    },
+    {
+     "name": "proposed_by",
+     "nullable": false,
+     "type": "VARCHAR(64)"
+    },
+    {
+     "name": "result",
+     "nullable": false,
+     "type": "TEXT"
+    },
+    {
+     "name": "status",
+     "nullable": false,
+     "type": "VARCHAR(16)"
+    },
+    {
+     "name": "summary",
+     "nullable": false,
+     "type": "TEXT"
+    }
+   ],
+   "indexes": [
+    {
+     "columns": [
+      "action"
+     ],
+     "name": "ix_approvals_action",
+     "unique": false
+    },
+    {
+     "columns": [
+      "status"
+     ],
+     "name": "ix_approvals_status",
+     "unique": false
+    }
+   ],
+   "primary_key": [
+    "id"
+   ],
+   "uniques": []
+  },
   "authoritative_docs": {
    "columns": [
     {

@@ -403,3 +403,43 @@ def job_detail(job_id: int, admin: dict = Depends(auth.require_admin)) -> dict[s
     from services import jobs as JOBS
 
     return JOBS.job_status(job_id)
+
+
+@router.get("/backups")
+def list_backups(admin: dict = Depends(require_action("backup", ready=True))) -> dict[str, Any]:
+    """G11-B6：备份清单。"""
+    from services import backup as BK
+
+    return BK.list_backups()
+
+
+@router.post("/backups")
+def create_backup(
+    req: dict | None = None, admin: dict = Depends(require_action("backup", ready=True))
+) -> dict[str, Any]:
+    """G11-B6：SQLite 在线一致性备份（WAL checkpoint + 快照）。"""
+    from services import backup as BK
+
+    body = req or {}
+    return BK.create(keep=int(body.get("keep", 7)), compress=bool(body.get("compress", False)))
+
+
+@router.post("/backups/verify")
+def verify_backup(
+    req: dict, admin: dict = Depends(require_action("backup", ready=True))
+) -> dict[str, Any]:
+    """G11-B6：校验备份可打开（PRAGMA quick_check）。"""
+    from services import backup as BK
+
+    return BK.verify((req or {}).get("name", ""))
+
+
+@router.get("/backups/download")
+def download_backup(
+    name: str, admin: dict = Depends(require_action("backup", ready=True))
+):
+    """G11-B6：下载备份文件（文件名白名单，防穿越）。"""
+    from services import backup as BK
+
+    path = BK.download_path(name)
+    return FileResponse(path, filename=name, media_type="application/octet-stream")

@@ -761,3 +761,20 @@ class TodoTask(Base):
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=_now, onupdate=_now
     )
+
+
+class Approval(Base):
+    """G11-B6：高风险操作双人复核（提议 → 第二人确认后执行）。"""
+
+    __tablename__ = "approvals"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    action: Mapped[str] = mapped_column(String(32), index=True)  # publish/rollback/restore
+    payload: Mapped[str] = mapped_column(Text, default="{}")  # JSON 请求体
+    summary: Mapped[str] = mapped_column(Text, default="")  # 变更摘要/diff
+    proposed_by: Mapped[str] = mapped_column(String(64), default="")
+    confirmed_by: Mapped[str] = mapped_column(String(64), default="")
+    status: Mapped[str] = mapped_column(String(16), default="pending", index=True)  # pending/done/rejected
+    result: Mapped[str] = mapped_column(Text, default="")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+    confirmed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)

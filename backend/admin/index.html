@@ -52,7 +52,7 @@
       </div>
 
       <nav class="nav">
-        <div v-for="g in navGroups" :key="g.key" class="nav-group">
+        <div v-for="g in visibleNavGroups" :key="g.key" class="nav-group">
           <div class="nav-group-label">{{ g.label }}</div>
           <a v-for="item in g.items" :key="item.key"
              :class="['nav-item', { active: activeNavKey === item.key }]" @click="go(item.key)">

@@ -62,6 +62,7 @@ from ._common import (  # noqa: F401
     _pending_sync,
     _pool_filter,
     _source_signatures,
+    require_action,
     auth,
     contextlib,
     csv,
@@ -86,7 +87,7 @@ async def import_school_lines(
     source_url: str = Form(""),
     mode: str = Form("merge"),
     dry_run: bool = Form(True),
-    admin: dict = Depends(auth.require_admin_ready),
+    admin: dict = Depends(require_action("edit", ready=True)),
 ) -> dict[str, Any]:
     """上传院校投档表（CSV/XLSX）：默认只返回匹配报告，`dry_run=false` 才写库。
 
@@ -151,7 +152,7 @@ def admin_school_line_seed_status(admin: dict = Depends(auth.require_admin)) -> 
 
 @router.post("/school-lines/import-seed")
 def import_school_line_seed(
-    req: SeedImportRequest | None = None, admin: dict = Depends(auth.require_admin_ready)
+    req: SeedImportRequest | None = None, admin: dict = Depends(require_action("edit", ready=True))
 ) -> dict[str, Any]:
     """一键落库：把仓库自带的种子写进 school_lines（幂等，无需联网）。
 
@@ -181,7 +182,7 @@ def admin_school_line_official_status(admin: dict = Depends(auth.require_admin))
 
 @router.post("/school-lines/import-official")
 def import_school_line_official(
-    req: OfficialImportRequest, admin: dict = Depends(auth.require_admin_ready)
+    req: OfficialImportRequest, admin: dict = Depends(require_action("edit", ready=True))
 ) -> dict[str, Any]:
     """官方原表落库（S7-A）。
 
@@ -222,7 +223,7 @@ async def import_school_line_official_file(
     source_url: str = Form(default=""),
     source_org: str = Form(default=""),
     dry_run: bool = Form(default=True),
-    admin: dict = Depends(auth.require_admin_ready),
+    admin: dict = Depends(require_action("edit", ready=True)),
 ) -> dict[str, Any]:
     """上传考试院原表（CSV/JSON）直接落为 official（S7-A）。来源链接必填。"""
     raw = await file.read()
@@ -287,7 +288,7 @@ async def import_school_line_pdf(
     source_url: str = Form(default=""),
     source_org: str = Form(default=""),
     dry_run: bool = Form(default=True),
-    admin: dict = Depends(auth.require_admin_ready),
+    admin: dict = Depends(require_action("edit", ready=True)),
 ) -> dict[str, Any]:
     """上传考试院投档表 PDF/ZIP：解析 → 强校验 → 只预览（默认）或落为 official。
 

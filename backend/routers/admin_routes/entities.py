@@ -64,6 +64,7 @@ from ._common import (  # noqa: F401
     _pending_sync,
     _pool_filter,
     _source_signatures,
+    require_action,
     auth,
     contextlib,
     csv,
@@ -105,7 +106,7 @@ def admin_majors(admin: dict = Depends(auth.require_admin)) -> dict[str, Any]:
 
 @router.post("/majors/{name}/code")
 def admin_major_set_code(
-    name: str, req: MajorCodePatch, admin: dict = Depends(auth.require_admin)
+    name: str, req: MajorCodePatch, admin: dict = Depends(require_action("edit"))
 ) -> dict[str, Any]:
     """管理端补码/修正专业口径：写权威表 + data_changes（无码不能清待核）。"""
     from services import major_catalog as MC
@@ -167,7 +168,7 @@ def admin_ground_rule_detail(
 
 @router.post("/ground-rules/{namespace}")
 def admin_ground_rule_save(
-    namespace: str, req: GroundRulePatch, admin: dict = Depends(auth.require_admin)
+    namespace: str, req: GroundRulePatch, admin: dict = Depends(require_action("edit"))
 ) -> dict[str, Any]:
     """D4：保存地基口径文档：写权威表 + data_changes 审计。"""
     from services import authoritative as AUTH
@@ -266,7 +267,7 @@ def admin_military(admin: dict = Depends(auth.require_admin)) -> dict[str, Any]:
 
 @router.post("/military/{code}/evidence")
 def admin_military_evidence(
-    code: str, req: MilitaryEvidencePatch, admin: dict = Depends(auth.require_admin)
+    code: str, req: MilitaryEvidencePatch, admin: dict = Depends(require_action("edit"))
 ) -> dict[str, Any]:
     """管理操作：补链接/补源 URL/改裁决 winner（写回 registry v3，可审计）。"""
     from services import military_graph as MG
@@ -286,7 +287,9 @@ def admin_military_evidence(
 
 
 @router.post("/military/{code}/archive")
-def admin_military_archive(code: str, admin: dict = Depends(auth.require_admin)) -> dict[str, Any]:
+def admin_military_archive(
+    code: str, admin: dict = Depends(require_action("edit"))
+) -> dict[str, Any]:
     """管理操作：触发该校逐校官方链接的源文件抓取存证（复用 source_archive）。"""
     from services import military_graph as MG
     from services import source_archive as SA
@@ -343,7 +346,7 @@ def admin_military_scores(admin: dict = Depends(auth.require_admin)) -> dict[str
 
 @router.post("/military/scores")
 def admin_add_military_score(
-    req: MilitaryScoreIn, admin: dict = Depends(auth.require_admin)
+    req: MilitaryScoreIn, admin: dict = Depends(require_action("edit"))
 ) -> dict[str, Any]:
     """管理端补录一条军校分数；无官方来源 URL 拒收，不臆造。"""
     from services import military_scores as MS
@@ -427,15 +430,23 @@ def unified_entities(admin: dict = Depends(auth.require_admin)) -> dict[str, Any
 )
 def unified_entity_list(
     key: str,
+    request: Request,
     q: str = "",
     page: int = 1,
     page_size: int = 20,
     admin: dict = Depends(auth.require_admin),
 ) -> dict[str, Any]:
-    """统一实体列表：q 关键字 + filters（额外查询参数）→ 分页。"""
+    """统一实体列表：q 关键字 + filters（额外查询参数）→ 分页。
+
+    G11-B1：前端工作台的年份/省份/专业上下文通过额外 query 参数下发
+    （如 ?year=2025&province=北京），必须透传给 ER.load(filters=...)，
+    否则筛选只到 URL、不进结果集。
+    """
     from services import entity_registry as ER
 
-    return ER.load(key, q=q, page=page, page_size=page_size)
+    reserved = {"q", "page", "page_size"}
+    filters = {k: v for k, v in request.query_params.items() if k not in reserved}
+    return ER.load(key, q=q, page=page, page_size=page_size, filters=filters)
 
 
 @router.get("/entities/{key}/{entity_id}")

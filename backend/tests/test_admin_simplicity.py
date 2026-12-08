@@ -117,7 +117,9 @@ def test_nav_is_grouped_by_business_module():
     """
     js = _main()
     assert "const navGroups" in js
-    assert "navGroups.flatMap" in js
+    # G11-B1：navItems 改为按角色权限裁剪的 computed（visibleNavGroups）
+    assert "visibleNavGroups.value.flatMap" in js
+    assert "menuAllowed" in js, "导航必须按角色权限裁剪"
     for label in B13_GROUPS:
         assert f'label: "{label}"' in js, f"缺少业务模块分组：{label}"
     blocks = re.findall(r'key: "[a-z-]+", label: "[^"]+", items: \[(.*?)\],\n\s*\}', js, re.S)
@@ -181,7 +183,8 @@ def test_nav_labels_hide_internal_codes():
 
 def test_template_renders_nav_groups():
     html = _html()
-    assert 'v-for="g in navGroups"' in html
+    # G11-B1：模板渲染的是角色裁剪后的 visibleNavGroups，不是原始全量 navGroups
+    assert 'v-for="g in visibleNavGroups"' in html
     assert 'class="nav-group-label"' in html
     assert "['nav-item'" in html
 

@@ -62,6 +62,7 @@ from ._common import (  # noqa: F401
     _pending_sync,
     _pool_filter,
     _source_signatures,
+    require_action,
     auth,
     contextlib,
     csv,
@@ -105,7 +106,7 @@ def list_versions(
 
 @router.post("/versions/clone")
 def clone_version(
-    req: CloneRequest, admin: dict = Depends(auth.require_admin_ready)
+    req: CloneRequest, admin: dict = Depends(require_action("publish", ready=True))
 ) -> dict[str, Any]:
     """以某一年为蓝本创建新年度草稿（年度更新第一步）。"""
     result = DV.clone_year(
@@ -126,7 +127,9 @@ def validate_version(
 
 @router.post("/versions/{year}/publish")
 def publish_version(
-    year: int, req: PublishRequest | None = None, admin: dict = Depends(auth.require_admin_ready)
+    year: int,
+    req: PublishRequest | None = None,
+    admin: dict = Depends(require_action("publish", ready=True)),
 ) -> dict[str, Any]:
     req = req or PublishRequest()
     result = DV.publish_year(year, dataset=req.dataset, operator=admin["username"], force=req.force)
@@ -137,7 +140,9 @@ def publish_version(
 
 @router.post("/versions/{year}/rollback")
 def rollback_version(
-    year: int, req: RollbackRequest | None = None, admin: dict = Depends(auth.require_admin_ready)
+    year: int,
+    req: RollbackRequest | None = None,
+    admin: dict = Depends(require_action("publish", ready=True)),
 ) -> dict[str, Any]:
     req = req or RollbackRequest()
     result = DV.rollback(req.dataset, year, operator=admin["username"], reason=req.reason)
@@ -156,7 +161,7 @@ def pending_updates(
 
 @router.patch("/baselines/{row_id}")
 def patch_baseline(
-    row_id: int, req: BaselinePatch, admin: dict = Depends(auth.require_admin_ready)
+    row_id: int, req: BaselinePatch, admin: dict = Depends(require_action("edit", ready=True))
 ) -> dict[str, Any]:
     """单条基线补丁（单年数据修正），逐字段留痕。"""
     result = DV.patch_baseline(
@@ -173,7 +178,7 @@ def patch_baseline(
 
 @router.post("/baselines")
 def create_baseline(
-    req: BaselineCreate, admin: dict = Depends(auth.require_admin_ready)
+    req: BaselineCreate, admin: dict = Depends(require_action("edit", ready=True))
 ) -> dict[str, Any]:
     """补录缺失的基线行。"""
     result = DV.create_baseline(req.model_dump(), operator=admin["username"], reason=req.reason)
@@ -193,7 +198,9 @@ def list_changes(
 
 
 @router.post("/changes/{change_id}/undo")
-def undo_change(change_id: int, admin: dict = Depends(auth.require_admin_ready)) -> dict[str, Any]:
+def undo_change(
+    change_id: int, admin: dict = Depends(require_action("edit", ready=True))
+) -> dict[str, Any]:
     result = DV.undo_change(change_id, operator=admin["username"])
     if not result.get("ok"):
         raise HTTPException(status_code=400, detail=result.get("error"))
@@ -214,7 +221,7 @@ def sync_targets(admin: dict = Depends(auth.require_admin)) -> dict[str, Any]:
 
 
 @router.post("/sync")
-def sync(req: SyncRequest, admin: dict = Depends(auth.require_admin_ready)) -> dict[str, Any]:
+def sync(req: SyncRequest, admin: dict = Depends(require_action("sync", ready=True))) -> dict[str, Any]:
     """执行同步。seed 类直接播种；pipeline 类先跑 ingest/build 脚本再播种，逐个目标留痕。"""
     result = DS.run(req.targets, force=req.force, refresh=req.refresh, operator=admin["username"])
     if not result.get("ok") and not result.get("results"):

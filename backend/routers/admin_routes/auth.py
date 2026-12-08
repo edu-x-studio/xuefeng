@@ -106,7 +106,21 @@ def login_attempts(limit: int = 50, admin: dict = Depends(auth.require_admin)) -
 
 @router.get("/me")
 def me(admin: dict = Depends(auth.require_admin)) -> dict[str, Any]:
-    return {"ok": True, "user": auth.admin_profile(admin["username"])}
+    """当前账号资料 + 角色权限（G11-B1 前端菜单裁剪用）。
+
+    角色以库为准（require_admin 已加载），权限点来自 permissions 矩阵。
+    后端仍是安全边界：菜单裁剪只是体验，真正的写保护在各端点的 require_action。
+    """
+    from services import permissions as PERM
+
+    role = admin.get("role", "admin")
+    return {
+        "ok": True,
+        "user": auth.admin_profile(admin["username"]),
+        "role": role,
+        "menus": PERM.visible_menus(role),
+        "actions": list(PERM.perm_matrix(role).get("actions", [])),
+    }
 
 
 @router.post("/change-password")

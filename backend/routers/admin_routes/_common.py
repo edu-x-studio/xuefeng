@@ -590,6 +590,30 @@ def _build_dictionary() -> list[dict]:
     return out
 
 
+def require_action(code: str, *, ready: bool = False):
+    """高风险端点统一权限依赖：登录有效 + 角色具备操作码。
+
+    G11-B1：历史上权限点只接了统一实体写，publish/sync/rollback/db-config 等
+    高风险端点只挂鉴权、不查角色，导致 auditor（只读）能进入业务层。
+
+    ``ready=True`` 额外要求「已改初始密码」，用于原本就挂 require_admin_ready
+    的写端点；``ready=False``（默认）保持原本 require_admin 的语义，**不**顺手
+    收紧改密契约——那会打破既有业务校验测试的账号前提。
+    """
+
+    base = auth.require_admin_ready if ready else auth.require_admin
+
+    def _dep(admin: dict = Depends(base)) -> dict:
+        from services import permissions as PERM
+
+        role = admin.get("role", "admin")
+        if not PERM.allows(role, "action", code):
+            raise HTTPException(status_code=403, detail=f"角色 {role} 无权执行：action.{code}")
+        return admin
+
+    return _dep
+
+
 def _entity_write_dep(action_code: str):
     """统一实体写依赖：已改初始密码 + 角色具备对应操作权限。"""
 

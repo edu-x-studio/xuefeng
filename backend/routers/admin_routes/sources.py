@@ -62,6 +62,7 @@ from ._common import (  # noqa: F401
     _pending_sync,
     _pool_filter,
     _source_signatures,
+    require_action,
     auth,
     contextlib,
     csv,
@@ -160,7 +161,7 @@ def get_acquisition(admin: dict = Depends(auth.require_admin)) -> dict[str, Any]
 
 @router.post("/acquisition")
 def update_acquisition(
-    req: AcquisitionUpdate, admin: dict = Depends(auth.require_admin_ready)
+    req: AcquisitionUpdate, admin: dict = Depends(require_action("edit", ready=True))
 ) -> dict[str, Any]:
     """登记/更新一格采集进度（录取季逐格补录，缺哪补哪）。"""
     result = ACQ.upsert(
@@ -197,14 +198,14 @@ def source_archive_summary(admin: dict = Depends(auth.require_admin)) -> dict[st
 
 
 @router.post("/source-archive/scan")
-def source_archive_scan(admin: dict = Depends(auth.require_admin_ready)) -> dict[str, Any]:
+def source_archive_scan(admin: dict = Depends(require_action("edit", ready=True))) -> dict[str, Any]:
     """扫描全国缺口并登记待办（幂等、不联网，从适配器注册事实补可点链接）。"""
     return SA.scan_gaps()
 
 
 @router.post("/source-archive/{artifact_id}/fetch")
 def source_archive_fetch(
-    artifact_id: int, admin: dict = Depends(auth.require_admin_ready)
+    artifact_id: int, admin: dict = Depends(require_action("edit", ready=True))
 ) -> dict[str, Any]:
     """受控抓取该待办的原始文件落库存证（单条隔离失败，不 OCR、不自动当数据）。"""
     res = SA.fetch_and_archive(artifact_id)
@@ -215,7 +216,7 @@ def source_archive_fetch(
 
 @router.post("/source-archive/{artifact_id}/status")
 def source_archive_mark(
-    artifact_id: int, req: ArtifactMark, admin: dict = Depends(auth.require_admin_ready)
+    artifact_id: int, req: ArtifactMark, admin: dict = Depends(require_action("edit", ready=True))
 ) -> dict[str, Any]:
     """人工回写处理状态与备注。"""
     res = SA.mark(artifact_id, status=req.status, note=req.note, operator=admin["username"])

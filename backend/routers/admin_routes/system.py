@@ -64,6 +64,7 @@ from ._common import (  # noqa: F401
     _pending_sync,
     _pool_filter,
     _source_signatures,
+    require_action,
     auth,
     contextlib,
     csv,
@@ -87,7 +88,7 @@ def db_config_state(admin: dict = Depends(auth.require_admin)) -> dict[str, Any]
 
 @router.post("/db-config/test")
 def db_config_test(
-    req: DbConfigRequest, admin: dict = Depends(auth.require_admin_ready)
+    req: DbConfigRequest, admin: dict = Depends(require_action("db_config", ready=True))
 ) -> dict[str, Any]:
     """只试连：不改配置、不切换、不落盘。"""
     try:
@@ -99,7 +100,7 @@ def db_config_test(
 
 @router.post("/db-config/apply")
 def db_config_apply(
-    req: DbConfigRequest, admin: dict = Depends(auth.require_admin_ready)
+    req: DbConfigRequest, admin: dict = Depends(require_action("db_config", ready=True))
 ) -> dict[str, Any]:
     """试连 → 落盘配置 → 切换连接 → 建表迁移播种（立即初始化并落盘数据）。"""
     try:
@@ -119,7 +120,9 @@ def db_config_apply(
 
 
 @router.post("/db-config/reset")
-def db_config_reset(admin: dict = Depends(auth.require_admin_ready)) -> dict[str, Any]:
+def db_config_reset(
+    admin: dict = Depends(require_action("db_config", ready=True))
+) -> dict[str, Any]:
     """恢复默认 SQLite：清除落盘配置并重新初始化。"""
     result = DBC.reset_to_default(username=admin.get("username", ""))
     if not result.get("ok"):

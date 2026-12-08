@@ -62,6 +62,7 @@ from ._common import (  # noqa: F401
     _pending_sync,
     _pool_filter,
     _source_signatures,
+    require_action,
     auth,
     contextlib,
     csv,
@@ -87,7 +88,7 @@ def admin_rank_provinces(admin: dict = Depends(auth.require_admin)) -> dict[str,
 
 @router.post("/rank-tables/sync")
 def admin_rank_sync(
-    req: RankSyncRequest, admin: dict = Depends(auth.require_admin_ready)
+    req: RankSyncRequest, admin: dict = Depends(require_action("sync", ready=True))
 ) -> dict[str, Any]:
     """按省一键同步：抓取 → 强校验 → 落盘 → （可选）写 rank_segments。
 

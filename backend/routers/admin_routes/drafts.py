@@ -62,6 +62,7 @@ from ._common import (  # noqa: F401
     _pending_sync,
     _pool_filter,
     _source_signatures,
+    require_action,
     auth,
     contextlib,
     csv,
@@ -84,7 +85,7 @@ async def draft_preview(
     province: str | None = Form(None),
     subject: str | None = Form(None),
     source_url: str = Form(""),
-    admin: dict = Depends(auth.require_admin_ready),
+    admin: dict = Depends(require_action("edit", ready=True)),
 ) -> dict[str, Any]:
     """采集预览：只解析匹配，绝不写库。冲突行走「去补院校」重跑。"""
     raw = await file.read()

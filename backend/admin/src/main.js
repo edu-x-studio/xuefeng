@@ -2,7 +2,7 @@
 import { createApp, ref, reactive, computed, watch, onMounted, ElementPlus, ElMessage, ElMessageBox } from "./vue.js";
 import { AppIcon, LineChart, DonutChart, BarList } from "./icons.js";
 import { api } from "./api.js";
-import { token, user, profile, logout, TOKEN_KEY, USER_KEY } from "./state.js";
+import { token, user, profile, permissions, logout, TOKEN_KEY, USER_KEY } from "./state.js";
 
 import { useDashboard } from "./pages/dashboard.js";
 import { useTodos } from "./pages/todos.js";
@@ -163,16 +163,28 @@ const app = createApp({
       }[pageKey]);
       return tab ? tab.label : "";
     }
-    const navItems = navGroups.flatMap((g) => g.items);
+    // G11-B1：导航组 → 权限菜单码（后端 permissions.ROLES.menus 的口径）。
+    // 菜单裁剪只是体验，安全边界在各端点的 require_action。
+    const GROUP_MENU = {
+      overview: "overview", "score-ops": "task", "uni-major": "entity",
+      special: "entity", content: "entity", system: "system",
+    };
+    function menuAllowed(groupKey) {
+      const menus = permissions.value.menus || ["*"];
+      if (menus.includes("*")) return true;
+      return menus.includes(GROUP_MENU[groupKey] || groupKey);
+    }
+    const visibleNavGroups = computed(() => navGroups.filter((g) => menuAllowed(g.key)));
+    const navItems = computed(() => visibleNavGroups.value.flatMap((g) => g.items));
     // B13-R：工作台页标题自明身份 = 工作台名 · 当前 Tab，禁「实体工作台」复读
     const currentTitle = computed(() => {
       const key = activeNavKey.value;
-      const item = navItems.find((n) => n.key === key);
+      const item = navItems.value.find((n) => n.key === key);
       const baseTitle = item ? item.title : (page.value === "entity" ? "对象数据" : "院校库");
       const tab = wbTabLabel(page.value);
       return tab ? `${baseTitle} · ${tab}` : baseTitle;
     });
-    const currentDesc = computed(() => (navItems.find((n) => n.key === activeNavKey.value) || {}).desc || "");
+    const currentDesc = computed(() => (navItems.value.find((n) => n.key === activeNavKey.value) || {}).desc || "");
     // entity:<key> 高亮：page + 当前实体共同决定，保证侧栏选中态准确
     const activeNavKey = computed(() => page.value === "entity" ? `entity:${entityKey.value}` : page.value);
 
@@ -218,6 +230,10 @@ const app = createApp({
       if (!token.value) return;
       loading.value = true;
       try {
+        // G11-B1：拉取角色权限用于菜单裁剪（与 loadProfile 并行，失败不阻塞页面）
+        api("/api/admin/me").then((me) => {
+          if (me && me.menus) permissions.value = { role: me.role || "", menus: me.menus, actions: me.actions || [] };
+        }).catch(() => {});
         await Promise.all([dash.loadOverview(), dash.loadMeta(), settings.loadProfile()]);
         if (page.value === "todos") await Promise.all([todos.loadTodos(), sa.loadSourceArchive()]);
         if (page.value === "universities") { await uni.loadIdentityCounts(); await uni.loadUniversities(uni.uniPage.value); }
@@ -274,6 +290,12 @@ const app = createApp({
     }
 
     function go(key) {
+      // G11-B1：菜单裁剪的直达拦截（手改 URL / 待办卡片跳转也要受权限约束）
+      const group = navGroups.find((g) => g.items.some((it) => it.key === key));
+      if (group && !menuAllowed(group.key)) {
+        ElMessage.warning("当前角色无权访问该模块");
+        return;
+      }
       // entity:<key> 旧入口：映射到所属工作台的对应 Tab（B13-R 收编），无归属则落统一编辑器兜底
       if (key.startsWith("entity:")) {
         openEntityHome(key.slice(7), null);
@@ -465,7 +487,7 @@ const app = createApp({
 
     return {
       // 全局共享
-      token, user, profile, loginForm, loginLoading, loading, page, navItems, navGroups,
+      token, user, profile, permissions, loginForm, loginLoading, loading, page, navItems, navGroups, visibleNavGroups,
       currentTitle, currentDesc, activeNavKey, doLogin, logout, onUserCommand, refreshAll, go, goTodo,
       exportCsv, fmtTime, jobTag, jobLabel, alignLabel, releaseTab, resolvePage, notify, designPrinciples,
       // 实体工作台 + 系统视图

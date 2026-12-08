@@ -24,9 +24,11 @@ def _buttons(path: str) -> list[tuple[str, str]]:
     with open(path, encoding="utf-8") as f:
         text = f.read()
     out = []
+    # 注意：v-if="step > 1" 这类属性值里的 > 会提前结束 [^>]* 匹配，
+    # 导致后续 @click 落进 body。因此把 attrs+body 合起来做事件检测。
     for m in re.finditer(r"<el-button\b([^>]*)>(.*?)</el-button>", text, re.S):
-        attrs, body = m.group(1), re.sub(r"\s+", " ", re.sub(r"<[^>]+>", "", m.group(2))).strip()
-        out.append((attrs, body))
+        raw, body = m.group(1), re.sub(r"\s+", " ", re.sub(r"<[^>]+>", "", m.group(2))).strip()
+        out.append((raw + " " + m.group(2), body))  # 检测串包含被截断部分
     return out
 
 
@@ -34,7 +36,11 @@ def test_no_dead_buttons_without_click():
     dead = []
     for path in FILES:
         for attrs, label in _buttons(path):
-            if "@click" not in attrs and 'type="submit"' not in attrs and not label.startswith("确"):
+            if (
+                "@click" not in attrs
+                and 'type="submit"' not in attrs
+                and not label.startswith("确")
+            ):
                 dead.append(f"{os.path.basename(path)}:{label}")
     assert not dead, f"发现无事件按钮：{dead}"
 

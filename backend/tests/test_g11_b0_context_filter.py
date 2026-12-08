@@ -19,9 +19,7 @@ client = TestClient(app)
 
 def test_year_filter_must_reach_query():
     headers = role_headers("admin")
-    base = client.get(
-        "/api/admin/entities/control_line?page=1&page_size=200", headers=headers
-    )
+    base = client.get("/api/admin/entities/control_line?page=1&page_size=200", headers=headers)
     assert base.status_code == 200, base.text
     base_total = base.json()["total"]
     assert base_total > 0, "前置：control_line 必须有数据，否则测试无意义"
@@ -39,16 +37,11 @@ def test_year_filter_must_reach_query():
 
 def test_province_filter_must_reach_query():
     headers = role_headers("admin")
-    base = client.get(
-        "/api/admin/entities/control_line?page=1&page_size=200", headers=headers
-    )
+    base = client.get("/api/admin/entities/control_line?page=1&page_size=200", headers=headers)
     assert base.json()["total"] > 0
 
     filtered = client.get(
-        "/api/admin/entities/control_line?page=1&page_size=200"
-        "&province=__NO_SUCH_PROVINCE__",
+        "/api/admin/entities/control_line?page=1&page_size=200&province=__NO_SUCH_PROVINCE__",
         headers=headers,
     )
-    assert filtered.json()["total"] == 0, (
-        "province 不可能值应过滤为 0 条，说明 filters 进入查询"
-    )
+    assert filtered.json()["total"] == 0, "province 不可能值应过滤为 0 条，说明 filters 进入查询"

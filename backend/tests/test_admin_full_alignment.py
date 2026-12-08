@@ -29,12 +29,24 @@ def _admin(ready: bool = False):
     return c, {"Authorization": f"Bearer {t}"}
 
 
+def _admin_src() -> str:
+    """后台全部前端源码拼接（含 main.js 与 pages/*）。
+
+    G11-B7 删掉了 foundation.js / lines.js（无引用的旧文件，内容早已并入
+    identity.js / rank-sync.js）。断言「端点在某处被接线」而不是「在某个固定文件里」，
+    页面拆分/改名就不会再把这条门禁打成假红；接线本身仍被锁住。
+    """
+    parts = [(ADMIN / "src/main.js").read_text(encoding="utf-8")]
+    parts += [p.read_text(encoding="utf-8") for p in sorted((ADMIN / "src/pages").glob("*.js"))]
+    return "\n".join(parts)
+
+
 # ---------------------------------------------------------------- A 类：裸奔端点已接线
 
 
 def test_a1_police_endpoint_wired_in_ui():
-    """公安核验端点已在后台 UI 有调用（foundation.js loadPolice）。"""
-    js = (ADMIN / "src/pages/foundation.js").read_text()
+    """公安核验端点已在后台 UI 有调用（现属院校身份核验页 identity.js）。"""
+    js = _admin_src()
     assert "/api/admin/police" in js
     assert "loadPolice" in js
 
@@ -59,7 +71,8 @@ def test_a3_accounts_endpoints_ok():
 
 
 def test_a4_rank_sync_status_wired():
-    js = (ADMIN / "src/pages/lines.js").read_text()
+    """一分一段同步状态已接线（现属 rank-sync.js）。"""
+    js = _admin_src()
     assert "/api/admin/rank-tables/sync-status" in js
     c, h = _admin()
     r = c.get("/api/admin/rank-tables/sync-status", headers=h)

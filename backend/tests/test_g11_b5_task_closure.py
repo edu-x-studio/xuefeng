@@ -38,11 +38,15 @@ def test_claim_complete_reopen_closure():
     _clean(key)
     admin = role_headers("admin")
     try:
-        claim = client.post(f"/api/admin/todos/{key}/claim", json={"assignee": "g11_op"}, headers=admin)
+        claim = client.post(
+            f"/api/admin/todos/{key}/claim", json={"assignee": "g11_op"}, headers=admin
+        )
         assert claim.status_code == 200, claim.text
         assert claim.json()["status"] == "claimed"
 
-        done = client.post(f"/api/admin/todos/{key}/complete", json={"result": "已补来源"}, headers=admin)
+        done = client.post(
+            f"/api/admin/todos/{key}/complete", json={"result": "已补来源"}, headers=admin
+        )
         assert done.status_code == 200, done.text
         assert done.json()["status"] == "done"
 
@@ -55,7 +59,9 @@ def test_claim_complete_reopen_closure():
         again = client.post(f"/api/admin/todos/{key}/claim", json={"assignee": "x"}, headers=admin)
         assert again.status_code == 409, again.text
 
-        reopen = client.post(f"/api/admin/todos/{key}/reopen", json={"reason": "复核未过"}, headers=admin)
+        reopen = client.post(
+            f"/api/admin/todos/{key}/reopen", json={"reason": "复核未过"}, headers=admin
+        )
         assert reopen.status_code == 200, reopen.text
         assert reopen.json()["status"] == "reopened"
     finally:
@@ -81,5 +87,7 @@ def test_task_changes_are_audited():
 
 def test_auditor_cannot_mutate_tasks():
     auditor = role_headers("auditor")
-    resp = client.post(f"/api/admin/todos/{_pick_key()}/claim", json={"assignee": "x"}, headers=auditor)
+    resp = client.post(
+        f"/api/admin/todos/{_pick_key()}/claim", json={"assignee": "x"}, headers=auditor
+    )
     assert resp.status_code == 403, f"auditor 认领应 403，实际 {resp.status_code}"

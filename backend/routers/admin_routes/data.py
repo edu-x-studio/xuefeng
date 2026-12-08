@@ -62,7 +62,6 @@ from ._common import (  # noqa: F401
     _pending_sync,
     _pool_filter,
     _source_signatures,
-    require_action,
     auth,
     contextlib,
     csv,
@@ -71,6 +70,7 @@ from ._common import (  # noqa: F401
     json,
     os,
     repo,
+    require_action,
     router,
     seed_mod,
     select,
@@ -221,7 +221,9 @@ def sync_targets(admin: dict = Depends(auth.require_admin)) -> dict[str, Any]:
 
 
 @router.post("/sync")
-def sync(req: SyncRequest, admin: dict = Depends(require_action("sync", ready=True))) -> dict[str, Any]:
+def sync(
+    req: SyncRequest, admin: dict = Depends(require_action("sync", ready=True))
+) -> dict[str, Any]:
     """执行同步（同步版，兼容既有调用）。seed 直接播种；pipeline 先跑脚本再播种。"""
     result = DS.run(req.targets, force=req.force, refresh=req.refresh, operator=admin["username"])
     if not result.get("ok") and not result.get("results"):

@@ -28,7 +28,7 @@ def temp_db(monkeypatch, tmp_path):
 def test_steps_ordered_and_versioned():
     versions = [v for v, _, _ in STEPS]
     assert versions == sorted(versions)
-    assert versions == ["001", "002", "003", "004", "005", "006", "007"]
+    assert versions == [f"{i:03d}" for i in range(1, 11)]
     for _, name, apply in STEPS:
         assert name and callable(apply)
 
@@ -41,7 +41,7 @@ def test_fresh_db_migrate_is_idempotent(temp_db):
     assert r1["ok"] and r2["ok"]
     assert r2["actions"] == [], "第二次迁移应零动作（幂等）"
     assert r2["migrated"] is False
-    assert r2["versions"] == ["001", "002", "003", "004", "005", "006", "007"]
+    assert r2["versions"] == [f"{i:03d}" for i in range(1, 11)]
 
 
 def test_migration_meta_table_records_versions(temp_db):
@@ -51,9 +51,9 @@ def test_migration_meta_table_records_versions(temp_db):
     assert "migration_meta" in inspect(engine).get_table_names()
     with engine.begin() as conn:
         rows = conn.execute(text("SELECT version, name, applied_at FROM migration_meta")).all()
-    assert len(rows) == 7
+    assert len(rows) == len(STEPS)
     assert all(r[2] for r in rows), "applied_at 不得为空"
-    assert applied_versions(engine) == {"001", "002", "003", "004", "005", "006", "007"}
+    assert applied_versions(engine) == {f"{i:03d}" for i in range(1, 11)}
 
 
 def test_legacy_baseline_upgrade(temp_db):

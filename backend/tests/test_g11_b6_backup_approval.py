@@ -56,14 +56,24 @@ def test_approval_self_confirm_rejected_second_person_ok():
         row = s.scalar(select(AdminUser).where(AdminUser.username == name2))
         if row is None:
             h, salt = hash_password("Approve#2026")
-            s.add(AdminUser(username=name2, password_hash=h, salt=salt, role="admin",
-                            active=True, must_change_password=False))
+            s.add(
+                AdminUser(
+                    username=name2,
+                    password_hash=h,
+                    salt=salt,
+                    role="admin",
+                    active=True,
+                    must_change_password=False,
+                )
+            )
     with session_scope() as s:
         u = s.scalar(select(AdminUser).where(AdminUser.username == name2))
         stamp = AUTH.password_stamp(u)
     a2 = {"Authorization": f"Bearer {AUTH.create_token(name2, 'admin', pwd=stamp)['token']}"}
 
-    prepared = client.post("/api/admin/approvals/prepare", json={"action": "publish", "year": 2025}, headers=a1)
+    prepared = client.post(
+        "/api/admin/approvals/prepare", json={"action": "publish", "year": 2025}, headers=a1
+    )
     assert prepared.status_code == 200, prepared.text
     aid = prepared.json()["id"]
 
@@ -84,5 +94,7 @@ def test_approval_self_confirm_rejected_second_person_ok():
 
 def test_auditor_cannot_prepare_approval():
     auditor = role_headers("auditor")
-    resp = client.post("/api/admin/approvals/prepare", json={"action": "publish", "year": 2025}, headers=auditor)
+    resp = client.post(
+        "/api/admin/approvals/prepare", json={"action": "publish", "year": 2025}, headers=auditor
+    )
     assert resp.status_code == 403, f"auditor 提议应 403，实际 {resp.status_code}"

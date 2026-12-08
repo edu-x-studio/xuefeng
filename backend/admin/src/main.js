@@ -69,7 +69,6 @@ const app = createApp({
       {
         key: "special", label: "特殊招生", items: [
           { key: "military-verify", label: "军校核验", icon: "database", title: "军校核验", desc: "三源证据矩阵、补链裁决与录取分核验" },
-          { key: "entity:police", label: "公安院校", icon: "school", title: "公安院校", desc: "公安类与司法类院校联考口径" },
           { key: "identity", label: "院校身份核验", icon: "school", title: "院校身份核验", desc: "官网核心字段与公安、司法院校分组核验" },
         ],
       },
@@ -482,6 +481,12 @@ const app = createApp({
     });
 
     onMounted(async () => {
+      // G11-B7：批量导入「去补院校」→ 跳院校管理并预填校名
+      window.addEventListener('xuefeng-goto-university', (e) => {
+        uni.uniFilters.q = (e.detail || '').trim();
+        uni.uniFilters.identity = '';
+        go('universities');
+      });
       if (token.value) await refreshAll();
     });
 

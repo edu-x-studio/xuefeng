@@ -55,7 +55,5 @@ def test_job_detail_404_and_role_guard():
     admin = role_headers("admin")
     assert client.get("/api/admin/jobs/99999999", headers=admin).status_code == 404
     auditor = role_headers("auditor")
-    resp = client.post(
-        "/api/admin/sync/async", json={"targets": ["universities"]}, headers=auditor
-    )
+    resp = client.post("/api/admin/sync/async", json={"targets": ["universities"]}, headers=auditor)
     assert resp.status_code == 403, f"auditor 提交异步作业应 403，实际 {resp.status_code}"

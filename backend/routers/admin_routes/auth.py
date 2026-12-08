@@ -64,7 +64,6 @@ from ._common import (  # noqa: F401
     _pending_sync,
     _pool_filter,
     _source_signatures,
-    require_action,
     auth,
     contextlib,
     csv,
@@ -73,6 +72,7 @@ from ._common import (  # noqa: F401
     json,
     os,
     repo,
+    require_action,
     router,
     seed_mod,
     select,
@@ -153,7 +153,10 @@ def create_account(
     """G11-B2：新建账号（强制首次登录改密），写 data_changes 审计。"""
     from services import accounts as ACC
 
-    return {"ok": True, **ACC.create_account(req.username, req.password, req.role, admin["username"])}
+    return {
+        "ok": True,
+        **ACC.create_account(req.username, req.password, req.role, admin["username"]),
+    }
 
 
 @router.patch("/accounts/{account_id}")

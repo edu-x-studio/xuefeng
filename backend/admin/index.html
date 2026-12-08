@@ -257,21 +257,11 @@
           <div v-if="['opinion', 'glossary', 'resource'].includes(entityKey)" class="panel" style="margin-top:16px">
             <div class="panel-head"><div>
               <h3>本模块功能 · {{ entityKey === 'opinion' ? '专业观点库' : entityKey === 'glossary' ? '图谱词典' : '开源资源' }}</h3>
-              <p>上方工作台已提供列表筛选、逐条编辑/核验、溯源与导入向导；下列专属动作的开放状态据实标注。</p>
+              <p>本模块的编辑、核验、溯源与批量导入统一在上方工作台完成，写操作均记入变更审计。</p>
             </div></div>
-            <div style="display:flex;gap:10px;flex-wrap:wrap;padding:12px">
-              <template v-if="entityKey === 'opinion'">
-                <el-button plain @click="notify('观点编辑/复核：用上方工作台的编辑与核验，写库留审计')">观点编辑 / 复核队列</el-button>
-                <el-button plain @click="notify('证据等级维护：用上方逐条编辑，证据等级 A/B/C')">证据等级维护</el-button>
-              </template>
-              <template v-else-if="entityKey === 'glossary'">
-                <el-button plain @click="notify('新增术语：用上方导入向导；通用写入走 ground-rules/domain_glossary')">新增术语</el-button>
-                <el-button plain @click="notify('关系维护：暂无专用端点，待开放')">关系维护（待开放）</el-button>
-              </template>
-              <template v-else>
-                <el-button plain @click="notify('许可核验：用上方逐条编辑维护许可字段')">许可核验</el-button>
-                <el-button plain @click="notify('外链检测：暂无 HTTP 探活端点，待开放')">外链检测（待开放）</el-button>
-              </template>
+            <div class="hint" style="padding:12px">
+              观点编辑/证据等级、术语新增、许可核验等逐条操作请使用上方工作台的「编辑 / 核验」按钮与「批量导入」向导；
+              关系维护、外链检测尚无专用作业端点，暂不提供入口。
             </div>
           </div>
         </section>
@@ -963,7 +953,7 @@
           </div>
           <div v-if="page === 'rank-sync'" class="panel" style="margin-bottom:16px">
             <div class="panel-head"><div><h3>本模块功能 · 一分一段同步</h3><p>按省同步考试院成绩分段；只认官方附件，扫描件/图片版留空不 OCR。</p></div></div>
-            <div class="hint">锚点密度检查暂无专用端点，待开放。失败原因逐省逐年留痕。</div>
+            <div class="hint">锚点密度检查暂无专用作业端点，暂不提供入口；失败原因逐省逐年留痕。</div>
           </div>
           <div class="grid-2">
             <div class="panel" v-if="page === 'school-lines' && intakeTab === 'upload'">
@@ -1695,11 +1685,9 @@
 
           <!-- 本模块功能区：专业口径的补码 / 核对 / 导入 -->
           <div class="panel" style="margin-top:16px">
-            <div class="panel-head"><div><h3>本模块功能</h3><p>补码与核对写入权威库并留审计；导入目录无专用端点者标注待开放。</p></div></div>
+            <div class="panel-head"><div><h3>本模块功能</h3><p>补码写入权威库并留审计；映射类型逐条核对请在上方工作台完成。</p></div></div>
             <div style="display:flex;gap:10px;flex-wrap:wrap;padding:12px">
               <el-button plain type="primary" @click="majorsOnlyPending = true">批量补码（看待核 {{ majorsCoverage.needs_verification || 0 }}）</el-button>
-              <el-button plain @click="notify('映射类型核对：对照教育部目录逐条核验')">映射类型核对</el-button>
-              <el-button plain @click="notify('导入专业目录：暂无专用端点，待开放')">导入专业目录</el-button>
             </div>
           </div>
 

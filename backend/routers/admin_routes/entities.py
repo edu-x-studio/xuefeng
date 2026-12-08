@@ -64,7 +64,6 @@ from ._common import (  # noqa: F401
     _pending_sync,
     _pool_filter,
     _source_signatures,
-    require_action,
     auth,
     contextlib,
     csv,
@@ -73,6 +72,7 @@ from ._common import (  # noqa: F401
     json,
     os,
     repo,
+    require_action,
     router,
     seed_mod,
     select,
@@ -421,6 +421,29 @@ def unified_entities(admin: dict = Depends(auth.require_admin)) -> dict[str, Any
     from services import entity_registry as ER
 
     return {"ok": True, "entities": ER.list_entities(), "domains": ER.DOMAINS}
+
+
+@router.get("/entities/_meta")
+def unified_entities_meta(admin: dict = Depends(auth.require_admin)) -> dict[str, Any]:
+    """G11-B7：实体元数据单一来源（key/字段/动作/pk），供前端与工具对齐。
+
+    前端仍保留本地 ENTITY_UI 以支持列渲染配置，但 key/actions/pk 以本端点为准，
+    由 test_g11_b0_write_parity 持续校验两者一致，防止双注册表漂移。
+    """
+    from services import entity_registry as ER
+
+    return {
+        "ok": True,
+        "entities": {
+            key: {
+                "label": meta.get("label", ""),
+                "domain": meta.get("domain", ""),
+                "pk": meta.get("pk", ""),
+                "actions": list(meta.get("actions", [])),
+            }
+            for key, meta in ER.ENTITIES.items()
+        },
+    }
 
 
 @router.get(

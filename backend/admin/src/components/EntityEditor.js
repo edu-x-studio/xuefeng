@@ -48,6 +48,12 @@ export const EntityEditor = defineComponent({
     }
 
     // B6：向导生成草稿 → 跳当前对象详情的关联 Tab，注入待核行
+    function gotoUniversity(name) {
+      // 去补院校：通知外层跳到院校库并预填校名；同时给出可见反馈
+      window.dispatchEvent(new CustomEvent('xuefeng-goto-university', { detail: name }));
+      ElMessage.info(`请在院校库补录「${name}」后重新导入`);
+    }
+
     function onGenerated(payload) {
       draftRows.value = (payload.items || []).map(r => ({
         relation: '招生', target: `${r.province}·${r.year}`,
@@ -112,6 +118,27 @@ export const EntityEditor = defineComponent({
     }
 
     function can(action) { return (ui.value.actions || []).includes(action); }
+
+    // G11-B7：关联行/草稿区的按钮接上真实动作（不再留假按钮）
+    function showRow(row) {
+      ElMessageBox.alert(JSON.stringify(row, null, 2), '关联数据详情', { confirmButtonText: '关闭' });
+    }
+    function showProvenance(row) {
+      const url = row.source_url || row.url || row.provenance_url || '';
+      if (url) ElMessageBox.alert(`来源：${url}`, '溯源', { confirmButtonText: '关闭' });
+      else ElMessage.info('该行未提供来源链接');
+    }
+    function verifyRow(row) {
+      if (!can('verify')) { ElMessage.info('当前实体不支持核验'); return; }
+      openEdit(row, 'verify');
+    }
+    async function rejectDraft(row) {
+      if (!row.id) { ElMessage.warning('草稿尚未落库，无法退回'); return; }
+      const res = await D.reject(row.id, '详情待核区退回');
+      if (!res.ok) { ElMessage.error(res.error || '退回失败'); return; }
+      ElMessage.success('已退回草稿');
+      draftRows.value = draftRows.value.filter(x => x.id !== row.id);
+    }
 
     function openEdit(row, mode) {
       const pk = E.meta.value?.pk || 'id';
@@ -182,6 +209,7 @@ export const EntityEditor = defineComponent({
       onGenerated, grouped, ACTION_LABEL,
       choose, refresh, applyFilters, resetFilters, gotoPage,
       openDetail, openEdit, submitEdit, renderCell, isLink, isProv, can,
+      showRow, showProvenance, verifyRow, rejectDraft, gotoUniversity,
     };
   },
   template: `
@@ -274,9 +302,9 @@ export const EntityEditor = defineComponent({
                   <el-table-column v-for="col in (rel.cols && rel.cols.length ? rel.cols : Object.keys(rel.rows[0]).slice(0,5))" :key="col" :prop="col" :label="col" min-width="110" show-overflow-tooltip></el-table-column>
                   <el-table-column label="操作" width="180" fixed="right">
                     <template #default="s">
-                      <el-button link type="primary" size="small">查看</el-button>
-                      <el-button link type="success" size="small">核验</el-button>
-                      <el-button link size="small">溯源</el-button>
+                      <el-button link type="primary" size="small" @click="showRow(s.row)">查看</el-button>
+                      <el-button link type="success" size="small" @click="verifyRow(s.row)">核验</el-button>
+                      <el-button link size="small" @click="showProvenance(s.row)">溯源</el-button>
                     </template>
                   </el-table-column>
                 </el-table>
@@ -292,8 +320,7 @@ export const EntityEditor = defineComponent({
                     <el-table-column label="操作" width="180" fixed="right">
                       <template #default="s">
                         <el-button link type="success" size="small" @click="confirmDraft(s.row)">确认官方</el-button>
-                        <el-button link size="small">编辑</el-button>
-                        <el-button link type="danger" size="small">退回</el-button>
+                        <el-button link type="danger" size="small" @click="rejectDraft(s.row)">退回</el-button>
                       </template>
                     </el-table-column>
                   </el-table>
@@ -318,7 +345,8 @@ export const EntityEditor = defineComponent({
       </el-dialog>
 
       <import-wizard v-model="importVisible" :entity-key="selected"
-                     :entity-label="ui.columns.length ? selected : '对象'" @generated="onGenerated"></import-wizard>
+                     :entity-label="ui.columns.length ? selected : '对象'" @generated="onGenerated"
+                     @goto-university="gotoUniversity"></import-wizard>
     </div>
   `,
 });

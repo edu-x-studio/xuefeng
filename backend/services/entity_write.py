@@ -78,11 +78,7 @@ def dispatch(
         from services import authoritative as AUTH
         from services import volunteer_limits as VL
 
-        namespace = (
-            "volunteer_limits_official"
-            if VL.is_official_source()
-            else "volunteer_limits"
-        )
+        namespace = "volunteer_limits_official" if VL.is_official_source() else "volunteer_limits"
         doc = AUTH.doc(namespace) or {}
         provinces = dict(doc.get("provinces") or {})
         province = str(entity_id)
@@ -143,7 +139,13 @@ def dispatch(
             action="patch",
         )
         EA.invalidate_cache()
-        return {"ok": True, "dataset": "auth:exam_authorities", "field": "provinces", "entity": province, **saved}
+        return {
+            "ok": True,
+            "dataset": "auth:exam_authorities",
+            "field": "provinces",
+            "entity": province,
+            **saved,
+        }
 
     if key not in ("opinion", "diagnose", "resource", "content_source"):
         return {"ok": False, "error": f"实体 {key} 不支持在线{mode}，请使用对应作业入口"}

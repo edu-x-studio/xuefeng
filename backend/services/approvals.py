@@ -27,9 +27,7 @@ def _now() -> datetime:
     return datetime.now(UTC)
 
 
-def prepare(
-    action: str, payload: dict[str, Any], proposed_by: str
-) -> dict[str, Any]:
+def prepare(action: str, payload: dict[str, Any], proposed_by: str) -> dict[str, Any]:
     if action not in ALLOWED_ACTIONS:
         raise HTTPException(status_code=400, detail=f"不支持审批的操作：{action}")
     summary = _summarize(action, payload)
@@ -44,8 +42,14 @@ def prepare(
         s.add(row)
         s.flush()
         audit.record_change(
-            s, dataset="approvals", action="prepare", entity=str(row.id),
-            field="action", new_value=action, reason=summary, operator=proposed_by,
+            s,
+            dataset="approvals",
+            action="prepare",
+            entity=str(row.id),
+            field="action",
+            new_value=action,
+            reason=summary,
+            operator=proposed_by,
         )
         return {"ok": True, "id": row.id, "status": row.status, "summary": summary}
 
@@ -53,7 +57,9 @@ def prepare(
 def _summarize(action: str, payload: dict[str, Any]) -> str:
     if action == "publish":
         return f"发布 {payload.get('year', '?')} 年数据（dataset={payload.get('dataset', 'admission')}）"
-    return f"回滚 {payload.get('year', '?')} 年数据（dataset={payload.get('dataset', 'admission')}）"
+    return (
+        f"回滚 {payload.get('year', '?')} 年数据（dataset={payload.get('dataset', 'admission')}）"
+    )
 
 
 def confirm(approval_id: int, confirmed_by: str) -> dict[str, Any]:
@@ -80,9 +86,15 @@ def confirm(approval_id: int, confirmed_by: str) -> dict[str, Any]:
             row.confirmed_at = _now()
             row.result = json.dumps(result, ensure_ascii=False)[:2000]
             audit.record_change(
-                s, dataset="approvals", action="confirm", entity=str(approval_id),
-                field="status", old_value="pending", new_value=row.status,
-                reason=f"由 {confirmed_by} 确认（提议人 {target}）", operator=confirmed_by,
+                s,
+                dataset="approvals",
+                action="confirm",
+                entity=str(approval_id),
+                field="status",
+                old_value="pending",
+                new_value=row.status,
+                reason=f"由 {confirmed_by} 确认（提议人 {target}）",
+                operator=confirmed_by,
             )
     return {"ok": bool(result.get("ok")), "approval_id": approval_id, "result": result}
 

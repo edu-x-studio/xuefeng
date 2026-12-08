@@ -19,6 +19,7 @@ DOWNLOAD_PATHS = {
     "/api/admin/export/universities.csv",
     "/api/admin/export/baselines.csv",
     "/api/admin/source-archive/{artifact_id}/file",
+    "/api/admin/backups/download",
 }
 
 

@@ -13,39 +13,55 @@ admin/
 │   ├── index.full.min.js      # Element Plus 全局 UMD
 │   ├── index.css / css-vars.css
 └── src/                # 业务逻辑（原生 ESM，无需打包）
-    ├── main.js         # 入口：装配根 setup()，合并各页面组合函数并 mount
-    ├── vue.js          # 桥接 vendor 全局：重导出 window.Vue / window.ElementPlus
-    ├── state.js        # 全局认证态单例（token / user / profile）+ logout
-    ├── api.js          # 统一请求封装（注入 Bearer、401/429/错误透传、文件上传）
-    ├── icons.js        # ICONS 常量 + AppIcon / LineChart / DonutChart / BarList 组件
-    └── pages/          # 按任务页面划分的组合函数（composable）
-        ├── dashboard.js    # 数据看板
-        ├── todos.js        # 今日待办（聚合缺口/异常/失败）
-        ├── universities.js  # 院校库（含主管类别/公安身份筛选、官网列）
-        ├── baselines.js     # 录取基线 + 单条修正
-        ├── versions.js      # 版本发布（同步发布页 Tab）
-        ├── sync.js          # 数据源同步（同步发布页 Tab）
-        ├── school-lines.js  # 投档表上传、导入报告、离线种子落库
-        ├── rank-sync.js     # 一分一段按省同步 + 同步台账
-        ├── official-intake.js # 官方原表落库 + 溯源台账
-        ├── acquisition.js   # 采集进度 + 数据体检（地基体检页 Tab）
-        ├── foundation-health.js # 九类地基覆盖
-        ├── identity.js      # 核心字段 + 公安/司法院校核验
-        ├── military-verify.js # 军校三源证据矩阵 + 录取分核验
-        ├── lineage.js       # 数据血统
-        ├── official-assets.js # 官方资产核验 + PDF 导入
-        ├── source-archive.js # 源文件存证 · 人工处理队列
-        ├── accounts.js      # 后台账号 + 登录审计
-        ├── events.js        # 查询日志
-        └── settings.js      # 系统设置（改密 + 数据库配置）
+        ├── main.js           # 入口：装配根 setup()，合并各页面组合函数并 mount
+        ├── vue.js            # 桥接 vendor 全局：重导出 window.Vue / window.ElementPlus
+        ├── state.js          # 全局认证态单例（token / user / profile / permissions）+ logout
+        ├── api.js            # 统一请求封装（注入 Bearer、401/429/错误透传、文件上传）
+        ├── icons.js          # ICONS 常量 + AppIcon / LineChart / DonutChart / BarList 组件
+        └── pages/          # 按任务页面划分的组合函数（composable）
+            ├── dashboard.js    # 数据看板
+            ├── todos.js        # 今日待办（聚合缺口/异常/失败）
+            ├── universities.js  # 院校库（含主管类别/公安身份筛选、官网列）
+            ├── baselines.js     # 录取基线 + 单条修正
+            ├── versions.js      # 版本发布（同步发布页 Tab）
+            ├── sync.js          # 数据源同步（同步发布页 Tab）
+            ├── school-lines.js  # 投档表上传、导入报告、离线种子落库
+            ├── rank-sync.js     # 一分一段按省同步 + 同步台账
+            ├── official-intake.js # 官方原表落库 + 溯源台账
+            ├── acquisition.js   # 采集进度 + 数据体检（地基体检页 Tab）
+            ├── foundation-health.js # 九类地基覆盖
+            ├── identity.js      # 核心字段 + 公安/司法院校核验
+            ├── military-verify.js # 军校三源证据矩阵 + 录取分核验
+            ├── lineage.js       # 数据血统
+            ├── official-assets.js # 官方资产核验 + PDF 导入
+            ├── source-archive.js # 源文件存证 · 人工处理队列
+            ├── accounts.js      # 后台账号（CRUD/启停/改角色/重置密码）+ 登录审计
+            ├── events.js        # 查询日志
+            └── settings.js      # 系统设置（改密 + 数据库配置）
 
-    # lines.js / foundation.js 保留为旧 key 兼容文件，不再由 main.js 加载
+    # 原 lines.js / foundation.js 已删除（G11-B7）：无任何 import，页面内容早已并入
+    # school-lines.js / foundation-health.js，保留只会让「哪份代码在跑」说不清。
 ```
 
 ### 导航分组与页面归属
 
-一级导航固定为四组：**总览 / 数据入库 / 数据核验 / 系统管理**。`main.js` 中 `navGroups` 是唯一真源，
-`navItems` 由其展开；旧 `page key` 通过 `PAGE_ALIASES` 兼容：
+一级导航 **六组 17 项**（G11 起；旧文档写的「四组」是重构中间态）。`main.js` 中 `navGroups` 是唯一真源：
+
+| 分组 key | 名称 | 入口 |
+|---|---|---|
+| `overview` | 总览 | 数据看板、今日待办 |
+| `score-ops` | 录取数据 | 分数线工作台、投档线导入、源文件处理、同步发布 |
+| `uni-major` | 院校与专业 | 院校管理、专业与就业 |
+| `special` | 特殊招生 | 军校核验、院校身份核验 |
+| `content` | 内容生产 | 图谱与词典、内容与来源 |
+| `system` | 治理与系统 | 数据字典、地基体检、账号审计、查询日志、系统设置 |
+
+**菜单裁剪**（G11-B1）：`navItems` / `visibleNavGroups` 均由 `navGroups` 派生，且先经
+`menuAllowed(groupKey)` 过滤——`GROUP_MENU` 把分组映射到后端权限码（`overview`/`task`/`entity`/`system`），
+`state.js` 的 `permissions.menus` 来自 `GET /api/admin/me`，含 `*` 表示全开。
+**前端裁剪只是体验，不是防线**：每个写端点后端都有 `require_action(code)`，越权一律 403，`go()` 也做二次拦截。
+
+旧 `page key` 通过 `PAGE_ALIASES` 兼容：
 
 - `versions` / `sync` → `release`（同步发布页两个 Tab）
 - `lines` → `school-lines`（投档线页；官方原表在第二个 Tab）
@@ -65,8 +81,9 @@ admin/
 - `identity`：核心字段、公安/司法院校
 - `military-verify`：军校名册、三源证据矩阵(v3)、录取分核验
 
-军校证据矩阵操作（补链/改裁决/存证）写回 `data/military_registry.json` v3；
-录取分补录写回 `data/military_scores.json`（无来源 URL 拒收）。
+军校证据矩阵操作（补链/改裁决/存证）经 `AUTH.put("military_registry", ...)` 写 **DB 的
+`authoritative_docs` 表**（`data/*.json` 只是建库时的种子，运行期不再回写、不再作为读源）；
+录取分补录同路径写 `military_scores`（无来源 URL 拒收）。
 
 ## 加载顺序（关键点）
 
@@ -107,6 +124,14 @@ admin/
 - 后台简化约束：`backend/tests/test_admin_simplicity.py`、`test_admin_page_split.py`、`test_admin_form_sanity.py`、`test_admin_todos.py`。
 - 模块图校验：用最小 `window` shim 在 Node 里动态 `import('./src/main.js')`，
   验证导入路径、命名导出/导入全部对齐。
+- 维护闭环门禁（G11，先红后绿）：`test_g11_b0_context_filter.py`（筛选真生效）、
+  `test_g11_b0_permission_boundary.py`（角色越权 403）、`test_g11_b0_account_lifecycle.py`（账号增删改重置 + 停用即时失效）、
+  `test_g11_b0_write_parity.py`（前端声明的可写能力 ⊆ 后端 dispatch 实现）、
+  `test_g11_b0_no_placeholder.py`（静态扫描「@click 指向未定义方法」「只有 alert 的假按钮」「待开放」文案）、
+  `test_g11_b3_entity_write.py`、`test_g11_b4_real_data.py`、`test_g11_b5_task_closure.py`、
+  `test_g11_b5_async_jobs.py`、`test_g11_b6_backup_approval.py`、`test_g11_b7_cleanup.py`。
+- 角色化测试用 `tests/g11_helpers.py` 的 `role_headers(role)`：**必须真建库内账号**——
+  G10 起角色以库为准（令牌里的 role 只是标识），改令牌不生效。
 
 ## 为什么这样设计
 
@@ -151,3 +176,90 @@ admin/
 2. 抽象由真实重复驱动，加新对象 = 加配置，不写新页面；
 3. 只读日志类对象不做 CRUD 化；
 4. 状态机只服务于发布类数据（复用 `data_versions.status`），不泛化。
+
+---
+
+## 维护闭环（G11，2026-12）
+
+> 依据 `prototypes/xuefeng-admin-maintenance-g11-construction-plan.md`。起因是一次只读体检：
+> 后台「能看」但几处「能改」是假的（筛选不生效、按钮无事件、越权可写）。G11 只做一件事——
+> **让每个看得见的能力都真的可用，且不可用的东西不显示**。B0 先写门禁（全红）→ B1~B7 逐批转绿。
+
+### 权限：一个工厂，两种语义（B1）
+
+`routers/admin_routes/_common.py` 的 `require_action(code, *, ready=False)`：
+
+- `ready=False`（默认）= 原 `require_admin` 语义（**不**强制先改初始密码）；
+- `ready=True` = 原 `require_admin_ready` 语义（初始密码未改则 403）。
+
+两者按端点原有语义**逐一保留**，不做「顺手收紧」——B1 曾把 6 个原本宽松的端点误改成 `ready=True`，
+直接打红既有测试（403「请先修改初始密码」）。这条教训写进门禁：权限矩阵改动必须全量回归，不能只看新用例。
+
+- 端点 → 权限码：读 `entity`、写 `edit`、核验 `verify`、发布/回滚 `publish`、同步 `sync`、
+  数据库配置 `db_config`、账号 `account_manage`。
+- `GET /api/admin/me` 返回 `role / menus / actions`，前端 `state.js` 的 `permissions` 只吃这一份。
+
+### 上下文筛选真生效（B1）
+
+`GET /api/admin/entities/{key}` 之前**丢掉除 q/page/page_size 外的所有 query 参数**（前端传了 year/province，后端没接）。
+现在显式透传 `filters` 到 `ER.load(...)`，并加门禁：`?year=9999` 必须返回 `total == 0`
+（只要还返回全量，就说明参数又被吞了）。
+
+### 账号生命周期（B2）
+
+- `services/accounts.py`：`list_accounts / create / update / reset_password`。
+- 端点：`GET|POST /accounts`、`PATCH /accounts/{id}`、`POST /accounts/{id}/reset-password`（`account_manage`）。
+- **停用即时失效**：`AdminUser.active`（migration `m008`），每个请求都查 `user.active`，
+  不依赖令牌过期；令牌失效的第二条路是密码戳（`password_stamp` 参与签名）。
+- **禁止自伤**：不能停用/降级自己（避免把最后一个 admin 锁在门外）。
+- 重置密码后 `must_change_password=True`，与 CLI 应急脚本的区别见 `backend/scripts/README.md`。
+
+### 实体写对齐（B3，含一次务实纠偏）
+
+`entity_write.py` 新增两个分支：
+
+- `volunteer`（志愿数上限）：写 **当前生效的 namespace**（`VL.is_official_source()` 决定
+  `volunteer_limits_official` / `volunteer_limits`）。写错 namespace 会出现「返回 ok 但页面不变」——
+  这是真源分裂的经典陷阱，B3 实测踩到过一次（写 112 读到 999）。
+- `exam_authority`（考试院来源）：`AUTH.doc → 改省 → AUTH.put → EA.invalidate_cache()`。
+
+**纠偏（与施工图不一致，据实记录）**：施工图原计划给 6 个实体加编辑，实测只有 2 个是真·逐条可写。
+`school_line`（按年聚合视图）、`rank`、`equiv`、`major_group`、`university`（权威池）都不是「一行 = 一条记录」，
+硬加编辑按钮会让用户不知道该改哪一行。故**只开放 exam_authority + volunteer，聚合视图保持只读**，
+并由 `test_g11_b3_entity_write.py::test_aggregate_views_stay_readonly` 断言「尝试写 → 明确拒绝」，
+理由写在测试 docstring 里——只读也是一种承诺，不能被下次重构悄悄推翻。
+
+### 工作台去占位（B4）
+
+`entity_registry.py` 里三处硬编码 `0` 换成真实聚合：`_rank_rows` 走 `RankSegment` 统计省份/段数、
+`_equiv_rows` 走 `ES.available_years(p, "物理类")`、`_major_group_rows` 走 `MG._load()` 按省 Counter。
+门禁 `test_g11_b4_real_data.py`：断言这些 Tab 的列里**不再出现全 0 占位**。
+
+### 待办任务化 + 异步作业（B5）
+
+- `TodoTask`（migration `m009`）：`todo_key` 唯一、`assignee/status/result/comment/due_at`。
+  端点：`POST /todos/{key}/claim|complete|reopen|comment`（`edit`）。`GET /todos` 一次取全部
+  `task_state`，避免 N+1。
+- `POST /sync/async` → `services/jobs.py` 建 `SyncJob(kind="async:sync")` + 后台守护线程跑，
+  返回 `job_id`；`GET /jobs/{job_id}` 查进度。**同步 `/sync` 保留**（既有测试与脚本依赖），
+  双模式并行而不是替换。
+
+### 备份与双人复核（B6）
+
+- `services/backup.py` 复用 `scripts.backup_db.backup`（同一条备份路径，避免两套实现漂移）；
+  `POST /backups`、`POST /backups/verify`（`PRAGMA quick_check`）、`GET /backups/download`
+  （`_safe_path` 防目录穿越）。
+- `Approval`（migration `m010`）：`POST /approvals/prepare` 建单 → 另一人 `POST /approvals/{id}/confirm` 执行。
+  **禁止自确认**：`proposed_by == confirmed_by` 抛 409。执行侧只调 `DV.publish_year` / `DV.rollback`，
+  不自造第二套发布逻辑。
+
+### 清理（B7）
+
+- 删除导航 `entity:police`（公安身份已是院校库的筛选条件，独立入口是重复），
+  但**保留** `ENTITY_TAB_OWNER["police"]` 兜底，零功能丢失。
+- 删除无引用的 `pages/lines.js`、`pages/foundation.js`。
+- 8 个 `notify(...)`/`alert(...)` 假按钮全部接通或删除；「待开放」文案清零。
+- 新增 `GET /api/admin/entities/_meta`：实体 → 列/可写操作/权限码的**机器可读**单一来源，
+  与前端 `ENTITY_UI` 由 `test_g11_b0_write_parity.py` 持续比对（防前后端漂移）。
+  注：B0 门禁已守住一致性，故**未**让前端运行时拉取 `_meta`（收益递减 + 异步初始化更脆）。
+

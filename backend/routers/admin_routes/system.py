@@ -64,7 +64,6 @@ from ._common import (  # noqa: F401
     _pending_sync,
     _pool_filter,
     _source_signatures,
-    require_action,
     auth,
     contextlib,
     csv,
@@ -73,6 +72,7 @@ from ._common import (  # noqa: F401
     json,
     os,
     repo,
+    require_action,
     router,
     seed_mod,
     select,
@@ -121,7 +121,7 @@ def db_config_apply(
 
 @router.post("/db-config/reset")
 def db_config_reset(
-    admin: dict = Depends(require_action("db_config", ready=True))
+    admin: dict = Depends(require_action("db_config", ready=True)),
 ) -> dict[str, Any]:
     """恢复默认 SQLite：清除落盘配置并重新初始化。"""
     result = DBC.reset_to_default(username=admin.get("username", ""))
@@ -364,7 +364,9 @@ def claim_todo(
 
 @router.post("/todos/{todo_key}/complete")
 def complete_todo(
-    todo_key: str, req: dict | None = None, admin: dict = Depends(require_action("edit", ready=True))
+    todo_key: str,
+    req: dict | None = None,
+    admin: dict = Depends(require_action("edit", ready=True)),
 ) -> dict[str, Any]:
     """G11-B5：完成待办（结果留痕）。"""
     from services import todo_tasks as TT
@@ -374,7 +376,9 @@ def complete_todo(
 
 @router.post("/todos/{todo_key}/reopen")
 def reopen_todo(
-    todo_key: str, req: dict | None = None, admin: dict = Depends(require_action("edit", ready=True))
+    todo_key: str,
+    req: dict | None = None,
+    admin: dict = Depends(require_action("edit", ready=True)),
 ) -> dict[str, Any]:
     """G11-B5：退回已完成任务。"""
     from services import todo_tasks as TT
@@ -437,7 +441,7 @@ def verify_backup(
 @router.get("/backups/download")
 def download_backup(
     name: str, admin: dict = Depends(require_action("backup", ready=True))
-):
+) -> FileResponse:
     """G11-B6：下载备份文件（文件名白名单，防穿越）。"""
     from services import backup as BK
 

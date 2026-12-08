@@ -63,9 +63,15 @@ def claim(todo_key: str, assignee: str, operator: str) -> dict[str, Any]:
         row.status = "claimed"
         row.assignee = assignee or operator
         audit.record_change(
-            s, dataset="todo_tasks", action="claim", entity=todo_key,
-            field="status", old_value=old, new_value="claimed",
-            reason="认领待办", operator=operator,
+            s,
+            dataset="todo_tasks",
+            action="claim",
+            entity=todo_key,
+            field="status",
+            old_value=old,
+            new_value="claimed",
+            reason="认领待办",
+            operator=operator,
         )
         return {"ok": True, "todo_key": todo_key, "status": row.status, "assignee": row.assignee}
 
@@ -79,9 +85,15 @@ def complete(todo_key: str, result: str, operator: str) -> dict[str, Any]:
         if not row.assignee:
             row.assignee = operator
         audit.record_change(
-            s, dataset="todo_tasks", action="complete", entity=todo_key,
-            field="status", old_value=old, new_value="done",
-            reason=f"完成待办：{(result or '')[:80]}", operator=operator,
+            s,
+            dataset="todo_tasks",
+            action="complete",
+            entity=todo_key,
+            field="status",
+            old_value=old,
+            new_value="done",
+            reason=f"完成待办：{(result or '')[:80]}",
+            operator=operator,
         )
         return {"ok": True, "todo_key": todo_key, "status": row.status, "result": row.result}
 
@@ -94,9 +106,15 @@ def reopen(todo_key: str, reason: str, operator: str) -> dict[str, Any]:
         row.result = ""
         row.comment = reason or ""
         audit.record_change(
-            s, dataset="todo_tasks", action="reopen", entity=todo_key,
-            field="status", old_value=old, new_value="reopened",
-            reason=reason or "退回待办", operator=operator,
+            s,
+            dataset="todo_tasks",
+            action="reopen",
+            entity=todo_key,
+            field="status",
+            old_value=old,
+            new_value="reopened",
+            reason=reason or "退回待办",
+            operator=operator,
         )
         return {"ok": True, "todo_key": todo_key, "status": row.status}
 
@@ -106,8 +124,13 @@ def comment(todo_key: str, text: str, operator: str) -> dict[str, Any]:
         row = _get_or_create(s, todo_key)
         row.comment = text or ""
         audit.record_change(
-            s, dataset="todo_tasks", action="comment", entity=todo_key,
-            field="comment", new_value=(text or "")[:200],
-            reason="备注待办", operator=operator,
+            s,
+            dataset="todo_tasks",
+            action="comment",
+            entity=todo_key,
+            field="comment",
+            new_value=(text or "")[:200],
+            reason="备注待办",
+            operator=operator,
         )
         return {"ok": True, "todo_key": todo_key, "comment": row.comment}

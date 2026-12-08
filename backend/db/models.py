@@ -753,7 +753,9 @@ class TodoTask(Base):
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     todo_key: Mapped[str] = mapped_column(String(128), unique=True, index=True)
     assignee: Mapped[str] = mapped_column(String(64), default="")
-    status: Mapped[str] = mapped_column(String(16), default="open", index=True)  # open/claimed/done/reopened
+    status: Mapped[str] = mapped_column(
+        String(16), default="open", index=True
+    )  # open/claimed/done/reopened
     result: Mapped[str] = mapped_column(Text, default="")
     comment: Mapped[str] = mapped_column(Text, default="")
     due_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
@@ -774,7 +776,9 @@ class Approval(Base):
     summary: Mapped[str] = mapped_column(Text, default="")  # 变更摘要/diff
     proposed_by: Mapped[str] = mapped_column(String(64), default="")
     confirmed_by: Mapped[str] = mapped_column(String(64), default="")
-    status: Mapped[str] = mapped_column(String(16), default="pending", index=True)  # pending/done/rejected
+    status: Mapped[str] = mapped_column(
+        String(16), default="pending", index=True
+    )  # pending/done/rejected
     result: Mapped[str] = mapped_column(Text, default="")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
     confirmed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)

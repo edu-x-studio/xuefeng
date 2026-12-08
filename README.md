@@ -138,14 +138,21 @@ python -m uvicorn main:app --host 0.0.0.0 --port 8000
 ```
 首次启动会自动建表并播种（2868 所院校 + 280 行录取基线 + 38 专业），耗时约 5–10 秒；之后按文件签名跳过。
 
-### 2) 管理端（数据看板 / 数据版本 / 数据同步 / 院校库）
+### 2) 管理端（六组十七入口）
+
 浏览器打开 `http://localhost:8000/admin`。
 - 本地默认账号：`admin` / `xuefeng@2026`（**仅限本机开发**；公网部署必须先设
   `XUEFENG_ADMIN_PASSWORD`，服务启动时会检测并告警，`/api/health` 的
   `security.default_password` 也会标出来）
 - **首次登录请立即在「系统设置」修改密码**；管理端会持续提示未改密状态。
-- 功能：数据看板（院校/基线/查询趋势/健康检查）、**数据版本（年度更新：建草稿→校验→发布→回滚）**、
-  院校库检索与 CSV 导出、录取基线浏览与单条修正、数据同步（含外部数据源管道与任务记录）、查询日志、账号安全。
+- 四类角色（`admin` / `operator` / `data_officer` / `auditor`）**以库为准**：令牌只标识身份，
+  每次请求都回查账号的角色与 `active`，停用或改角色即时生效。菜单按角色裁剪，写端点后端再校验一次。
+- 导航（`backend/admin/src/main.js` 的 `navGroups` 是唯一真源）：
+  **总览**（数据看板、今日待办）· **录取数据**（分数线工作台、投档线导入、源文件处理、同步发布）·
+  **院校与专业**（院校管理、专业与就业）· **特殊招生**（军校核验、院校身份核验）·
+  **内容生产**（图谱与词典、内容与来源）· **治理与系统**（数据字典、地基体检、账号审计、查询日志、系统设置）
+- 能力口径：**看得见的按钮都能用**。每次发版由五组门禁守着——筛选真生效、越权必 403、
+  账号可增删改重置、前端声明的可写能力必须在后端有实现、页面不许留只有 `alert` 的假按钮。
 
 ### 3) 前端（uni-app，任选目标端）
 ```bash
@@ -229,13 +236,17 @@ python scripts/manage_data.py rollback 2026                 # 回滚到历史版
 
 ```bash
 # 后端：pytest（FastAPI TestClient，无需起服务）
-cd backend && pip install -r requirements.txt pytest && pytest -q
-# 期望：126 passed（API / 落库 / 管理端 / 数据版本 / 批量核验 / 输入校验 / CORS / 内容可溯 /
-#        等位分 / 院校推荐 / 专业组 / 登录限流锁定 / 校线导入 / 可观测与备份 / 回归用例 / 结论页）
+cd backend && pip install -r requirements.lock -r requirements-dev.txt && pytest -q
+# 期望：804 passed / 1 skipped（API / 落库 / 管理端 / 数据版本 / 批量核验 / 输入校验 / CORS /
+#       内容可溯 / 等位分 / 院校推荐 / 专业组 / 登录限流锁定 / 校线导入 / 可观测与备份 /
+#       维护闭环 G11 / 回归用例 / 结论页）；覆盖率门禁 80%（实测 83.65%）
+# 注意：必须按 requirements-dev.txt 装工具链（pytest 钉 8.x、pytest-cov 钉 5–6.x）。
+#       直接用系统 python 可能装到 pytest 9 + 无 pytest-cov，导致本地门禁口径与 CI 不同。
 
 # 前端：决策引擎 + 志愿表工具 + 模板编译校验（均零依赖，无需 npm install）
 cd frontend && npm test
-# 期望：引擎 9 通过、志愿表 41 通过、模板 10 通过 / 0 失败
+# 期望：引擎 9 / 志愿表 116 / 模板 30 / 内容可溯 38 / 存储键契约 30，全部 0 失败
+#       （另有 11 个页面组件用例尚未启用，显示 0/11，不计失败）
 #       （模板项复用管理端 vendor 的 Vue 编译器在 Node 内编译 SFC 与 admin/index.html）
 ```
 
@@ -257,7 +268,13 @@ cd frontend && npm test
 设计要点：
 - **幂等播种**：`db/seed.py` 以源文件 SHA-256 为签名，未变化则跳过；重复同步只 upsert，不产生重复行。
 - **单一事实源**：官方省控线/985·211 入门位次在播种时**合并进同一行**并标注 `data_source=official`，查询侧不再分支。
-- **DB 优先、JSON 兜底**：`services/admission.py` 优先查库；数据库不可用时自动回落 JSON，服务不中断。
+- **DB 优先、JSON 兜底（仅录取基线层）**：`services/admission.py` 优先查库；数据库不可用时自动回落 JSON，
+  保证公开 API 不因落库失败而中断。
+- **地基口径反过来：DB 是唯一权威源**。`services/authoritative.py` 管理的地基文档（专业目录、统一院校池、
+  军校注册表、考试院来源、志愿数上限、省控线年度表等 17 个 namespace）在运行期**只读 `authoritative_docs` 表**，
+  不回退 JSON；`data/*.json` 降级为**建库种子**，只在首次播种时读一次。后台所有地基写操作走
+  `AUTH.put(...)` 带 `data_changes` 审计，改完清对应 service 缓存。
+  两条口径的分界理由：录取基线是「对外可用性优先」，地基口径是「可核验/可回滚/可审计优先」。
 - **短 TTL 缓存**：录取基线缓存 30s，院校计数缓存 60s；管理端同步后立即失效。
 - **可切 PostgreSQL**：设置 `XUEFENG_DATABASE_URL` 即可，无需改代码。
 
@@ -375,11 +392,21 @@ python scripts/import_school_lines.py --file ... --commit --mode replace
 - **登录限流**：默认窗口内 5 次失败即锁定 15 分钟（`XUEFENG_LOGIN_MAX_FAILS` / `XUEFENG_LOGIN_WINDOW` / `XUEFENG_LOGIN_LOCK`）；
   成功登录清零计数，失败/成功/锁定全部写入 `login_attempts`，管理端 `/api/admin/login-attempts` 可查。
 - **令牌失效**：令牌内嵌密码变更时间戳（微秒精度），改密后旧令牌立即 401；改密接口会返回新令牌，页面可直接续用。
-- **初始密码保护**：`must_change_password=true` 时读接口可用，写接口（同步/发布/回滚/补丁/导入）返回 403。
+- **初始密码保护**：`must_change_password=true` 时读接口可用；**系统作业类**写接口
+  （同步/发布/回滚/基线补丁/导入/账号/备份/审批）返回 403；统一实体工作台的逐条编辑沿用原
+  `require_admin` 语义（不额外收紧）。权限工厂 `require_action(code, ready=...)` 的两种语义见
+  `backend/admin/ARCHITECTURE.md`。
 - **访问日志**：每请求一行 JSON（`ts/level/rid/method/path/status/ms/ip`），响应头回 `X-Request-ID`；
   慢请求（默认 >800ms）标 `level=warn`。`XUEFENG_ACCESS_LOG=0` 关闭，`/api/health` 里有 `observability` 快照。
-- **备份**：`python scripts/backup_db.py --dir backups --keep 14 --gzip`
-  （先 WAL checkpoint，再用 SQLite 在线备份 API 生成一致快照，按份数清理）。
+- **备份**：CLI 等价 `python scripts/backup_db.py --dir backups --keep 14 --gzip`
+  （先 WAL checkpoint，再用 SQLite 在线备份 API 生成一致快照，按份数清理）；
+  B6 另提供 `GET|POST /api/admin/backups`、`POST /backups/verify`、`GET /backups/download`，
+  **当前只有 API + CLI，后台尚无可视化入口**。
+- **日常维护闭环（G11）**：账号 CRUD/启停/改角色/重置密码已在「账号审计」页可用（停用与改密即时让旧令牌 401）；
+  待办认领/完成/退回/留言、`/sync/async` + `/jobs/{id}` 进度查询、备份校验、发布/回滚双人复核
+  （禁止自确认）**均为 API 能力，后台暂无对应页面**。接线清单见施工图「残留项」。
+- **脚本存废清单**：`backend/scripts/README.md` 把 35 个脚本分为「CI 流水线 / 被代码调用 /
+  人工运维 / 一次性历史」四类——出事时先查这张表，别猜哪个还在跑。
 
 ## 七、技术要点
 
@@ -391,7 +418,8 @@ python scripts/import_school_lines.py --file ... --commit --mode replace
 - **前后端分离 + 单数据源**：内容零重复，避免"第十一个仓库"式同质化。
 - **偏见校准层**：每个专业带反方/长期主义/官方评估提示；诊断与核验均动态提示框架边界。
 - **隐私**：诊断输入仅存端侧 `uni.storage`，可导出；核验联机但只传省份/科类/位次/专业名，无个人身份信息。
-- **数据可插拔**：JSON 静态数据为源，数据库为运行时事实源；同步幂等、可回放。
+- **数据可插拔**：静态 JSON 是构建期种子，数据库是运行时事实源；地基口径只认 DB（写带审计），
+  录取基线层保留 JSON 兜底保证公开 API 可用；同步幂等、可回放。详见本文「五、数据落库与管理端」。
 
 ## 八、已知边界
 

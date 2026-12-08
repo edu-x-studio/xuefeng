@@ -11,7 +11,7 @@ export const ImportWizard = defineComponent({
     entityKey: { type: String, default: 'school_line' },
     entityLabel: { type: String, default: '院校投档线' },
   },
-  emits: ['update:modelValue', 'generated'],
+  emits: ['update:modelValue', 'generated', 'goto-university'],
   setup(props, { emit }) {
     const D = useDrafts();
     const step = ref(1);
@@ -28,6 +28,7 @@ export const ImportWizard = defineComponent({
 
     function close() { emit('update:modelValue', false); }
     function go(n) { step.value = n; }
+    function gotoUniversity(name) { emit('goto-university', name); }
     function onFile(e) {
       const f = (e.target.files && e.target.files[0]) || null;
       file.value = f; fileName.value = f ? f.name : '';
@@ -61,7 +62,7 @@ export const ImportWizard = defineComponent({
       close();
     }
 
-    return { D, step, steps, form, file, fileName, matched, unmatched, close, go, onFile, next };
+    return { D, step, steps, form, file, fileName, matched, unmatched, close, go, onFile, next, gotoUniversity };
   },
   template: `
     <el-dialog :model-value="modelValue" @update:model-value="$emit('update:modelValue', $event)"
@@ -113,7 +114,7 @@ export const ImportWizard = defineComponent({
           <p class="hint">{{ unmatched.length }} 行未匹配：</p>
           <el-table :data="unmatched" stripe size="small" max-height="160">
             <el-table-column prop="university" label="原始校名" min-width="180"></el-table-column>
-            <el-table-column label="操作" width="120"><template #default><el-button link type="warning" size="small">去补院校</el-button></template></el-table-column>
+            <el-table-column label="操作" width="120"><template #default><el-button link type="warning" size="small" @click="gotoUniversity(s.row.university)">去补院校</el-button></template></el-table-column>
           </el-table>
         </div>
       </div>

@@ -22,7 +22,8 @@ from sqlalchemy import select
 from db.database import session_scope
 from db.models import AdminUser
 from db.seed import hash_password
-from services import audit, permissions as PERM
+from services import audit
+from services import permissions as PERM
 
 
 def _now() -> datetime:

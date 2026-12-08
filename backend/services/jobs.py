@@ -25,9 +25,7 @@ def _now() -> datetime:
     return datetime.now(UTC)
 
 
-def submit_sync(
-    targets: list[str], *, force: bool, refresh: bool, operator: str
-) -> dict[str, Any]:
+def submit_sync(targets: list[str], *, force: bool, refresh: bool, operator: str) -> dict[str, Any]:
     """校验目标后立即建 running 作业并返回 job_id，实际执行在后台线程。"""
     # 先做目标校验（与 DS.run 同口径），避免把明显无效的请求丢进后台
     valid = set(DS.SEED_TARGETS) | set(DS.PIPELINE_TARGETS)
@@ -39,7 +37,8 @@ def submit_sync(
         job = SyncJob(
             kind="async:sync",
             status="running",
-            message=f"targets={','.join(targets)}" + (f"; unknown={','.join(unknown)}" if unknown else ""),
+            message=f"targets={','.join(targets)}"
+            + (f"; unknown={','.join(unknown)}" if unknown else ""),
             operator=operator,
         )
         s.add(job)

@@ -15,7 +15,8 @@ ADMIN = ROOT / "admin"
 # B13-R 六个业务域组（导航 = 业务模块，数据库表只做页内 Tab）
 B13_GROUPS = ("总览", "录取数据", "院校与专业", "特殊招生", "内容生产", "治理与系统")
 
-# B13-R 终版 18 个导航条目（key 必须全部存在于 main.js）
+# G11-B7：公安院校并入「院校管理」身份筛选，导航从 18 项收敛为 17 项。
+# police 实体仍经 ENTITY_TAB_OWNER 可达（零功能丢失），只是不再有独立导航。
 B13_NAV_KEYS = (
     "dashboard",
     "todos",
@@ -26,7 +27,6 @@ B13_NAV_KEYS = (
     "universities",
     "majors-wb",
     "military-verify",
-    "entity:police",
     "identity",
     "graph-wb",
     "content-wb",
@@ -113,7 +113,7 @@ def test_nav_is_grouped_by_business_module():
     """B13-R：导航按业务模块分组，不再是数据库表清单。
 
     6 组：总览 / 录取数据 / 院校与专业 / 特殊招生 / 内容生产 / 治理与系统；
-    每组 ≤5 项，总计 18 项（原 32 项收敛）。
+    每组 ≤5 项，总计 17 项（G11-B7 公安并入院校管理后由 18 收敛为 17）。
     """
     js = _main()
     assert "const navGroups" in js

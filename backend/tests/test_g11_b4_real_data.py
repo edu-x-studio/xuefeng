@@ -26,9 +26,7 @@ def test_equiv_rows_have_real_years():
     total, rows = page["total"], page["items"]
     assert total > 0
     year_strings = [r.get("years", "") for r in rows]
-    assert any(s for s in year_strings), (
-        f"equiv.years 不应恒为空（占位未清）：{year_strings[:5]}"
-    )
+    assert any(s for s in year_strings), f"equiv.years 不应恒为空（占位未清）：{year_strings[:5]}"
 
 
 def test_major_group_rows_have_real_counts():

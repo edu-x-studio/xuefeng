@@ -14,11 +14,7 @@ os.environ.setdefault("XUEFENG_DB_PATH", "/tmp/xf_test.db")
 from services import entity_registry as ER
 from services import entity_write as EW
 
-DECLARED = [
-    k
-    for k, v in ER.ENTITIES.items()
-    if "edit" in v["actions"] or "verify" in v["actions"]
-]
+DECLARED = [k for k, v in ER.ENTITIES.items() if "edit" in v["actions"] or "verify" in v["actions"]]
 
 
 def test_declared_writable_has_implementation():

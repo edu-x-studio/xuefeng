@@ -51,7 +51,9 @@ def test_admin_can_create_deactivate_and_reset():
         },
         headers=admin,
     )
-    assert created.status_code in (200, 201), f"创建账号失败：{created.status_code} {created.text[:160]}"
+    assert created.status_code in (200, 201), (
+        f"创建账号失败：{created.status_code} {created.text[:160]}"
+    )
     body = created.json()
     account_id = body.get("id") or body.get("account", {}).get("id")
     assert account_id is not None, f"创建响应缺少 id：{body}"
@@ -94,8 +96,16 @@ def test_deactivate_invalidates_existing_token_immediately():
             s.delete(old)
             s.flush()
         h, salt = hash_password(pwd)
-        s.add(AdminUser(username=name, password_hash=h, salt=salt, role="operator",
-                        active=True, must_change_password=False))
+        s.add(
+            AdminUser(
+                username=name,
+                password_hash=h,
+                salt=salt,
+                role="operator",
+                active=True,
+                must_change_password=False,
+            )
+        )
 
     login = client.post("/api/admin/login", json={"username": name, "password": pwd})
     assert login.status_code == 200, login.text
@@ -111,7 +121,9 @@ def test_deactivate_invalidates_existing_token_immediately():
     assert client.get("/api/admin/me", headers=victim_hdr).status_code == 401
     # 再启用后可重新登录
     client.patch(f"/api/admin/accounts/{uid}", json={"active": True}, headers=admin)
-    assert client.post("/api/admin/login", json={"username": name, "password": pwd}).status_code == 200
+    assert (
+        client.post("/api/admin/login", json={"username": name, "password": pwd}).status_code == 200
+    )
 
 
 def test_reset_password_invalidates_old_token():
@@ -130,8 +142,16 @@ def test_reset_password_invalidates_old_token():
             s.delete(old)
             s.flush()
         h, salt = hash_password(pwd)
-        s.add(AdminUser(username=name, password_hash=h, salt=salt, role="operator",
-                        active=True, must_change_password=False))
+        s.add(
+            AdminUser(
+                username=name,
+                password_hash=h,
+                salt=salt,
+                role="operator",
+                active=True,
+                must_change_password=False,
+            )
+        )
     login = client.post("/api/admin/login", json={"username": name, "password": pwd})
     assert login.status_code == 200, login.text
     old_hdr = {"Authorization": f"Bearer {login.json()['token']}"}

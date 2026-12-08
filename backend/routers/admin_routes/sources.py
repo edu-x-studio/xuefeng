@@ -62,7 +62,6 @@ from ._common import (  # noqa: F401
     _pending_sync,
     _pool_filter,
     _source_signatures,
-    require_action,
     auth,
     contextlib,
     csv,
@@ -71,6 +70,7 @@ from ._common import (  # noqa: F401
     json,
     os,
     repo,
+    require_action,
     router,
     seed_mod,
     select,
@@ -198,7 +198,9 @@ def source_archive_summary(admin: dict = Depends(auth.require_admin)) -> dict[st
 
 
 @router.post("/source-archive/scan")
-def source_archive_scan(admin: dict = Depends(require_action("edit", ready=True))) -> dict[str, Any]:
+def source_archive_scan(
+    admin: dict = Depends(require_action("edit", ready=True)),
+) -> dict[str, Any]:
     """扫描全国缺口并登记待办（幂等、不联网，从适配器注册事实补可点链接）。"""
     return SA.scan_gaps()
 

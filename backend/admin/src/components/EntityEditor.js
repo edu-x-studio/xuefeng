@@ -15,7 +15,7 @@ export const EntityEditor = defineComponent({
     // 来自待办「去处理」的预置筛选条件
     presetFilters: { type: Object, default: () => ({}) },
     // B13-R：标题自明身份（工作台名 · 当前 Tab），由调用方经 heading prop 注入
-    heading: { type: String, default: '对象数据' },
+    heading: { type: String, default: '数据维护' },
   },
   emits: ['navigate'],
   components: { ImportWizard },
@@ -180,6 +180,11 @@ export const EntityEditor = defineComponent({
     }
 
     // 行渲染：按 renderer 类型输出（用 h 渲染）
+    // UI1：血统/来源取值翻成业务词，不把 official_transcribed 这类标识符印在界面上
+    const PROV_LABEL = {
+      official: '官方', official_transcribed: '官方转录', derived: '派生',
+      estimated: '估算', demo: '示例', aggregate: '按年汇总', real: '实采',
+    };
     function renderCell(row, col) {
       const raw = row[col.field];
       if (col.renderer === 'link') {
@@ -188,7 +193,7 @@ export const EntityEditor = defineComponent({
       }
       if (col.renderer === 'codes') return (Array.isArray(raw) ? raw : []).join(' / ') || '—';
       if (col.renderer === 'bool') return raw ? '是' : '否';
-      if (col.renderer === 'provenance') return raw || '—';
+      if (col.renderer === 'provenance') return PROV_LABEL[raw] || raw || '—';
       return raw == null || raw === '' ? '—' : String(raw);
     }
     function isLink(col) { return col.renderer === 'link'; }
@@ -218,7 +223,7 @@ export const EntityEditor = defineComponent({
         <div class="panel-head">
           <div>
             <h3>{{ heading }}</h3>
-            <p>按对象查看与维护数据；配置驱动，新增实体无需写新页面。</p>
+            <p>逐条查看与修改，改动自动留痕。</p>
           </div>
           <div style="display:flex;gap:8px">
             <el-button size="small" @click="importVisible = true">批量导入</el-button>

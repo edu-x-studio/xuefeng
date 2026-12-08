@@ -1,5 +1,5 @@
 // 院校库
-import { ref, reactive } from "../vue.js";
+import { ref, reactive, computed } from "../vue.js";
 import { api } from "../api.js";
 import { ElMessage } from "../vue.js";
 
@@ -29,6 +29,8 @@ export function useUniversities() {
   const uniPages = ref(1);
   const uniPageSize = 20;
   const uniLoading = ref(false);
+  // UI1：当页没有任何官网时隐藏该列，避免整列「待核」占位
+  const uniHasWebsite = computed(() => uniRows.value.some((r) => r && r.website));
 
   // 详情抽屉：按后端 relations 动态出页签（普通 4 / 军校 6 / 公安司法 5）
   const detailOpen = ref(false);
@@ -108,6 +110,7 @@ export function useUniversities() {
 
   return { uniFilters, uniRows, uniTotal, uniPage, uniPages, uniPageSize, uniLoading,
     supervisorOptions, identityOptions, identityViews, activeIdentity,
+    uniHasWebsite,
     detailOpen, detail, detailLoading, detailTab,
     loadUniversities, resetUniFilters, loadIdentityCounts, switchIdentity, openDetail, closeDetail, moduleAction };
 }

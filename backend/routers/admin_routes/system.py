@@ -207,9 +207,8 @@ def overview(admin: dict = Depends(auth.require_admin)) -> dict[str, Any]:
             "status": "ok"
             if fdata.get("data_contract", {}).get("estimated_real_is_fact") is False
             else "warn",
-            "detail": "五档契约 "
-            + " / ".join(fdata.get("data_contract", {}).get("tiers", []))
-            + "；estimated_real 非事实层",
+            "detail": "来源分为官方 / 官方转录 / 派生 / 估算 / 示例五档；"
+            "估算类数据不按事实口径对外展示",
         },
         {
             "key": "sync",

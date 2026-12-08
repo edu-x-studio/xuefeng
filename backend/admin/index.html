@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="zh-CN" class="dark">
+<html lang="zh-CN">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -32,8 +32,7 @@
           登录控制台
         </el-button>
         <p class="login-tip">
-          初始账号见项目 README（<code>XUEFENG_ADMIN_USER</code> / <code>XUEFENG_ADMIN_PASSWORD</code> 可覆盖）。
-          登录后请立即在「系统设置」修改密码。
+          首次登录请立即在「系统设置」修改初始密码。忘记密码请联系系统管理员重置。
         </p>
       </div>
     </div>
@@ -122,14 +121,7 @@
             </div>
           </div>
 
-          <!-- 设计原则：模块即完整工作台（施工图批次 5 收口） -->
-          <div class="panel" style="margin-bottom:16px">
-            <div class="panel-head"><div><h3>设计原则 · 模块即完整工作台</h3><p>每个模块自成一台：同一实体不拆两个入口，能力随视图切换</p></div></div>
-            <el-table :data="designPrinciples" size="small" border>
-              <el-table-column prop="rule" label="原则" width="220"></el-table-column>
-              <el-table-column prop="how" label="落地方式"></el-table-column>
-            </el-table>
-          </div>
+          <!-- 设计原则属架构文档，不再作为界面正文 -->
 
           <div class="grid-2">
             <div class="panel">
@@ -196,61 +188,99 @@
 
         <!-- ---------------- 今日待办 ---------------- -->
         <section v-if="page === 'todos'" class="page">
-          <div class="panel">
-            <div class="panel-head">
-              <div>
-                <h3>今日待办</h3>
-                <p>地基、身份、源文件、军校、同步与资产的缺口统一收口；点卡片直达处理入口。</p>
+          <div class="grid-2">
+            <div class="panel">
+              <div class="panel-head">
+                <div>
+                  <h3>今天要处理的事</h3>
+                  <p>按紧急程度排序，点一条直接进入处理页面</p>
+                </div>
+                <el-tag :type="todoSummary.critical ? 'danger' : (todoSummary.warning ? 'warning' : 'success')" effect="plain">
+                  {{ todoSummary.total || 0 }} 项 · 阻断 {{ todoSummary.critical || 0 }} · 待办 {{ todoSummary.warning || 0 }}
+                </el-tag>
               </div>
-              <el-tag :type="todoSummary.critical ? 'danger' : (todoSummary.warning ? 'warning' : 'success')" effect="plain">
-                {{ todoSummary.total || 0 }} 项 · 阻断 {{ todoSummary.critical || 0 }} · 待办 {{ todoSummary.warning || 0 }}
-              </el-tag>
-            </div>
-            <div class="hint">这里只显示「现在该做什么」；处理细节仍在原页面，能力没有删减。</div>
 
-            <el-tabs v-model="todoTab" style="margin-top:12px">
-              <el-tab-pane label="待办清单" name="list">
-                <div v-loading="todosLoading">
-                  <el-row :gutter="12">
-                    <el-col :span="12" v-for="t in todoItems" :key="t.id" style="margin-bottom:12px">
-                      <el-card shadow="never" size="small">
-                        <template #header>
-                          <div style="display:flex;justify-content:space-between;align-items:center">
-                            <b>{{ t.title }}</b>
-                            <el-tag size="small" :type="todoTag(t.level)" effect="plain">{{ todoLabel(t.level) }}</el-tag>
-                          </div>
-                        </template>
-                        <div class="hint">{{ t.detail }}</div>
-                        <div style="margin-top:10px;display:flex;justify-content:space-between;align-items:center">
-                          <span class="hint">{{ t.count }} 项</span>
-                          <el-button size="small" type="primary" plain @click="goTodo(t)">去处理</el-button>
-                        </div>
-                      </el-card>
-                    </el-col>
-                  </el-row>
-                  <el-empty v-if="!todoItems.length && !todosLoading" description="当前没有待处理事项" :image-size="60"></el-empty>
-                  <el-alert v-if="todoErrors.length" type="warning" show-icon :closable="false"
-                            style="margin-top:10px"
-                            :title="todoErrors.length + ' 个数据源聚合失败，其他待办仍可查看'"></el-alert>
+              <el-tabs v-model="todoTab">
+                <el-tab-pane label="待办清单" name="list">
+                  <div v-loading="todosLoading">
+                    <div v-for="t in todoItems" :key="t.id" class="todo-row">
+                      <el-tag size="small" :type="todoTag(t.level)" effect="plain" class="todo-row-tag">
+                        {{ todoLabel(t.level) }}
+                      </el-tag>
+                      <div class="todo-row-main">
+                        <b>{{ t.title }}</b>
+                        <span v-if="t.detail">{{ t.detail }}</span>
+                      </div>
+                      <span class="hint">{{ t.count }} 项</span>
+                      <el-button size="small" type="primary" plain @click="goTodo(t)">去处理</el-button>
+                    </div>
+                    <el-empty v-if="!todoItems.length && !todosLoading" description="当前没有待处理事项"
+                              :image-size="60"></el-empty>
+                    <el-alert v-if="todoErrors.length" type="warning" show-icon :closable="false"
+                              style="margin-top:10px"
+                              :title="todoErrors.length + ' 个数据源聚合失败，其他待办仍可查看'"></el-alert>
+                  </div>
+                </el-tab-pane>
+                <el-tab-pane label="源文件处理" name="files">
+                  <el-alert type="info" show-icon :closable="false"
+                            title="源文件仍由人工逐条处理"
+                            description="图片型/扫描件原件只归档、不 OCR、不自动入库；请逐条点开官方链接核对后回写状态。"></el-alert>
+                  <div class="stat-row" style="margin-top:14px">
+                    <span class="stat-label">待人工处理</span>
+                    <span class="stat-num">{{ saSummary ? saSummary.pending : 0 }}</span>
+                  </div>
+                  <div style="margin-top:12px">
+                    <el-button size="small" type="primary" @click="go('source-archive')">打开完整处理页</el-button>
+                  </div>
+                </el-tab-pane>
+              </el-tabs>
+            </div>
+
+            <div>
+              <div class="panel" style="margin-bottom:16px">
+                <div class="panel-head">
+                  <div><h3>系统状态</h3></div>
+                  <el-tag size="small" :type="overview && overview.kpis.pending_sync ? 'warning' : 'success'" effect="plain">
+                    {{ overview && overview.kpis.pending_sync ? '有数据待同步' : '运行正常' }}
+                  </el-tag>
                 </div>
-              </el-tab-pane>
-              <el-tab-pane label="源文件处理" name="files">
-                <el-alert type="info" show-icon :closable="false"
-                          title="源文件仍由人工逐条处理"
-                          description="图片型/扫描件原件只归档、不 OCR、不自动入库；请逐条点开官方链接核对后回写状态。"></el-alert>
-                <div style="margin-top:14px">
-                  <el-statistic title="待人工处理" :value="saSummary ? saSummary.pending : 0"></el-statistic>
+                <div class="stat-row">
+                  <span class="stat-label">院校已入库</span>
+                  <span class="stat-num">{{ overview ? overview.kpis.universities : '—' }} 所</span>
                 </div>
-                <div style="margin-top:12px">
-                  <el-button size="small" type="primary" @click="go('source-archive')">打开完整处理页</el-button>
+                <div class="stat-row">
+                  <span class="stat-label">录取基线</span>
+                  <span class="stat-num">{{ overview ? overview.kpis.baseline_rows : '—' }} 行</span>
                 </div>
-              </el-tab-pane>
-            </el-tabs>
+                <div class="stat-row">
+                  <span class="stat-label">今日查询</span>
+                  <span class="stat-num">{{ overview ? overview.kpis.queries_today : '—' }} 次</span>
+                </div>
+                <div class="stat-row">
+                  <span class="stat-label">待同步数据源</span>
+                  <span class="stat-num">{{ overview ? overview.kpis.pending_sync : '—' }} 项</span>
+                </div>
+                <div class="stat-row">
+                  <span class="stat-label">数据库</span>
+                  <span class="stat-num">{{ overview ? overview.kpis.db_size_kb : '—' }} KB</span>
+                </div>
+              </div>
+
+              <div class="panel">
+                <div class="panel-head"><div><h3>快捷操作</h3></div></div>
+                <div class="grid-4">
+                  <el-button plain @click="go('score')">导入投档线</el-button>
+                  <el-button plain @click="go('universities')">维护院校</el-button>
+                  <el-button plain @click="go('release')">发布数据</el-button>
+                  <el-button plain @click="go('accounts')">管理账号</el-button>
+                </div>
+              </div>
+            </div>
           </div>
         </section>
 
         <!-- ---------------- 院校库 ---------------- -->
-        <!-- ---------------- 对象数据兜底页（配置驱动统一编辑器；常规入口已收编至各工作台） ---------------- -->
+        <!-- ---------------- 通用数据维护页（无专属页面的对象在此查看编辑） ---------------- -->
         <section v-if="page === 'entity'" class="page">
           <entity-editor :entity-key="entityKey" :preset-filters="entityPreset || {}"></entity-editor>
           <!-- 内容类模块的本模块专属功能说明（编辑/核验/溯源已在工作台内，其余诚实标注） -->
@@ -260,98 +290,91 @@
               <p>本模块的编辑、核验、溯源与批量导入统一在上方工作台完成，写操作均记入变更审计。</p>
             </div></div>
             <div class="hint" style="padding:12px">
-              观点编辑/证据等级、术语新增、许可核验等逐条操作请使用上方工作台的「编辑 / 核验」按钮与「批量导入」向导；
-              关系维护、外链检测尚无专用作业端点，暂不提供入口。
+              观点编辑、证据等级、术语新增与许可核验，请使用上方工作台的「编辑 / 核验」按钮或「批量导入」向导；
+              关系维护与外链检测暂未开放。
             </div>
           </div>
         </section>
 
         <!-- ---------------- 分数线工作台（B13-R：业务上下文 + 6 表 Tab） ---------------- -->
         <section v-if="page === 'score'" class="page">
-          <div class="panel" style="margin-bottom:16px">
-            <div class="panel-head"><div>
-              <h3>业务上下文</h3>
-              <p>年份与省份只作用于支持该维度的 Tab（按实体字段白名单下发）；不支持的维度自动忽略，不会清空列表。</p>
-            </div></div>
-            <div style="padding:12px;display:flex;gap:8px;flex-wrap:wrap;align-items:center">
-              <el-select v-model="scoreCtx.year" placeholder="年份" clearable style="width:120px">
+          <div class="panel">
+            <div class="toolbar" style="margin-bottom:14px">
+              <el-select v-model="scoreCtx.year" placeholder="年份" clearable style="width:110px">
                 <el-option v-for="y in [2022,2023,2024,2025,2026]" :key="y" :label="y + ' 年'" :value="y"></el-option>
               </el-select>
-              <el-select v-model="scoreCtx.province" placeholder="省份" clearable filterable style="width:130px">
+              <el-select v-model="scoreCtx.province" placeholder="省份" clearable filterable style="width:120px">
                 <el-option v-for="p in (meta ? meta.provinces : [])" :key="p" :label="p" :value="p"></el-option>
               </el-select>
-              <el-button size="small" @click="scoreCtx.year = ''; scoreCtx.province = ''">重置上下文</el-button>
+              <el-button size="small" @click="scoreCtx.year = ''; scoreCtx.province = ''">重置</el-button>
               <span class="toolbar-spacer"></span>
               <el-button size="small" plain @click="go('rank-sync')"><app-icon name="sync"></app-icon> 一分一段按省同步</el-button>
             </div>
-          </div>
-          <div class="panel" style="margin-bottom:16px">
-            <div style="padding:10px 12px;display:flex;gap:8px;flex-wrap:wrap">
-              <el-button v-for="t in SCORE_TABS" :key="t.key" size="small"
-                         :type="scoreTab === t.key ? 'primary' : ''"
-                         @click="scoreTab = t.key">{{ t.label }}<span v-if="t.note" class="hint" style="margin-left:6px">{{ t.note }}</span></el-button>
+            <el-tabs v-model="scoreTab">
+              <el-tab-pane v-for="t in SCORE_TABS" :key="t.key" :label="t.label" :name="t.key"></el-tab-pane>
+            </el-tabs>
+            <p class="hint" v-if="SCORE_TABS.find(t => t.key === scoreTab && t.note)" style="margin:-6px 0 12px">
+              {{ (SCORE_TABS.find(t => t.key === scoreTab) || {}).note }}
+            </p>
+            <entity-editor :key="'score-' + scoreTab" :entity-key="scoreTab" :preset-filters="scorePreset"
+                           :heading="'分数线工作台 · ' + wbTabLabel('score')"></entity-editor>
+            <div class="tab-help">
+              <div>
+                <b>这一页的数据从哪来</b>
+                <span>投档线来自各省考试院原表，上传后先在「投档线导入」预览匹配，确认无误再写库；一分一段在「一分一段同步」按省拉取。</span>
+              </div>
+              <div class="btn-row">
+                <el-button size="small" plain @click="go('school-lines')">去导入投档线</el-button>
+                <el-button size="small" plain @click="go('rank-sync')">去同步一分一段</el-button>
+              </div>
             </div>
           </div>
-          <entity-editor :key="'score-' + scoreTab" :entity-key="scoreTab" :preset-filters="scorePreset"
-                         :heading="'分数线工作台 · ' + wbTabLabel('score')"></entity-editor>
         </section>
 
         <!-- ---------------- 专业与就业工作台（B13-R：专业上下文 + 4 表 Tab） ---------------- -->
         <section v-if="page === 'majors-wb'" class="page">
-          <div class="panel" style="margin-bottom:16px">
-            <div class="panel-head"><div>
-              <h3>专业上下文</h3>
-              <p>选定专业后，观点与就业职业 Tab 自动按该专业过滤；考公统计按考试年度聚合，无专业维度。</p>
-            </div></div>
-            <div style="padding:12px;display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+          <div class="panel">
+            <div class="toolbar" style="margin-bottom:14px">
               <el-select v-model="majorName" placeholder="选择专业（可搜索）" clearable filterable style="width:240px">
                 <el-option v-for="n in majorNameOptions" :key="n" :label="n" :value="n"></el-option>
               </el-select>
               <span class="hint">当前范围：{{ majorName || '全部专业' }}</span>
             </div>
-          </div>
-          <div class="panel" style="margin-bottom:16px">
-            <div style="padding:10px 12px;display:flex;gap:8px;flex-wrap:wrap">
-              <el-button v-for="t in MAJOR_TABS" :key="t.key" size="small"
-                         :type="majorsWbTab === t.key ? 'primary' : ''"
-                         @click="majorsWbTab = t.key">{{ t.label }}<span v-if="t.note" class="hint" style="margin-left:6px">{{ t.note }}</span></el-button>
-            </div>
-          </div>
-          <entity-editor :key="'mw-' + majorsWbTab" :entity-key="majorsWbTab" :preset-filters="majorPreset"
-                         :heading="'专业与就业工作台 · ' + wbTabLabel('majors-wb')"></entity-editor>
+            <el-tabs v-model="majorsWbTab">
+              <el-tab-pane v-for="t in MAJOR_TABS" :key="t.key" :label="t.label" :name="t.key"></el-tab-pane>
+            </el-tabs>
+            <p class="hint" v-if="MAJOR_TABS.find(t => t.key === majorsWbTab && t.note)" style="margin:-6px 0 12px">
+              {{ (MAJOR_TABS.find(t => t.key === majorsWbTab) || {}).note }}
+            </p>
+            <entity-editor :key="'mw-' + majorsWbTab" :entity-key="majorsWbTab" :preset-filters="majorPreset"
+                           :heading="'专业与就业工作台 · ' + wbTabLabel('majors-wb')"></entity-editor>
         </section>
 
         <!-- ---------------- 图谱与词典工作台（B13-R：2 表 Tab） ---------------- -->
         <section v-if="page === 'graph-wb'" class="page">
-          <div class="panel" style="margin-bottom:16px">
-            <div style="padding:10px 12px;display:flex;gap:8px;flex-wrap:wrap">
-              <el-button v-for="t in GRAPH_TABS" :key="t.key" size="small"
-                         :type="graphWbTab === t.key ? 'primary' : ''"
-                         @click="graphWbTab = t.key">{{ t.label }}</el-button>
-            </div>
-          </div>
-          <entity-editor :key="'gw-' + graphWbTab" :entity-key="graphWbTab"
-                         :heading="'图谱与词典 · ' + wbTabLabel('graph-wb')"></entity-editor>
+          <div class="panel">
+            <el-tabs v-model="graphWbTab">
+              <el-tab-pane v-for="t in GRAPH_TABS" :key="t.key" :label="t.label" :name="t.key"></el-tab-pane>
+            </el-tabs>
+            <entity-editor :key="'gw-' + graphWbTab" :entity-key="graphWbTab"
+                           :heading="'图谱与词典 · ' + wbTabLabel('graph-wb')"></entity-editor>
         </section>
 
         <!-- ---------------- 内容与来源工作台（B13-R：4 表 Tab） ---------------- -->
         <section v-if="page === 'content-wb'" class="page">
-          <div class="panel" style="margin-bottom:16px">
-            <div style="padding:10px 12px;display:flex;gap:8px;flex-wrap:wrap">
-              <el-button v-for="t in CONTENT_TABS" :key="t.key" size="small"
-                         :type="contentWbTab === t.key ? 'primary' : ''"
-                         @click="contentWbTab = t.key">{{ t.label }}</el-button>
-            </div>
-          </div>
-          <entity-editor :key="'cw-' + contentWbTab" :entity-key="contentWbTab"
-                         :heading="'内容与来源 · ' + wbTabLabel('content-wb')"></entity-editor>
+          <div class="panel">
+            <el-tabs v-model="contentWbTab">
+              <el-tab-pane v-for="t in CONTENT_TABS" :key="t.key" :label="t.label" :name="t.key"></el-tab-pane>
+            </el-tabs>
+            <entity-editor :key="'cw-' + contentWbTab" :entity-key="contentWbTab"
+                           :heading="'内容与来源 · ' + wbTabLabel('content-wb')"></entity-editor>
         </section>
 
         <section v-if="page === 'universities'" class="page">
           <!-- 身份视图：同一实体源的 5 档过滤，切换即换筛选不是换模块 -->
           <div class="panel" style="margin-bottom:16px">
             <div class="panel-head">
-              <div><h3>院校身份视图</h3><p>同一实体源（unified_universities，主键 code），下表是过滤视图；军校用 MIL_* 虚拟码。</p></div>
+              <div><h3>院校身份</h3><p>同一个院校库，按身份筛选查看；军校与公安院校也在其中，不单独建库。</p></div>
             </div>
             <div style="padding:12px">
               <el-button v-for="v in identityViews" :key="v.key" size="small"
@@ -364,36 +387,37 @@
           <div class="panel">
             <div class="toolbar">
               <el-input v-model="uniFilters.q" placeholder="搜索校名 / 城市" clearable
-                        style="width: 220px" @keyup.enter="loadUniversities(1)"></el-input>
-              <el-select v-model="uniFilters.province" placeholder="全部省份" clearable filterable style="width: 140px">
+                        style="width: 180px" @keyup.enter="loadUniversities(1)"></el-input>
+              <el-select v-model="uniFilters.province" placeholder="全部省份" clearable filterable style="width: 120px">
                 <el-option v-for="p in (meta ? meta.provinces : [])" :key="p" :label="p" :value="p"></el-option>
               </el-select>
-              <el-select v-model="uniFilters.level" placeholder="办学层次" clearable style="width: 120px">
+              <el-select v-model="uniFilters.level" placeholder="办学层次" clearable style="width: 108px">
                 <el-option label="本科" value="本科"></el-option>
                 <el-option label="专科" value="专科"></el-option>
               </el-select>
-              <el-select v-model="uniFilters.tier" placeholder="院校层次" clearable style="width: 120px">
+              <el-select v-model="uniFilters.tier" placeholder="院校层次" clearable style="width: 108px">
                 <el-option label="985" value="985"></el-option>
                 <el-option label="211" value="211"></el-option>
                 <el-option label="双一流" value="dfc"></el-option>
               </el-select>
-              <el-select v-model="uniFilters.identity" placeholder="院校身份" clearable style="width: 130px">
+              <el-select v-model="uniFilters.identity" placeholder="院校身份" clearable style="width: 112px">
                 <el-option v-for="o in identityOptions" :key="o.value" :label="o.label" :value="o.value"></el-option>
               </el-select>
-              <el-select v-model="uniFilters.supervisor" placeholder="主管类别" clearable style="width: 120px">
+              <el-select v-model="uniFilters.supervisor" placeholder="主管类别" clearable style="width: 108px">
                 <el-option v-for="s in supervisorOptions" :key="s" :label="s" :value="s"></el-option>
               </el-select>
-              <el-select v-model="uniFilters.nature" placeholder="办学性质" clearable style="width: 130px">
+              <el-select v-model="uniFilters.nature" placeholder="办学性质" clearable style="width: 112px">
                 <el-option v-for="n in (meta ? meta.natures : [])" :key="n" :label="n" :value="n"></el-option>
               </el-select>
               <el-button type="primary" @click="loadUniversities(1)">查询</el-button>
               <el-button @click="resetUniFilters">重置</el-button>
-              <span class="toolbar-spacer"></span>
-              <el-button plain @click="exportCsv('universities')"><app-icon name="download"></app-icon> 导出 CSV</el-button>
             </div>
 
-            <div class="table-meta">
-              共 <b>{{ uniTotal }}</b> 条匹配结果 · 第 {{ uniPage }} / {{ uniPages }} 页
+            <div class="table-meta table-meta-row">
+              <span>共 <b>{{ uniTotal }}</b> 条匹配结果 · 第 {{ uniPage }} / {{ uniPages }} 页</span>
+              <el-button plain size="small" @click="exportCsv('universities')">
+                <app-icon name="download"></app-icon> 导出 CSV
+              </el-button>
             </div>
 
             <el-table :data="uniRows" v-loading="uniLoading" stripe height="560" style="width: 100%">
@@ -402,14 +426,16 @@
               <el-table-column prop="city" label="城市" width="110" show-overflow-tooltip></el-table-column>
               <el-table-column prop="level" label="层次" width="80"></el-table-column>
               <el-table-column prop="nature" label="性质" width="100"></el-table-column>
-              <el-table-column prop="supervisor" label="主管部门" min-width="150" show-overflow-tooltip></el-table-column>
-              <el-table-column label="主管类别" width="100">
+              <el-table-column label="主管部门" min-width="170" show-overflow-tooltip>
                 <template #default="s">
-                  <el-tag v-if="s.row.supervisor_category" size="small" effect="plain">{{ s.row.supervisor_category }}</el-tag>
-                  <span v-else class="hint">—</span>
+                  <span>{{ s.row.supervisor || '—' }}</span>
+                  <el-tag v-if="s.row.supervisor_category && s.row.supervisor_category !== s.row.supervisor"
+                          size="small" effect="plain" style="margin-left:6px">
+                    {{ s.row.supervisor_category }}
+                  </el-tag>
                 </template>
               </el-table-column>
-              <el-table-column label="官网" min-width="180">
+              <el-table-column v-if="uniHasWebsite" label="官网" min-width="180">
                 <template #default="s">
                   <el-link v-if="s.row.website" :href="s.row.website" target="_blank" type="primary">
                     {{ s.row.website }}
@@ -428,16 +454,6 @@
                   <el-tag v-if="s.row.police_type === '司法'" size="small" type="info" effect="plain">司法</el-tag>
                 </template>
               </el-table-column>
-              <el-table-column label="旧名/来源" min-width="180">
-                <template #default="s">
-                  <template v-if="s.row.identity_type === 'military'">
-                    <div v-if="s.row.aliases && s.row.aliases.length" class="hint">旧名：{{ s.row.aliases.join(' / ') }}</div>
-                    <el-link v-if="s.row.source_url" :href="s.row.source_url" target="_blank" type="primary">官方名单 ↗</el-link>
-                  </template>
-                  <span v-else>{{ s.row.code }}</span>
-                </template>
-              </el-table-column>
-              <el-table-column prop="code" label="标识码 / 虚拟码" width="130"></el-table-column>
               <el-table-column label="操作" width="90" fixed="right">
                 <template #default="s">
                   <el-button size="small" type="primary" link @click="openDetail(s.row.code)">查看</el-button>
@@ -485,9 +501,7 @@
           <div v-loading="detailLoading">
             <template v-if="detail">
               <div class="hint" style="margin-bottom:12px">
-                同一实体源：unified_universities / university_identities，主键 code。
-                <span v-if="detail.row && detail.row.identity_type === 'military'"> 军校用 MIL_* 虚拟码，in_general_pool=false。</span>
-                <span v-else-if="detail.row && detail.row.is_police"> 公安属教育部名单用真实标识码；更名旧名作 alias 不建独立条目。</span>
+                军校与公安院校同属一个院校库，身份只作区分，不另建表。
               </div>
               <el-tabs v-model="detailTab">
                 <el-tab-pane v-for="(grp, rk) in (detail.relations || {})" :key="rk"
@@ -953,7 +967,7 @@
           </div>
           <div v-if="page === 'rank-sync'" class="panel" style="margin-bottom:16px">
             <div class="panel-head"><div><h3>本模块功能 · 一分一段同步</h3><p>按省同步考试院成绩分段；只认官方附件，扫描件/图片版留空不 OCR。</p></div></div>
-            <div class="hint">锚点密度检查暂无专用作业端点，暂不提供入口；失败原因逐省逐年留痕。</div>
+            <div class="hint">锚点密度检查暂未开放；同步失败原因会逐省逐年留痕。</div>
           </div>
           <div class="grid-2">
             <div class="panel" v-if="page === 'school-lines' && intakeTab === 'upload'">
@@ -1781,10 +1795,9 @@
               </el-table-column>
             </el-table>
             <div class="hint" style="margin-top:10px">
-              <b>收编说明：</b>acquisition 的 PROVINCES、admission 的 SAFETY_RATIO/MATCH_HI/REACH_HI、
-              unified_universities 的 identity_type/is_military/is_police/police_type/in_general_pool 与 MIL_* 编码口径、
-              permissions 的角色枚举——散落常量在此收编。阈值是代码常量（只读，改需发版）；
-              有权威源支撑的项（批次/志愿模式/公安类别）可编辑，写入走 ground-rules 与 data_changes 审计。
+              这里汇总全站口径：省份范围、冲稳保阈值、院校身份判定、角色枚举等。
+              阈值属程序固定值，只读；有权威来源支撑的项（批次、志愿模式、公安类别）可直接编辑，
+              改动会留下操作记录。
             </div>
           </div>
         </section>
@@ -1851,7 +1864,7 @@
                 {{ coreFields ? `官网已核实 ${coreFields.website_filled} · 待人工 ${coreFields.website_queue}` : '—' }}
               </el-tag>
             </div>
-            <div class="hint">官网只登记已核实来源，取不到留空进人工队列（source_archive），不臆造、不填第三方站点。公安属教育部名单用真实标识码，军校用 MIL_* 虚拟码。</div>
+            <div class="hint">官网只登记已核实的来源，取不到的留空并进入人工处理队列，不臆造、不填第三方站点。</div>
             <el-row :gutter="16" v-loading="coreFieldsLoading">
               <el-col :span="6"><el-statistic title="院校总数" :value="coreFields ? coreFields.total : 0"></el-statistic></el-col>
               <el-col :span="6"><el-statistic title="官网已核实" :value="coreFields ? coreFields.website_filled : 0"></el-statistic></el-col>
@@ -2362,7 +2375,8 @@
               <div><h3>最近登录审计</h3><p>成功 / 失败 / 锁定留痕，用于排查异常登录（默认 5 次失败锁 15 分钟）</p></div>
               <el-button size="small" :loading="attemptsLoading" @click="loadLoginAttempts">刷新</el-button>
             </div>
-            <el-table :data="attemptRows" size="small" border stripe max-height="480" v-loading="attemptsLoading">
+            <el-table :data="attemptRows" size="small" border stripe max-height="480" v-loading="attemptsLoading"
+                      empty-text="暂无登录记录">
               <el-table-column label="结果" width="100">
                 <template #default="s">
                   <el-tag size="small" :type="attemptTag(s.row)" effect="plain">{{ attemptLabel(s.row) }}</el-tag>
@@ -2371,13 +2385,12 @@
               <el-table-column prop="username" label="账号" min-width="130"></el-table-column>
               <el-table-column prop="ip" label="来源 IP" min-width="140"></el-table-column>
               <el-table-column label="原因" min-width="150">
-                <template #default="s"><span class="hint">{{ s.row.reason || '—' }}</span></template>
+                <template #default="s"><span class="hint">{{ attemptReason(s.row) }}</span></template>
               </el-table-column>
               <el-table-column label="时间" min-width="170">
                 <template #default="s">{{ fmtTime(s.row.created_at) }}</template>
               </el-table-column>
             </el-table>
-            <el-empty v-if="!attemptRows.length && !attemptsLoading" description="暂无登录记录" :image-size="60"></el-empty>
           </div>
         </section>
 
@@ -2395,14 +2408,18 @@
               <div><h3>操作审计</h3><p>数据变更 + 登录审计 + 访问日志，统一追溯。逐条撤销见「同步发布 → 版本变更」。</p></div>
               <el-button size="small" :loading="loading" @click="loadAll">刷新</el-button>
             </div>
-            <el-table :data="(audit && audit.data_changes) || []" size="small" max-height="240">
+            <el-table :data="(audit && audit.data_changes) || []" size="small" max-height="240"
+                      empty-text="暂无变更记录">
               <el-table-column prop="created_at" label="时间" width="150"></el-table-column>
-              <el-table-column prop="action" label="动作" width="100"></el-table-column>
-              <el-table-column prop="dataset" label="数据集" width="110"></el-table-column>
+              <el-table-column label="动作" width="100">
+                <template #default="s">{{ auditActionLabel(s.row.action) }}</template>
+              </el-table-column>
+              <el-table-column label="数据集" width="130">
+                <template #default="s">{{ auditDatasetLabel(s.row.dataset) }}</template>
+              </el-table-column>
               <el-table-column prop="entity" label="对象" min-width="150" show-overflow-tooltip></el-table-column>
               <el-table-column prop="operator" label="操作人" width="100"></el-table-column>
             </el-table>
-            <el-empty v-if="!audit || !(audit.data_changes || []).length" description="暂无变更记录"></el-empty>
           </div>
           <div class="grid-2">
             <div class="panel">
@@ -2445,7 +2462,7 @@
             </div>
 
             <el-alert v-if="dbState && dbState.env_locked" class="db-alert" type="warning" show-icon :closable="false"
-                      title="环境变量优先级更高：当前由 XUEFENG_DATABASE_URL / XUEFENG_DB_PATH 决定连接，页面保存的配置不会覆盖它。"></el-alert>
+                      title="当前连接由部署配置决定，页面上保存的数据库配置不会覆盖它，如需切换请联系运维。"></el-alert>
             <el-alert v-if="dbState && dbState.saved" class="db-alert" type="info" show-icon :closable="false">
               <div class="db-now">
                 <span>已落盘配置：<b>{{ dbState.config.url_preview }}</b></span>
@@ -2538,8 +2555,7 @@
             </div>
             <el-divider ></el-divider>
             <p class="hint">
-              生产部署建议：设置 <code>XUEFENG_ADMIN_PASSWORD</code> 覆盖初始密码、设置
-              <code>XUEFENG_AUTH_SECRET</code> 固定签名密钥、通过 <code>XUEFENG_DATABASE_URL</code> 切换 PostgreSQL；
+              数据每周自动备份一次，可在上方「数据库备份」中查看与校验。
               接口文档见 <a href="/docs" target="_blank" class="link">/docs</a>。
             </p>
           </div>

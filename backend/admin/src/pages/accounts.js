@@ -116,15 +116,24 @@ export function useAccounts() {
     if (!row.success) return row.reason === "locked" ? "danger" : "warning";
     return "success";
   }
+  // UI1：登录原因也翻成中文，不把 bad_credentials 这类内部值印在界面上
+  const ATTEMPT_REASON = {
+    ok: "正常", bad_credentials: "账号或密码错误", locked: "失败次数过多已锁定",
+    rate_limited: "请求过于频繁", inactive: "账号已停用", token_expired: "登录已过期",
+  };
   function attemptLabel(row) {
     if (row.success) return "成功";
-    return row.reason === "locked" ? "锁定" : (row.reason || "失败");
+    return ATTEMPT_REASON[row.reason] || "失败";
+  }
+  function attemptReason(row) {
+    if (row.success) return "—";
+    return ATTEMPT_REASON[row.reason] || row.reason || "—";
   }
 
   return {
     accounts, accountsLoading, accountRows, loadAccounts,
     attempts, attemptsLoading, attemptRows, loadLoginAttempts,
-    reload, roleTag, roleLabel, attemptTag, attemptLabel,
+    reload, roleTag, roleLabel, attemptTag, attemptLabel, attemptReason,
     showCreate, creating, createForm, ROLE_OPTIONS,
     createAccount, toggleActive, changeRole, resetPassword,
   };

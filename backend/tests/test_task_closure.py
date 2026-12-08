@@ -64,11 +64,16 @@ def test_todos_endpoint_exposes_entity():
 # ---------------------------------------------------------------- 前端：任务闭环接线
 
 
-def test_default_landing_page_is_object_library():
-    """B3：默认落地页必须是院校库对象列表，不是待办卡片看板。"""
+def test_default_landing_page_is_todos():
+    """G11-UI1：默认落地页改为今日待办（产品/运营复看后决定）。
+
+    B3 曾定为院校库列表（"打开即数据"），但产品与运营实测后认为一屏密表
+    不知道今天该做什么，故反转为待办页；院校库仍是默认对象（entityKey），
+    从待办或导航一键可达。这是产品决策变更，不是回归。
+    """
     txt = (ADMIN / "src/main.js").read_text(encoding="utf-8")
-    assert 'const page = ref("entity")' in txt, "默认落地页应为院校库"
-    assert 'entityKey = ref("university")' in txt, "默认对象应为院校库"
+    assert 'const page = ref("todos")' in txt, "默认落地页应为今日待办"
+    assert 'entityKey = ref("university")' in txt, "默认对象仍应为院校库"
 
 
 def test_go_todo_handles_entity():

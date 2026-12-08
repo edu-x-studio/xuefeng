@@ -38,7 +38,7 @@ const app = createApp({
     const loginForm = reactive({ username: "admin", password: "" });
     const loginLoading = ref(false);
     const loading = ref(false);
-    const page = ref("entity");   // 默认落地「院校库」列表：打开即数据，不是卡片看板
+    const page = ref("todos");   // 默认落地「今日待办」：打开即知道今天该做什么
     const releaseTab = ref("versions");
     const entityKey = ref("university");   // 当前对象（侧栏 entity:<key> 驱动）
     const entityPreset = ref(null);        // 待办卡片预置筛选
@@ -62,7 +62,7 @@ const app = createApp({
       },
       {
         key: "uni-major", label: "院校与专业", items: [
-          { key: "universities", label: "院校管理", icon: "school", title: "院校管理", desc: "统一池 2893（含军校 22 MIL 虚拟码 / 公安 36 / 司法 17），身份是筛选条件不是独立页面" },
+          { key: "universities", label: "院校管理", icon: "school", title: "院校管理", desc: "全国院校名册，可按省份、类型、身份筛选" },
           { key: "majors-wb", label: "专业与就业", icon: "school", title: "专业与就业工作台", desc: "一个专业看全：专业库、观点、就业职业对接与考公统计" },
         ],
       },
@@ -179,7 +179,7 @@ const app = createApp({
     const currentTitle = computed(() => {
       const key = activeNavKey.value;
       const item = navItems.value.find((n) => n.key === key);
-      const baseTitle = item ? item.title : (page.value === "entity" ? "对象数据" : "院校库");
+      const baseTitle = item ? item.title : (page.value === "entity" ? "数据维护" : "院校库");
       const tab = wbTabLabel(page.value);
       return tab ? `${baseTitle} · ${tab}` : baseTitle;
     });
@@ -400,17 +400,6 @@ const app = createApp({
     // 模块功能区通用提示：无专用端点的动作诚实标注，不假装成功
     function notify(msg) { ElMessage.info(msg); }
 
-    // 工作台设计原则（批次 5 → B13-R 增补）：与原型 home 区块一致
-    const designPrinciples = [
-      { rule: "导航 = 业务模块", how: "侧栏按业务域组织，数据库表只做工作台页内 Tab；新增实体先进工作台，再议独立入口" },
-      { rule: "工作台带业务上下文", how: "分数线工作台选年份省份，六类数据同页核对；专业工作台选专业，四类数据联动" },
-      { rule: "页面标题自明身份", how: "标题 = 工作台名 · 当前 Tab，全站禁用「实体工作台」式复读" },
-      { rule: "模块即完整工作台", how: "上方筛选列表 + 行操作，下方是本模块专属的导入、补录等动作" },
-      { rule: "一个实体源", how: "院校/军校/公安同源（unified_universities，主键 code），身份是视图不是实体" },
-      { rule: "枚举收编字典", how: "常量、口径统一进数据字典；代码常量只读标注，权威源项可编辑留审计" },
-      { rule: "写操作必留痕", how: "草稿 → 审计 → 发布状态机；无端点的能力诚实标注待开放，不留假按钮" },
-    ];
-
     function fmtTime(iso) {
       if (!iso) return "—";
       const d = new Date(iso);
@@ -422,6 +411,22 @@ const app = createApp({
     const jobTag = (s) => ({ success: "success", failed: "danger", running: "warning" }[s] || "info");
     const jobLabel = (s) => ({ success: "成功", failed: "失败", running: "进行中" }[s] || s);
     const alignLabel = (a) => ({ aligned: "观点×数据一致", caution: "需谨慎", conflict: "冲突/避坑" }[a] || a);
+
+    // UI1：审计表把内部标识符换成业务说法，不给使用者看 dataset/action 原值
+    const AUDIT_ACTION = {
+      create: "新建", patch: "修改", draft: "存草稿", restore: "还原",
+      rollback: "回滚", reset_password: "重置密码", claim: "认领", complete: "完成",
+      reopen: "重新打开", prepare: "提交复核", confirm: "复核通过", reject: "退回",
+    };
+    const AUDIT_DATASET = {
+      accounts: "后台账号", admission: "录取数据", approvals: "复核审批",
+      majors: "专业库", content_sources: "内容来源", todo_tasks: "待办任务",
+      "auth:exam_authorities": "考试院来源", "auth:major_catalog": "专业目录口径",
+      "auth:volunteer_limits": "志愿数上限", "auth:volunteer_limits_official": "志愿数上限",
+      "draft:school_line": "投档线草稿",
+    };
+    const auditActionLabel = (a) => AUDIT_ACTION[a] || a;
+    const auditDatasetLabel = (d) => AUDIT_DATASET[d] || d;
 
     /* ---------- 跨模块回调接线 ---------- */
     ver.bindOverview(dash.loadOverview);
@@ -494,7 +499,8 @@ const app = createApp({
       // 全局共享
       token, user, profile, permissions, loginForm, loginLoading, loading, page, navItems, navGroups, visibleNavGroups,
       currentTitle, currentDesc, activeNavKey, doLogin, logout, onUserCommand, refreshAll, go, goTodo,
-      exportCsv, fmtTime, jobTag, jobLabel, alignLabel, releaseTab, resolvePage, notify, designPrinciples,
+      exportCsv, fmtTime, jobTag, jobLabel, alignLabel, auditActionLabel, auditDatasetLabel,
+      releaseTab, resolvePage, notify,
       // 实体工作台 + 系统视图
       entityKey, entityPreset, ...sys,
       // B13-R 工作台：配置与状态

@@ -55,6 +55,12 @@ class Settings(BaseSettings):
     login_window: int = Field(default=300, ge=1, description="失败统计窗口（秒）")
     login_lock: int = Field(default=900, ge=1, description="锁定时长（秒）")
 
+    # --- 启动策略 ---
+    allow_degraded_db: bool = Field(
+        default=False,
+        description="迁移失败时仍允许启动（仅排障用；默认 fail-fast，带病启动比启动失败更难查）",
+    )
+
     # --- Cors / 部署 ---
     cors_origins: str = Field(default="", description="CORS 白名单，逗号分隔；* 放行全部")
     disable_admin: bool = Field(default=False, description="关闭管理端（公开 demo 部署）")
@@ -62,6 +68,10 @@ class Settings(BaseSettings):
     # --- Observability ---
     slow_ms: int = Field(default=800, ge=1, description="慢请求阈值（毫秒）")
     access_log: bool = Field(default=True, description="访问日志开关")
+    metrics_token: str = Field(
+        default="",
+        description="设置后 /metrics 需 Authorization: Bearer <token>；公网部署必须设置",
+    )
 
     # --- ClientSync ---
     client_sync: bool = Field(default=True, description="客户端同步开关")
@@ -77,6 +87,7 @@ class Settings(BaseSettings):
         "access_log",
         "client_sync",
         "network_test",
+        "allow_degraded_db",
         mode="before",
     )
     @classmethod

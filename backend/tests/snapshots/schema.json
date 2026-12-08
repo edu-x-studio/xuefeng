@@ -1,0 +1,2772 @@
+{
+ "tables": {
+  "admin_users": {
+   "columns": [
+    {
+     "name": "created_at",
+     "nullable": false,
+     "type": "DATETIME"
+    },
+    {
+     "name": "failed_attempts",
+     "nullable": false,
+     "type": "INTEGER"
+    },
+    {
+     "name": "id",
+     "nullable": false,
+     "type": "INTEGER"
+    },
+    {
+     "name": "last_login_at",
+     "nullable": true,
+     "type": "DATETIME"
+    },
+    {
+     "name": "locked_until",
+     "nullable": true,
+     "type": "DATETIME"
+    },
+    {
+     "name": "must_change_password",
+     "nullable": false,
+     "type": "BOOLEAN"
+    },
+    {
+     "name": "password_changed_at",
+     "nullable": true,
+     "type": "DATETIME"
+    },
+    {
+     "name": "password_hash",
+     "nullable": false,
+     "type": "VARCHAR(255)"
+    },
+    {
+     "name": "role",
+     "nullable": false,
+     "type": "VARCHAR(16)"
+    },
+    {
+     "name": "salt",
+     "nullable": false,
+     "type": "VARCHAR(64)"
+    },
+    {
+     "name": "username",
+     "nullable": false,
+     "type": "VARCHAR(64)"
+    }
+   ],
+   "indexes": [
+    {
+     "columns": [
+      "username"
+     ],
+     "name": "ix_admin_users_username",
+     "unique": true
+    }
+   ],
+   "primary_key": [
+    "id"
+   ],
+   "uniques": []
+  },
+  "admission_baselines": {
+   "columns": [
+    {
+     "name": "carried",
+     "nullable": false,
+     "type": "BOOLEAN"
+    },
+    {
+     "name": "data_source",
+     "nullable": false,
+     "type": "VARCHAR(16)"
+    },
+    {
+     "name": "id",
+     "nullable": false,
+     "type": "INTEGER"
+    },
+    {
+     "name": "line",
+     "nullable": false,
+     "type": "VARCHAR(64)"
+    },
+    {
+     "name": "min_rank",
+     "nullable": false,
+     "type": "INTEGER"
+    },
+    {
+     "name": "min_score",
+     "nullable": false,
+     "type": "INTEGER"
+    },
+    {
+     "name": "province",
+     "nullable": false,
+     "type": "VARCHAR(32)"
+    },
+    {
+     "name": "school",
+     "nullable": false,
+     "type": "VARCHAR(128)"
+    },
+    {
+     "name": "source_url",
+     "nullable": false,
+     "type": "VARCHAR(512)"
+    },
+    {
+     "name": "source_year",
+     "nullable": false,
+     "type": "INTEGER"
+    },
+    {
+     "name": "subject",
+     "nullable": false,
+     "type": "VARCHAR(16)"
+    },
+    {
+     "name": "tier",
+     "nullable": false,
+     "type": "VARCHAR(16)"
+    },
+    {
+     "name": "updated_at",
+     "nullable": false,
+     "type": "DATETIME"
+    },
+    {
+     "name": "year",
+     "nullable": false,
+     "type": "INTEGER"
+    }
+   ],
+   "indexes": [
+    {
+     "columns": [
+      "province"
+     ],
+     "name": "ix_admission_baselines_province",
+     "unique": false
+    },
+    {
+     "columns": [
+      "subject"
+     ],
+     "name": "ix_admission_baselines_subject",
+     "unique": false
+    },
+    {
+     "columns": [
+      "year"
+     ],
+     "name": "ix_admission_baselines_year",
+     "unique": false
+    },
+    {
+     "columns": [
+      "year",
+      "province",
+      "subject"
+     ],
+     "name": "ix_baseline_year_province_subject",
+     "unique": false
+    }
+   ],
+   "primary_key": [
+    "id"
+   ],
+   "uniques": [
+    {
+     "columns": [
+      "year",
+      "province",
+      "subject",
+      "tier"
+     ],
+     "name": "uq_baseline_year_province_subject_tier"
+    }
+   ]
+  },
+  "authoritative_docs": {
+   "columns": [
+    {
+     "name": "namespace",
+     "nullable": false,
+     "type": "VARCHAR(64)"
+    },
+    {
+     "name": "payload",
+     "nullable": false,
+     "type": "TEXT"
+    },
+    {
+     "name": "sha256",
+     "nullable": false,
+     "type": "VARCHAR(64)"
+    },
+    {
+     "name": "source_file",
+     "nullable": false,
+     "type": "VARCHAR(128)"
+    },
+    {
+     "name": "updated_at",
+     "nullable": false,
+     "type": "DATETIME"
+    }
+   ],
+   "indexes": [],
+   "primary_key": [
+    "namespace"
+   ],
+   "uniques": []
+  },
+  "civil_service_stats": {
+   "columns": [
+    {
+     "name": "applicants",
+     "nullable": false,
+     "type": "INTEGER"
+    },
+    {
+     "name": "data_source",
+     "nullable": false,
+     "type": "VARCHAR(16)"
+    },
+    {
+     "name": "ease",
+     "nullable": false,
+     "type": "VARCHAR(16)"
+    },
+    {
+     "name": "exam",
+     "nullable": false,
+     "type": "VARCHAR(16)"
+    },
+    {
+     "name": "id",
+     "nullable": false,
+     "type": "INTEGER"
+    },
+    {
+     "name": "key",
+     "nullable": false,
+     "type": "VARCHAR(64)"
+    },
+    {
+     "name": "note",
+     "nullable": false,
+     "type": "TEXT"
+    },
+    {
+     "name": "positions",
+     "nullable": false,
+     "type": "INTEGER"
+    },
+    {
+     "name": "ratio",
+     "nullable": false,
+     "type": "INTEGER"
+    },
+    {
+     "name": "recruits",
+     "nullable": false,
+     "type": "INTEGER"
+    },
+    {
+     "name": "scope",
+     "nullable": false,
+     "type": "VARCHAR(16)"
+    },
+    {
+     "name": "source_url",
+     "nullable": false,
+     "type": "VARCHAR(512)"
+    },
+    {
+     "name": "source_year",
+     "nullable": false,
+     "type": "INTEGER"
+    },
+    {
+     "name": "updated_at",
+     "nullable": false,
+     "type": "DATETIME"
+    },
+    {
+     "name": "year",
+     "nullable": false,
+     "type": "INTEGER"
+    }
+   ],
+   "indexes": [
+    {
+     "columns": [
+      "exam"
+     ],
+     "name": "ix_civil_service_stats_exam",
+     "unique": false
+    },
+    {
+     "columns": [
+      "key"
+     ],
+     "name": "ix_civil_service_stats_key",
+     "unique": false
+    },
+    {
+     "columns": [
+      "year"
+     ],
+     "name": "ix_civil_service_stats_year",
+     "unique": false
+    }
+   ],
+   "primary_key": [
+    "id"
+   ],
+   "uniques": [
+    {
+     "columns": [
+      "exam",
+      "year",
+      "scope",
+      "key"
+     ],
+     "name": "uq_cs_stat"
+    }
+   ]
+  },
+  "content_sources": {
+   "columns": [
+    {
+     "name": "field",
+     "nullable": false,
+     "type": "VARCHAR(64)"
+    },
+    {
+     "name": "value",
+     "nullable": false,
+     "type": "TEXT"
+    }
+   ],
+   "indexes": [],
+   "primary_key": [
+    "field"
+   ],
+   "uniques": []
+  },
+  "data_changes": {
+   "columns": [
+    {
+     "name": "action",
+     "nullable": false,
+     "type": "VARCHAR(16)"
+    },
+    {
+     "name": "created_at",
+     "nullable": false,
+     "type": "DATETIME"
+    },
+    {
+     "name": "dataset",
+     "nullable": false,
+     "type": "VARCHAR(32)"
+    },
+    {
+     "name": "entity",
+     "nullable": false,
+     "type": "VARCHAR(128)"
+    },
+    {
+     "name": "field",
+     "nullable": false,
+     "type": "VARCHAR(32)"
+    },
+    {
+     "name": "id",
+     "nullable": false,
+     "type": "INTEGER"
+    },
+    {
+     "name": "new_value",
+     "nullable": false,
+     "type": "TEXT"
+    },
+    {
+     "name": "old_value",
+     "nullable": false,
+     "type": "TEXT"
+    },
+    {
+     "name": "operator",
+     "nullable": false,
+     "type": "VARCHAR(64)"
+    },
+    {
+     "name": "reason",
+     "nullable": false,
+     "type": "TEXT"
+    },
+    {
+     "name": "year",
+     "nullable": false,
+     "type": "INTEGER"
+    }
+   ],
+   "indexes": [
+    {
+     "columns": [
+      "action"
+     ],
+     "name": "ix_data_changes_action",
+     "unique": false
+    },
+    {
+     "columns": [
+      "created_at"
+     ],
+     "name": "ix_data_changes_created_at",
+     "unique": false
+    },
+    {
+     "columns": [
+      "dataset"
+     ],
+     "name": "ix_data_changes_dataset",
+     "unique": false
+    },
+    {
+     "columns": [
+      "year"
+     ],
+     "name": "ix_data_changes_year",
+     "unique": false
+    }
+   ],
+   "primary_key": [
+    "id"
+   ],
+   "uniques": []
+  },
+  "data_versions": {
+   "columns": [
+    {
+     "name": "carried_rows",
+     "nullable": false,
+     "type": "INTEGER"
+    },
+    {
+     "name": "check_result",
+     "nullable": false,
+     "type": "TEXT"
+    },
+    {
+     "name": "checksum",
+     "nullable": false,
+     "type": "VARCHAR(64)"
+    },
+    {
+     "name": "coverage",
+     "nullable": false,
+     "type": "TEXT"
+    },
+    {
+     "name": "created_at",
+     "nullable": false,
+     "type": "DATETIME"
+    },
+    {
+     "name": "dataset",
+     "nullable": false,
+     "type": "VARCHAR(32)"
+    },
+    {
+     "name": "id",
+     "nullable": false,
+     "type": "INTEGER"
+    },
+    {
+     "name": "note",
+     "nullable": false,
+     "type": "TEXT"
+    },
+    {
+     "name": "official_rows",
+     "nullable": false,
+     "type": "INTEGER"
+    },
+    {
+     "name": "operator",
+     "nullable": false,
+     "type": "VARCHAR(64)"
+    },
+    {
+     "name": "parent_year",
+     "nullable": true,
+     "type": "INTEGER"
+    },
+    {
+     "name": "published_at",
+     "nullable": true,
+     "type": "DATETIME"
+    },
+    {
+     "name": "revision",
+     "nullable": false,
+     "type": "INTEGER"
+    },
+    {
+     "name": "row_count",
+     "nullable": false,
+     "type": "INTEGER"
+    },
+    {
+     "name": "status",
+     "nullable": false,
+     "type": "VARCHAR(16)"
+    },
+    {
+     "name": "updated_at",
+     "nullable": false,
+     "type": "DATETIME"
+    },
+    {
+     "name": "year",
+     "nullable": false,
+     "type": "INTEGER"
+    }
+   ],
+   "indexes": [
+    {
+     "columns": [
+      "created_at"
+     ],
+     "name": "ix_data_versions_created_at",
+     "unique": false
+    },
+    {
+     "columns": [
+      "dataset"
+     ],
+     "name": "ix_data_versions_dataset",
+     "unique": false
+    },
+    {
+     "columns": [
+      "year"
+     ],
+     "name": "ix_data_versions_year",
+     "unique": false
+    }
+   ],
+   "primary_key": [
+    "id"
+   ],
+   "uniques": [
+    {
+     "columns": [
+      "dataset",
+      "year"
+     ],
+     "name": "uq_version_dataset_year"
+    }
+   ]
+  },
+  "draft_relations": {
+   "columns": [
+    {
+     "name": "created_at",
+     "nullable": false,
+     "type": "DATETIME"
+    },
+    {
+     "name": "decided_at",
+     "nullable": true,
+     "type": "DATETIME"
+    },
+    {
+     "name": "decision_reason",
+     "nullable": false,
+     "type": "TEXT"
+    },
+    {
+     "name": "entity_id",
+     "nullable": false,
+     "type": "VARCHAR(128)"
+    },
+    {
+     "name": "entity_key",
+     "nullable": false,
+     "type": "VARCHAR(64)"
+    },
+    {
+     "name": "id",
+     "nullable": false,
+     "type": "INTEGER"
+    },
+    {
+     "name": "operator",
+     "nullable": false,
+     "type": "VARCHAR(64)"
+    },
+    {
+     "name": "province",
+     "nullable": false,
+     "type": "VARCHAR(32)"
+    },
+    {
+     "name": "rank",
+     "nullable": false,
+     "type": "INTEGER"
+    },
+    {
+     "name": "raw_row",
+     "nullable": false,
+     "type": "TEXT"
+    },
+    {
+     "name": "relation_type",
+     "nullable": false,
+     "type": "VARCHAR(32)"
+    },
+    {
+     "name": "score",
+     "nullable": false,
+     "type": "INTEGER"
+    },
+    {
+     "name": "source_sha256",
+     "nullable": false,
+     "type": "VARCHAR(64)"
+    },
+    {
+     "name": "source_tier",
+     "nullable": false,
+     "type": "VARCHAR(32)"
+    },
+    {
+     "name": "source_url",
+     "nullable": false,
+     "type": "TEXT"
+    },
+    {
+     "name": "status",
+     "nullable": false,
+     "type": "VARCHAR(16)"
+    },
+    {
+     "name": "subject",
+     "nullable": false,
+     "type": "VARCHAR(32)"
+    },
+    {
+     "name": "year",
+     "nullable": false,
+     "type": "INTEGER"
+    }
+   ],
+   "indexes": [
+    {
+     "columns": [
+      "created_at"
+     ],
+     "name": "ix_draft_relations_created_at",
+     "unique": false
+    },
+    {
+     "columns": [
+      "entity_id"
+     ],
+     "name": "ix_draft_relations_entity_id",
+     "unique": false
+    },
+    {
+     "columns": [
+      "entity_key"
+     ],
+     "name": "ix_draft_relations_entity_key",
+     "unique": false
+    },
+    {
+     "columns": [
+      "status"
+     ],
+     "name": "ix_draft_relations_status",
+     "unique": false
+    }
+   ],
+   "primary_key": [
+    "id"
+   ],
+   "uniques": []
+  },
+  "elite_universities": {
+   "columns": [
+    {
+     "name": "category",
+     "nullable": false,
+     "type": "VARCHAR(32)"
+    },
+    {
+     "name": "city",
+     "nullable": false,
+     "type": "VARCHAR(64)"
+    },
+    {
+     "name": "id",
+     "nullable": false,
+     "type": "INTEGER"
+    },
+    {
+     "name": "is_211",
+     "nullable": false,
+     "type": "BOOLEAN"
+    },
+    {
+     "name": "is_985",
+     "nullable": false,
+     "type": "BOOLEAN"
+    },
+    {
+     "name": "is_dfc",
+     "nullable": false,
+     "type": "BOOLEAN"
+    },
+    {
+     "name": "name",
+     "nullable": false,
+     "type": "VARCHAR(128)"
+    },
+    {
+     "name": "province",
+     "nullable": false,
+     "type": "VARCHAR(32)"
+    },
+    {
+     "name": "short",
+     "nullable": false,
+     "type": "VARCHAR(32)"
+    },
+    {
+     "name": "supervisor",
+     "nullable": false,
+     "type": "VARCHAR(128)"
+    }
+   ],
+   "indexes": [
+    {
+     "columns": [
+      "is_211"
+     ],
+     "name": "ix_elite_universities_is_211",
+     "unique": false
+    },
+    {
+     "columns": [
+      "is_985"
+     ],
+     "name": "ix_elite_universities_is_985",
+     "unique": false
+    },
+    {
+     "columns": [
+      "name"
+     ],
+     "name": "ix_elite_universities_name",
+     "unique": true
+    },
+    {
+     "columns": [
+      "province"
+     ],
+     "name": "ix_elite_universities_province",
+     "unique": false
+    }
+   ],
+   "primary_key": [
+    "id"
+   ],
+   "uniques": []
+  },
+  "employment_paths": {
+   "columns": [
+    {
+     "name": "data_source",
+     "nullable": false,
+     "type": "VARCHAR(16)"
+    },
+    {
+     "name": "evidence",
+     "nullable": false,
+     "type": "VARCHAR(255)"
+    },
+    {
+     "name": "family",
+     "nullable": false,
+     "type": "VARCHAR(64)"
+    },
+    {
+     "name": "id",
+     "nullable": false,
+     "type": "INTEGER"
+    },
+    {
+     "name": "jobs",
+     "nullable": false,
+     "type": "TEXT"
+    },
+    {
+     "name": "major",
+     "nullable": false,
+     "type": "VARCHAR(64)"
+    },
+    {
+     "name": "source_year",
+     "nullable": false,
+     "type": "INTEGER"
+    },
+    {
+     "name": "updated_at",
+     "nullable": false,
+     "type": "DATETIME"
+    }
+   ],
+   "indexes": [
+    {
+     "columns": [
+      "family"
+     ],
+     "name": "ix_employment_paths_family",
+     "unique": false
+    },
+    {
+     "columns": [
+      "major"
+     ],
+     "name": "ix_employment_paths_major",
+     "unique": false
+    }
+   ],
+   "primary_key": [
+    "id"
+   ],
+   "uniques": [
+    {
+     "columns": [
+      "major",
+      "family"
+     ],
+     "name": "uq_employment_path"
+    }
+   ]
+  },
+  "employment_reports": {
+   "columns": [
+    {
+     "name": "archive_path",
+     "nullable": false,
+     "type": "VARCHAR(512)"
+    },
+    {
+     "name": "data_source",
+     "nullable": false,
+     "type": "VARCHAR(32)"
+    },
+    {
+     "name": "evidence",
+     "nullable": false,
+     "type": "TEXT"
+    },
+    {
+     "name": "family",
+     "nullable": false,
+     "type": "VARCHAR(64)"
+    },
+    {
+     "name": "id",
+     "nullable": false,
+     "type": "INTEGER"
+    },
+    {
+     "name": "jobs",
+     "nullable": false,
+     "type": "TEXT"
+    },
+    {
+     "name": "major",
+     "nullable": false,
+     "type": "VARCHAR(64)"
+    },
+    {
+     "name": "metric",
+     "nullable": false,
+     "type": "VARCHAR(32)"
+    },
+    {
+     "name": "report_title",
+     "nullable": false,
+     "type": "VARCHAR(255)"
+    },
+    {
+     "name": "report_year",
+     "nullable": false,
+     "type": "INTEGER"
+    },
+    {
+     "name": "sha256",
+     "nullable": false,
+     "type": "VARCHAR(64)"
+    },
+    {
+     "name": "source_org",
+     "nullable": false,
+     "type": "VARCHAR(128)"
+    },
+    {
+     "name": "source_url",
+     "nullable": false,
+     "type": "VARCHAR(512)"
+    },
+    {
+     "name": "university",
+     "nullable": false,
+     "type": "VARCHAR(128)"
+    },
+    {
+     "name": "updated_at",
+     "nullable": false,
+     "type": "DATETIME"
+    }
+   ],
+   "indexes": [
+    {
+     "columns": [
+      "family"
+     ],
+     "name": "ix_employment_reports_family",
+     "unique": false
+    },
+    {
+     "columns": [
+      "major"
+     ],
+     "name": "ix_employment_reports_major",
+     "unique": false
+    },
+    {
+     "columns": [
+      "university"
+     ],
+     "name": "ix_employment_reports_university",
+     "unique": false
+    }
+   ],
+   "primary_key": [
+    "id"
+   ],
+   "uniques": [
+    {
+     "columns": [
+      "university",
+      "major",
+      "family"
+     ],
+     "name": "uq_employment_report"
+    }
+   ]
+  },
+  "foundation_kv": {
+   "columns": [
+    {
+     "name": "category",
+     "nullable": false,
+     "type": "VARCHAR(32)"
+    },
+    {
+     "name": "id",
+     "nullable": false,
+     "type": "INTEGER"
+    },
+    {
+     "name": "key",
+     "nullable": false,
+     "type": "VARCHAR(64)"
+    },
+    {
+     "name": "payload",
+     "nullable": false,
+     "type": "TEXT"
+    },
+    {
+     "name": "source",
+     "nullable": false,
+     "type": "VARCHAR(128)"
+    },
+    {
+     "name": "updated_at",
+     "nullable": false,
+     "type": "DATETIME"
+    }
+   ],
+   "indexes": [
+    {
+     "columns": [
+      "category"
+     ],
+     "name": "ix_foundation_kv_category",
+     "unique": false
+    },
+    {
+     "columns": [
+      "key"
+     ],
+     "name": "ix_foundation_kv_key",
+     "unique": false
+    }
+   ],
+   "primary_key": [
+    "id"
+   ],
+   "uniques": [
+    {
+     "columns": [
+      "category",
+      "key"
+     ],
+     "name": "uq_foundation_kv"
+    }
+   ]
+  },
+  "glossary_edges": {
+   "columns": [
+    {
+     "name": "id",
+     "nullable": false,
+     "type": "INTEGER"
+    },
+    {
+     "name": "relation",
+     "nullable": false,
+     "type": "VARCHAR(32)"
+    },
+    {
+     "name": "sort_order",
+     "nullable": false,
+     "type": "INTEGER"
+    },
+    {
+     "name": "source",
+     "nullable": false,
+     "type": "VARCHAR(64)"
+    },
+    {
+     "name": "target",
+     "nullable": false,
+     "type": "VARCHAR(64)"
+    }
+   ],
+   "indexes": [
+    {
+     "columns": [
+      "source"
+     ],
+     "name": "ix_glossary_edges_source",
+     "unique": false
+    },
+    {
+     "columns": [
+      "target"
+     ],
+     "name": "ix_glossary_edges_target",
+     "unique": false
+    }
+   ],
+   "primary_key": [
+    "id"
+   ],
+   "uniques": [
+    {
+     "columns": [
+      "source",
+      "target",
+      "relation"
+     ],
+     "name": "uq_glossary_edge"
+    }
+   ]
+  },
+  "glossary_nodes": {
+   "columns": [
+    {
+     "name": "category",
+     "nullable": false,
+     "type": "VARCHAR(32)"
+    },
+    {
+     "name": "id",
+     "nullable": false,
+     "type": "VARCHAR(64)"
+    },
+    {
+     "name": "payload",
+     "nullable": false,
+     "type": "TEXT"
+    },
+    {
+     "name": "sort_order",
+     "nullable": false,
+     "type": "INTEGER"
+    },
+    {
+     "name": "term",
+     "nullable": false,
+     "type": "VARCHAR(128)"
+    },
+    {
+     "name": "updated_at",
+     "nullable": false,
+     "type": "DATETIME"
+    }
+   ],
+   "indexes": [
+    {
+     "columns": [
+      "category"
+     ],
+     "name": "ix_glossary_nodes_category",
+     "unique": false
+    },
+    {
+     "columns": [
+      "term"
+     ],
+     "name": "ix_glossary_nodes_term",
+     "unique": false
+    }
+   ],
+   "primary_key": [
+    "id"
+   ],
+   "uniques": []
+  },
+  "login_attempts": {
+   "columns": [
+    {
+     "name": "created_at",
+     "nullable": false,
+     "type": "DATETIME"
+    },
+    {
+     "name": "id",
+     "nullable": false,
+     "type": "INTEGER"
+    },
+    {
+     "name": "ip",
+     "nullable": false,
+     "type": "VARCHAR(64)"
+    },
+    {
+     "name": "reason",
+     "nullable": false,
+     "type": "VARCHAR(32)"
+    },
+    {
+     "name": "success",
+     "nullable": false,
+     "type": "BOOLEAN"
+    },
+    {
+     "name": "user_agent",
+     "nullable": false,
+     "type": "VARCHAR(255)"
+    },
+    {
+     "name": "username",
+     "nullable": false,
+     "type": "VARCHAR(64)"
+    }
+   ],
+   "indexes": [
+    {
+     "columns": [
+      "created_at"
+     ],
+     "name": "ix_login_attempts_created_at",
+     "unique": false
+    },
+    {
+     "columns": [
+      "ip"
+     ],
+     "name": "ix_login_attempts_ip",
+     "unique": false
+    },
+    {
+     "columns": [
+      "success"
+     ],
+     "name": "ix_login_attempts_success",
+     "unique": false
+    },
+    {
+     "columns": [
+      "username"
+     ],
+     "name": "ix_login_attempts_username",
+     "unique": false
+    }
+   ],
+   "primary_key": [
+    "id"
+   ],
+   "uniques": []
+  },
+  "majors": {
+   "columns": [
+    {
+     "name": "bias",
+     "nullable": false,
+     "type": "TEXT"
+    },
+    {
+     "name": "cat",
+     "nullable": false,
+     "type": "VARCHAR(32)"
+    },
+    {
+     "name": "code",
+     "nullable": false,
+     "type": "VARCHAR(16)"
+    },
+    {
+     "name": "codes",
+     "nullable": false,
+     "type": "TEXT"
+    },
+    {
+     "name": "evidence_grade",
+     "nullable": false,
+     "type": "VARCHAR(8)"
+    },
+    {
+     "name": "expires_at",
+     "nullable": false,
+     "type": "VARCHAR(32)"
+    },
+    {
+     "name": "id",
+     "nullable": false,
+     "type": "INTEGER"
+    },
+    {
+     "name": "mapping_type",
+     "nullable": false,
+     "type": "VARCHAR(16)"
+    },
+    {
+     "name": "name",
+     "nullable": false,
+     "type": "VARCHAR(64)"
+    },
+    {
+     "name": "needs_verification",
+     "nullable": false,
+     "type": "BOOLEAN"
+    },
+    {
+     "name": "reason",
+     "nullable": false,
+     "type": "TEXT"
+    },
+    {
+     "name": "reviewed_at",
+     "nullable": false,
+     "type": "VARCHAR(32)"
+    },
+    {
+     "name": "source_note",
+     "nullable": false,
+     "type": "TEXT"
+    },
+    {
+     "name": "source_url",
+     "nullable": false,
+     "type": "VARCHAR(255)"
+    },
+    {
+     "name": "source_year",
+     "nullable": false,
+     "type": "INTEGER"
+    },
+    {
+     "name": "tags",
+     "nullable": false,
+     "type": "TEXT"
+    },
+    {
+     "name": "updated_at",
+     "nullable": false,
+     "type": "DATETIME"
+    },
+    {
+     "name": "verify",
+     "nullable": false,
+     "type": "TEXT"
+    },
+    {
+     "name": "view",
+     "nullable": false,
+     "type": "VARCHAR(16)"
+    },
+    {
+     "name": "view_source",
+     "nullable": false,
+     "type": "VARCHAR(255)"
+    }
+   ],
+   "indexes": [
+    {
+     "columns": [
+      "cat"
+     ],
+     "name": "ix_majors_cat",
+     "unique": false
+    },
+    {
+     "columns": [
+      "code"
+     ],
+     "name": "ix_majors_code",
+     "unique": false
+    },
+    {
+     "columns": [
+      "name"
+     ],
+     "name": "ix_majors_name",
+     "unique": true
+    },
+    {
+     "columns": [
+      "needs_verification"
+     ],
+     "name": "ix_majors_needs_verification",
+     "unique": false
+    }
+   ],
+   "primary_key": [
+    "id"
+   ],
+   "uniques": []
+  },
+  "military_claims": {
+   "columns": [
+    {
+     "name": "code",
+     "nullable": false,
+     "type": "VARCHAR(32)"
+    },
+    {
+     "name": "evidence_complete",
+     "nullable": false,
+     "type": "BOOLEAN"
+    },
+    {
+     "name": "field",
+     "nullable": false,
+     "type": "VARCHAR(32)"
+    },
+    {
+     "name": "id",
+     "nullable": false,
+     "type": "INTEGER"
+    },
+    {
+     "name": "links",
+     "nullable": false,
+     "type": "TEXT"
+    },
+    {
+     "name": "resolution",
+     "nullable": false,
+     "type": "TEXT"
+    },
+    {
+     "name": "source_id",
+     "nullable": false,
+     "type": "VARCHAR(32)"
+    },
+    {
+     "name": "tier",
+     "nullable": false,
+     "type": "VARCHAR(16)"
+    },
+    {
+     "name": "updated_at",
+     "nullable": false,
+     "type": "DATETIME"
+    },
+    {
+     "name": "value",
+     "nullable": false,
+     "type": "VARCHAR(255)"
+    }
+   ],
+   "indexes": [
+    {
+     "columns": [
+      "code"
+     ],
+     "name": "ix_military_claims_code",
+     "unique": false
+    },
+    {
+     "columns": [
+      "field"
+     ],
+     "name": "ix_military_claims_field",
+     "unique": false
+    },
+    {
+     "columns": [
+      "source_id"
+     ],
+     "name": "ix_military_claims_source_id",
+     "unique": false
+    }
+   ],
+   "primary_key": [
+    "id"
+   ],
+   "uniques": [
+    {
+     "columns": [
+      "code",
+      "field"
+     ],
+     "name": "uq_military_claim"
+    }
+   ]
+  },
+  "military_scores": {
+   "columns": [
+    {
+     "name": "artifact_sha256",
+     "nullable": false,
+     "type": "VARCHAR(64)"
+    },
+    {
+     "name": "avg_score",
+     "nullable": false,
+     "type": "INTEGER"
+    },
+    {
+     "name": "candidate_type",
+     "nullable": false,
+     "type": "VARCHAR(32)"
+    },
+    {
+     "name": "code",
+     "nullable": false,
+     "type": "VARCHAR(32)"
+    },
+    {
+     "name": "control_line",
+     "nullable": false,
+     "type": "INTEGER"
+    },
+    {
+     "name": "id",
+     "nullable": false,
+     "type": "INTEGER"
+    },
+    {
+     "name": "max_score",
+     "nullable": false,
+     "type": "INTEGER"
+    },
+    {
+     "name": "min_score",
+     "nullable": false,
+     "type": "INTEGER"
+    },
+    {
+     "name": "name",
+     "nullable": false,
+     "type": "VARCHAR(128)"
+    },
+    {
+     "name": "note",
+     "nullable": false,
+     "type": "TEXT"
+    },
+    {
+     "name": "province",
+     "nullable": false,
+     "type": "VARCHAR(32)"
+    },
+    {
+     "name": "source_url",
+     "nullable": false,
+     "type": "VARCHAR(512)"
+    },
+    {
+     "name": "subject_combo",
+     "nullable": false,
+     "type": "VARCHAR(64)"
+    },
+    {
+     "name": "updated_at",
+     "nullable": false,
+     "type": "DATETIME"
+    },
+    {
+     "name": "year",
+     "nullable": false,
+     "type": "INTEGER"
+    }
+   ],
+   "indexes": [
+    {
+     "columns": [
+      "code"
+     ],
+     "name": "ix_military_scores_code",
+     "unique": false
+    },
+    {
+     "columns": [
+      "province"
+     ],
+     "name": "ix_military_scores_province",
+     "unique": false
+    },
+    {
+     "columns": [
+      "year"
+     ],
+     "name": "ix_military_scores_year",
+     "unique": false
+    }
+   ],
+   "primary_key": [
+    "id"
+   ],
+   "uniques": [
+    {
+     "columns": [
+      "code",
+      "province",
+      "year",
+      "subject_combo"
+     ],
+     "name": "uq_military_score"
+    }
+   ]
+  },
+  "military_sources": {
+   "columns": [
+    {
+     "name": "artifact_sha256",
+     "nullable": false,
+     "type": "VARCHAR(64)"
+    },
+    {
+     "name": "id",
+     "nullable": false,
+     "type": "VARCHAR(32)"
+    },
+    {
+     "name": "note",
+     "nullable": false,
+     "type": "TEXT"
+    },
+    {
+     "name": "observed_date",
+     "nullable": false,
+     "type": "VARCHAR(32)"
+    },
+    {
+     "name": "org",
+     "nullable": false,
+     "type": "VARCHAR(128)"
+    },
+    {
+     "name": "role",
+     "nullable": false,
+     "type": "VARCHAR(16)"
+    },
+    {
+     "name": "source_tier",
+     "nullable": false,
+     "type": "VARCHAR(16)"
+    },
+    {
+     "name": "status",
+     "nullable": false,
+     "type": "VARCHAR(16)"
+    },
+    {
+     "name": "updated_at",
+     "nullable": false,
+     "type": "DATETIME"
+    },
+    {
+     "name": "url",
+     "nullable": false,
+     "type": "VARCHAR(512)"
+    }
+   ],
+   "indexes": [
+    {
+     "columns": [
+      "role"
+     ],
+     "name": "ix_military_sources_role",
+     "unique": false
+    }
+   ],
+   "primary_key": [
+    "id"
+   ],
+   "uniques": []
+  },
+  "query_events": {
+   "columns": [
+    {
+     "name": "alignment",
+     "nullable": false,
+     "type": "VARCHAR(16)"
+    },
+    {
+     "name": "best_tier",
+     "nullable": false,
+     "type": "VARCHAR(16)"
+    },
+    {
+     "name": "created_at",
+     "nullable": false,
+     "type": "DATETIME"
+    },
+    {
+     "name": "id",
+     "nullable": false,
+     "type": "INTEGER"
+    },
+    {
+     "name": "kind",
+     "nullable": false,
+     "type": "VARCHAR(16)"
+    },
+    {
+     "name": "major_name",
+     "nullable": false,
+     "type": "VARCHAR(64)"
+    },
+    {
+     "name": "province",
+     "nullable": false,
+     "type": "VARCHAR(32)"
+    },
+    {
+     "name": "subject",
+     "nullable": false,
+     "type": "VARCHAR(16)"
+    },
+    {
+     "name": "user_rank",
+     "nullable": false,
+     "type": "INTEGER"
+    }
+   ],
+   "indexes": [
+    {
+     "columns": [
+      "created_at"
+     ],
+     "name": "ix_query_events_created_at",
+     "unique": false
+    },
+    {
+     "columns": [
+      "kind"
+     ],
+     "name": "ix_query_events_kind",
+     "unique": false
+    },
+    {
+     "columns": [
+      "province"
+     ],
+     "name": "ix_query_events_province",
+     "unique": false
+    }
+   ],
+   "primary_key": [
+    "id"
+   ],
+   "uniques": []
+  },
+  "questions": {
+   "columns": [
+    {
+     "name": "hint",
+     "nullable": false,
+     "type": "TEXT"
+    },
+    {
+     "name": "id",
+     "nullable": false,
+     "type": "VARCHAR(64)"
+    },
+    {
+     "name": "label",
+     "nullable": false,
+     "type": "VARCHAR(255)"
+    },
+    {
+     "name": "options",
+     "nullable": false,
+     "type": "TEXT"
+    },
+    {
+     "name": "sort_order",
+     "nullable": false,
+     "type": "INTEGER"
+    },
+    {
+     "name": "type",
+     "nullable": false,
+     "type": "VARCHAR(32)"
+    },
+    {
+     "name": "updated_at",
+     "nullable": false,
+     "type": "DATETIME"
+    }
+   ],
+   "indexes": [],
+   "primary_key": [
+    "id"
+   ],
+   "uniques": []
+  },
+  "rank_segments": {
+   "columns": [
+    {
+     "name": "cum_ben",
+     "nullable": false,
+     "type": "INTEGER"
+    },
+    {
+     "name": "cum_zhuan",
+     "nullable": false,
+     "type": "INTEGER"
+    },
+    {
+     "name": "data_source",
+     "nullable": false,
+     "type": "VARCHAR(32)"
+    },
+    {
+     "name": "id",
+     "nullable": false,
+     "type": "INTEGER"
+    },
+    {
+     "name": "province",
+     "nullable": false,
+     "type": "VARCHAR(32)"
+    },
+    {
+     "name": "score",
+     "nullable": false,
+     "type": "INTEGER"
+    },
+    {
+     "name": "seg_ben",
+     "nullable": false,
+     "type": "INTEGER"
+    },
+    {
+     "name": "seg_zhuan",
+     "nullable": false,
+     "type": "INTEGER"
+    },
+    {
+     "name": "source_url",
+     "nullable": false,
+     "type": "VARCHAR(512)"
+    },
+    {
+     "name": "subject",
+     "nullable": false,
+     "type": "VARCHAR(16)"
+    },
+    {
+     "name": "updated_at",
+     "nullable": false,
+     "type": "DATETIME"
+    },
+    {
+     "name": "year",
+     "nullable": false,
+     "type": "INTEGER"
+    }
+   ],
+   "indexes": [
+    {
+     "columns": [
+      "year",
+      "province",
+      "subject",
+      "score"
+     ],
+     "name": "ix_rank_seg_query",
+     "unique": false
+    },
+    {
+     "columns": [
+      "province"
+     ],
+     "name": "ix_rank_segments_province",
+     "unique": false
+    },
+    {
+     "columns": [
+      "score"
+     ],
+     "name": "ix_rank_segments_score",
+     "unique": false
+    },
+    {
+     "columns": [
+      "subject"
+     ],
+     "name": "ix_rank_segments_subject",
+     "unique": false
+    },
+    {
+     "columns": [
+      "year"
+     ],
+     "name": "ix_rank_segments_year",
+     "unique": false
+    }
+   ],
+   "primary_key": [
+    "id"
+   ],
+   "uniques": [
+    {
+     "columns": [
+      "year",
+      "province",
+      "subject",
+      "score"
+     ],
+     "name": "uq_rank_segment"
+    }
+   ]
+  },
+  "resources": {
+   "columns": [
+    {
+     "name": "cat",
+     "nullable": false,
+     "type": "VARCHAR(16)"
+    },
+    {
+     "name": "desc",
+     "nullable": false,
+     "type": "TEXT"
+    },
+    {
+     "name": "id",
+     "nullable": false,
+     "type": "INTEGER"
+    },
+    {
+     "name": "lic",
+     "nullable": false,
+     "type": "VARCHAR(32)"
+    },
+    {
+     "name": "links",
+     "nullable": false,
+     "type": "TEXT"
+    },
+    {
+     "name": "meta",
+     "nullable": false,
+     "type": "VARCHAR(64)"
+    },
+    {
+     "name": "name",
+     "nullable": false,
+     "type": "VARCHAR(128)"
+    },
+    {
+     "name": "updated_at",
+     "nullable": false,
+     "type": "DATETIME"
+    }
+   ],
+   "indexes": [
+    {
+     "columns": [
+      "cat"
+     ],
+     "name": "ix_resources_cat",
+     "unique": false
+    },
+    {
+     "columns": [
+      "name"
+     ],
+     "name": "ix_resources_name",
+     "unique": true
+    }
+   ],
+   "primary_key": [
+    "id"
+   ],
+   "uniques": []
+  },
+  "school_graph_nodes": {
+   "columns": [
+    {
+     "name": "kind",
+     "nullable": false,
+     "type": "VARCHAR(16)"
+    },
+    {
+     "name": "name",
+     "nullable": false,
+     "type": "VARCHAR(128)"
+    },
+    {
+     "name": "node_key",
+     "nullable": false,
+     "type": "VARCHAR(160)"
+    },
+    {
+     "name": "payload",
+     "nullable": false,
+     "type": "TEXT"
+    },
+    {
+     "name": "sort_order",
+     "nullable": false,
+     "type": "INTEGER"
+    },
+    {
+     "name": "updated_at",
+     "nullable": false,
+     "type": "DATETIME"
+    }
+   ],
+   "indexes": [
+    {
+     "columns": [
+      "kind"
+     ],
+     "name": "ix_school_graph_nodes_kind",
+     "unique": false
+    },
+    {
+     "columns": [
+      "name"
+     ],
+     "name": "ix_school_graph_nodes_name",
+     "unique": false
+    }
+   ],
+   "primary_key": [
+    "node_key"
+   ],
+   "uniques": []
+  },
+  "school_lines": {
+   "columns": [
+    {
+     "name": "batch",
+     "nullable": false,
+     "type": "VARCHAR(32)"
+    },
+    {
+     "name": "created_at",
+     "nullable": false,
+     "type": "DATETIME"
+    },
+    {
+     "name": "data_source",
+     "nullable": false,
+     "type": "VARCHAR(16)"
+    },
+    {
+     "name": "group_code",
+     "nullable": false,
+     "type": "VARCHAR(32)"
+    },
+    {
+     "name": "id",
+     "nullable": false,
+     "type": "INTEGER"
+    },
+    {
+     "name": "match_method",
+     "nullable": false,
+     "type": "VARCHAR(16)"
+    },
+    {
+     "name": "min_rank",
+     "nullable": false,
+     "type": "INTEGER"
+    },
+    {
+     "name": "min_score",
+     "nullable": false,
+     "type": "INTEGER"
+    },
+    {
+     "name": "note",
+     "nullable": false,
+     "type": "TEXT"
+    },
+    {
+     "name": "operator",
+     "nullable": false,
+     "type": "VARCHAR(64)"
+    },
+    {
+     "name": "province",
+     "nullable": false,
+     "type": "VARCHAR(32)"
+    },
+    {
+     "name": "source_url",
+     "nullable": false,
+     "type": "VARCHAR(512)"
+    },
+    {
+     "name": "subject",
+     "nullable": false,
+     "type": "VARCHAR(16)"
+    },
+    {
+     "name": "university",
+     "nullable": false,
+     "type": "VARCHAR(128)"
+    },
+    {
+     "name": "university_code",
+     "nullable": false,
+     "type": "VARCHAR(32)"
+    },
+    {
+     "name": "university_input",
+     "nullable": false,
+     "type": "VARCHAR(128)"
+    },
+    {
+     "name": "updated_at",
+     "nullable": false,
+     "type": "DATETIME"
+    },
+    {
+     "name": "year",
+     "nullable": false,
+     "type": "INTEGER"
+    }
+   ],
+   "indexes": [
+    {
+     "columns": [
+      "year",
+      "province",
+      "subject",
+      "min_rank"
+     ],
+     "name": "ix_school_line_scope",
+     "unique": false
+    },
+    {
+     "columns": [
+      "province"
+     ],
+     "name": "ix_school_lines_province",
+     "unique": false
+    },
+    {
+     "columns": [
+      "subject"
+     ],
+     "name": "ix_school_lines_subject",
+     "unique": false
+    },
+    {
+     "columns": [
+      "university"
+     ],
+     "name": "ix_school_lines_university",
+     "unique": false
+    },
+    {
+     "columns": [
+      "university_code"
+     ],
+     "name": "ix_school_lines_university_code",
+     "unique": false
+    },
+    {
+     "columns": [
+      "year"
+     ],
+     "name": "ix_school_lines_year",
+     "unique": false
+    }
+   ],
+   "primary_key": [
+    "id"
+   ],
+   "uniques": [
+    {
+     "columns": [
+      "year",
+      "province",
+      "subject",
+      "university",
+      "group_code"
+     ],
+     "name": "uq_school_line_key"
+    }
+   ]
+  },
+  "settings": {
+   "columns": [
+    {
+     "name": "key",
+     "nullable": false,
+     "type": "VARCHAR(64)"
+    },
+    {
+     "name": "updated_at",
+     "nullable": false,
+     "type": "DATETIME"
+    },
+    {
+     "name": "value",
+     "nullable": false,
+     "type": "TEXT"
+    }
+   ],
+   "indexes": [],
+   "primary_key": [
+    "key"
+   ],
+   "uniques": []
+  },
+  "source_artifacts": {
+   "columns": [
+    {
+     "name": "attachment_url",
+     "nullable": false,
+     "type": "VARCHAR(512)"
+    },
+    {
+     "name": "category",
+     "nullable": false,
+     "type": "VARCHAR(32)"
+    },
+    {
+     "name": "created_at",
+     "nullable": false,
+     "type": "DATETIME"
+    },
+    {
+     "name": "fetched_at",
+     "nullable": false,
+     "type": "VARCHAR(32)"
+    },
+    {
+     "name": "file_name",
+     "nullable": false,
+     "type": "VARCHAR(255)"
+    },
+    {
+     "name": "file_type",
+     "nullable": false,
+     "type": "VARCHAR(16)"
+    },
+    {
+     "name": "id",
+     "nullable": false,
+     "type": "INTEGER"
+    },
+    {
+     "name": "note",
+     "nullable": false,
+     "type": "TEXT"
+    },
+    {
+     "name": "operator",
+     "nullable": false,
+     "type": "VARCHAR(64)"
+    },
+    {
+     "name": "province",
+     "nullable": false,
+     "type": "VARCHAR(32)"
+    },
+    {
+     "name": "reason",
+     "nullable": false,
+     "type": "VARCHAR(32)"
+    },
+    {
+     "name": "reason_detail",
+     "nullable": false,
+     "type": "TEXT"
+    },
+    {
+     "name": "rel_path",
+     "nullable": false,
+     "type": "VARCHAR(512)"
+    },
+    {
+     "name": "sha256",
+     "nullable": false,
+     "type": "VARCHAR(64)"
+    },
+    {
+     "name": "size_bytes",
+     "nullable": false,
+     "type": "INTEGER"
+    },
+    {
+     "name": "source_url",
+     "nullable": false,
+     "type": "VARCHAR(512)"
+    },
+    {
+     "name": "status",
+     "nullable": false,
+     "type": "VARCHAR(16)"
+    },
+    {
+     "name": "updated_at",
+     "nullable": false,
+     "type": "DATETIME"
+    },
+    {
+     "name": "year",
+     "nullable": false,
+     "type": "INTEGER"
+    }
+   ],
+   "indexes": [
+    {
+     "columns": [
+      "year",
+      "province",
+      "status"
+     ],
+     "name": "ix_source_artifact_scope",
+     "unique": false
+    },
+    {
+     "columns": [
+      "category"
+     ],
+     "name": "ix_source_artifacts_category",
+     "unique": false
+    },
+    {
+     "columns": [
+      "created_at"
+     ],
+     "name": "ix_source_artifacts_created_at",
+     "unique": false
+    },
+    {
+     "columns": [
+      "province"
+     ],
+     "name": "ix_source_artifacts_province",
+     "unique": false
+    },
+    {
+     "columns": [
+      "status"
+     ],
+     "name": "ix_source_artifacts_status",
+     "unique": false
+    },
+    {
+     "columns": [
+      "year"
+     ],
+     "name": "ix_source_artifacts_year",
+     "unique": false
+    }
+   ],
+   "primary_key": [
+    "id"
+   ],
+   "uniques": [
+    {
+     "columns": [
+      "year",
+      "province",
+      "category",
+      "attachment_url",
+      "file_name"
+     ],
+     "name": "uq_source_artifact"
+    }
+   ]
+  },
+  "sync_jobs": {
+   "columns": [
+    {
+     "name": "created_at",
+     "nullable": false,
+     "type": "DATETIME"
+    },
+    {
+     "name": "finished_at",
+     "nullable": true,
+     "type": "DATETIME"
+    },
+    {
+     "name": "id",
+     "nullable": false,
+     "type": "INTEGER"
+    },
+    {
+     "name": "inserted",
+     "nullable": false,
+     "type": "INTEGER"
+    },
+    {
+     "name": "kind",
+     "nullable": false,
+     "type": "VARCHAR(32)"
+    },
+    {
+     "name": "message",
+     "nullable": false,
+     "type": "TEXT"
+    },
+    {
+     "name": "operator",
+     "nullable": false,
+     "type": "VARCHAR(64)"
+    },
+    {
+     "name": "skipped",
+     "nullable": false,
+     "type": "INTEGER"
+    },
+    {
+     "name": "status",
+     "nullable": false,
+     "type": "VARCHAR(16)"
+    },
+    {
+     "name": "total",
+     "nullable": false,
+     "type": "INTEGER"
+    },
+    {
+     "name": "updated",
+     "nullable": false,
+     "type": "INTEGER"
+    }
+   ],
+   "indexes": [
+    {
+     "columns": [
+      "created_at"
+     ],
+     "name": "ix_sync_jobs_created_at",
+     "unique": false
+    },
+    {
+     "columns": [
+      "kind"
+     ],
+     "name": "ix_sync_jobs_kind",
+     "unique": false
+    }
+   ],
+   "primary_key": [
+    "id"
+   ],
+   "uniques": []
+  },
+  "universities": {
+   "columns": [
+    {
+     "name": "category",
+     "nullable": false,
+     "type": "VARCHAR(32)"
+    },
+    {
+     "name": "city",
+     "nullable": false,
+     "type": "VARCHAR(64)"
+    },
+    {
+     "name": "code",
+     "nullable": false,
+     "type": "VARCHAR(32)"
+    },
+    {
+     "name": "id",
+     "nullable": false,
+     "type": "INTEGER"
+    },
+    {
+     "name": "is_211",
+     "nullable": false,
+     "type": "BOOLEAN"
+    },
+    {
+     "name": "is_985",
+     "nullable": false,
+     "type": "BOOLEAN"
+    },
+    {
+     "name": "is_dfc",
+     "nullable": false,
+     "type": "BOOLEAN"
+    },
+    {
+     "name": "level",
+     "nullable": false,
+     "type": "VARCHAR(16)"
+    },
+    {
+     "name": "name",
+     "nullable": false,
+     "type": "VARCHAR(128)"
+    },
+    {
+     "name": "nature",
+     "nullable": false,
+     "type": "VARCHAR(32)"
+    },
+    {
+     "name": "province",
+     "nullable": false,
+     "type": "VARCHAR(32)"
+    },
+    {
+     "name": "source",
+     "nullable": false,
+     "type": "VARCHAR(64)"
+    },
+    {
+     "name": "supervisor",
+     "nullable": false,
+     "type": "VARCHAR(128)"
+    },
+    {
+     "name": "updated_at",
+     "nullable": false,
+     "type": "DATETIME"
+    },
+    {
+     "name": "website",
+     "nullable": false,
+     "type": "VARCHAR(255)"
+    }
+   ],
+   "indexes": [
+    {
+     "columns": [
+      "province",
+      "level"
+     ],
+     "name": "ix_uni_province_level",
+     "unique": false
+    },
+    {
+     "columns": [
+      "category"
+     ],
+     "name": "ix_universities_category",
+     "unique": false
+    },
+    {
+     "columns": [
+      "is_211"
+     ],
+     "name": "ix_universities_is_211",
+     "unique": false
+    },
+    {
+     "columns": [
+      "is_985"
+     ],
+     "name": "ix_universities_is_985",
+     "unique": false
+    },
+    {
+     "columns": [
+      "is_dfc"
+     ],
+     "name": "ix_universities_is_dfc",
+     "unique": false
+    },
+    {
+     "columns": [
+      "level"
+     ],
+     "name": "ix_universities_level",
+     "unique": false
+    },
+    {
+     "columns": [
+      "name"
+     ],
+     "name": "ix_universities_name",
+     "unique": true
+    },
+    {
+     "columns": [
+      "province"
+     ],
+     "name": "ix_universities_province",
+     "unique": false
+    }
+   ],
+   "primary_key": [
+    "id"
+   ],
+   "uniques": []
+  },
+  "university_identities": {
+   "columns": [
+    {
+     "name": "aliases",
+     "nullable": false,
+     "type": "TEXT"
+    },
+    {
+     "name": "belong",
+     "nullable": false,
+     "type": "VARCHAR(128)"
+    },
+    {
+     "name": "category",
+     "nullable": false,
+     "type": "VARCHAR(32)"
+    },
+    {
+     "name": "city",
+     "nullable": false,
+     "type": "VARCHAR(64)"
+    },
+    {
+     "name": "code",
+     "nullable": false,
+     "type": "VARCHAR(32)"
+    },
+    {
+     "name": "identity_type",
+     "nullable": false,
+     "type": "VARCHAR(32)"
+    },
+    {
+     "name": "in_elite_list",
+     "nullable": false,
+     "type": "BOOLEAN"
+    },
+    {
+     "name": "in_general_pool",
+     "nullable": false,
+     "type": "BOOLEAN"
+    },
+    {
+     "name": "in_national_list",
+     "nullable": false,
+     "type": "BOOLEAN"
+    },
+    {
+     "name": "is_211",
+     "nullable": false,
+     "type": "BOOLEAN"
+    },
+    {
+     "name": "is_985",
+     "nullable": false,
+     "type": "BOOLEAN"
+    },
+    {
+     "name": "is_dfc",
+     "nullable": false,
+     "type": "BOOLEAN"
+    },
+    {
+     "name": "is_military",
+     "nullable": false,
+     "type": "BOOLEAN"
+    },
+    {
+     "name": "is_police",
+     "nullable": false,
+     "type": "BOOLEAN"
+    },
+    {
+     "name": "level",
+     "nullable": false,
+     "type": "VARCHAR(16)"
+    },
+    {
+     "name": "links",
+     "nullable": false,
+     "type": "TEXT"
+    },
+    {
+     "name": "name",
+     "nullable": false,
+     "type": "VARCHAR(128)"
+    },
+    {
+     "name": "nature",
+     "nullable": false,
+     "type": "VARCHAR(32)"
+    },
+    {
+     "name": "police_type",
+     "nullable": false,
+     "type": "VARCHAR(16)"
+    },
+    {
+     "name": "province",
+     "nullable": false,
+     "type": "VARCHAR(32)"
+    },
+    {
+     "name": "short",
+     "nullable": false,
+     "type": "VARCHAR(64)"
+    },
+    {
+     "name": "source_url",
+     "nullable": false,
+     "type": "VARCHAR(512)"
+    },
+    {
+     "name": "supervisor_category",
+     "nullable": false,
+     "type": "VARCHAR(32)"
+    },
+    {
+     "name": "updated_at",
+     "nullable": false,
+     "type": "DATETIME"
+    },
+    {
+     "name": "website",
+     "nullable": false,
+     "type": "VARCHAR(255)"
+    },
+    {
+     "name": "website_sha256",
+     "nullable": false,
+     "type": "VARCHAR(64)"
+    },
+    {
+     "name": "website_source",
+     "nullable": false,
+     "type": "VARCHAR(255)"
+    },
+    {
+     "name": "website_verified_at",
+     "nullable": false,
+     "type": "VARCHAR(32)"
+    }
+   ],
+   "indexes": [
+    {
+     "columns": [
+      "identity_type"
+     ],
+     "name": "ix_university_identities_identity_type",
+     "unique": false
+    },
+    {
+     "columns": [
+      "is_211"
+     ],
+     "name": "ix_university_identities_is_211",
+     "unique": false
+    },
+    {
+     "columns": [
+      "is_985"
+     ],
+     "name": "ix_university_identities_is_985",
+     "unique": false
+    },
+    {
+     "columns": [
+      "is_military"
+     ],
+     "name": "ix_university_identities_is_military",
+     "unique": false
+    },
+    {
+     "columns": [
+      "is_police"
+     ],
+     "name": "ix_university_identities_is_police",
+     "unique": false
+    },
+    {
+     "columns": [
+      "name"
+     ],
+     "name": "ix_university_identities_name",
+     "unique": false
+    },
+    {
+     "columns": [
+      "police_type"
+     ],
+     "name": "ix_university_identities_police_type",
+     "unique": false
+    },
+    {
+     "columns": [
+      "province"
+     ],
+     "name": "ix_university_identities_province",
+     "unique": false
+    },
+    {
+     "columns": [
+      "supervisor_category"
+     ],
+     "name": "ix_university_identities_supervisor_category",
+     "unique": false
+    }
+   ],
+   "primary_key": [
+    "code"
+   ],
+   "uniques": []
+  }
+ }
+}

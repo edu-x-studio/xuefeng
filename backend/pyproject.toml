@@ -2,7 +2,7 @@
 name = "xuefeng-backend"
 version = "2.0.0"
 description = "懂分帝后端 · 高考志愿决策数据服务"
-requires-python = ">=3.11"
+requires-python = ">=3.12"
 
 # ---------------------------------------------------------------------------
 # Ruff：lint + format 统一配置（一步到位，严格）
@@ -12,7 +12,7 @@ requires-python = ">=3.11"
 # ---------------------------------------------------------------------------
 [tool.ruff]
 line-length = 100
-target-version = "py311"
+target-version = "py312"
 exclude = [
     ".bk_tmp", "__pycache__", ".pytest_cache", ".mypy_cache", ".ruff_cache",
     "admin/vendor", "data", "rank_sync/provinces",
@@ -61,7 +61,7 @@ addopts = "--dist loadfile"
 # mypy：严格（G7 完成后开启全量；此配置一步到位）
 # ---------------------------------------------------------------------------
 [tool.mypy]
-python_version = "3.11"
+python_version = "3.12"
 ignore_missing_imports = true
 warn_unused_ignores = false
 warn_redundant_casts = true

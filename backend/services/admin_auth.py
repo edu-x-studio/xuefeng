@@ -134,10 +134,13 @@ def require_admin(authorization: str | None = Header(default=None)) -> dict:
         if user is None:
             raise HTTPException(status_code=401, detail="账号不存在或已停用")
         current = password_stamp(user)
+        # G10：角色以库为准。历史上角色取自令牌，管理员被降权后旧令牌仍按 admin 放行
+        # 到过期（默认 12 小时）——这是一个真实的越权窗口。
+        role = (user.role or "admin").strip() or "admin"
     # 老令牌没有 pwd 字段 → 视为过期，强制重新登录
     if int(payload.get("pwd", -1)) != current:
         raise HTTPException(status_code=401, detail="密码已变更，请重新登录")
-    return {"username": username, "role": payload.get("role", "admin")}
+    return {"username": username, "role": role}
 
 
 def require_admin_ready(admin: dict = Depends(require_admin)) -> dict:
@@ -153,6 +156,16 @@ def require_admin_flexible(
 ) -> dict:
     """导出下载用：允许 ?token= 查询参数（浏览器直接下载无法带 header）。"""
     return require_admin(authorization or (f"Bearer {token}" if token else None))
+
+
+def default_password_in_use() -> bool:
+    """初始管理员是否仍是默认口令（供启动告警与 /api/health 暴露）。"""
+    try:
+        with session_scope() as s:
+            user = s.scalar(select(AdminUser).where(AdminUser.username == settings.admin_user))
+            return bool(user and user.must_change_password)
+    except Exception:  # noqa: BLE001 - 健康检查不能因为探测失败而 500
+        return False
 
 
 # ---------------------------------------------------------------- 登录

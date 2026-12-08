@@ -31,6 +31,7 @@ FastAPI 应用，提供：
 """
 
 import os
+from contextlib import asynccontextmanager
 from typing import Any
 
 from fastapi import FastAPI, Request
@@ -41,6 +42,7 @@ from fastapi.staticfiles import StaticFiles
 from db import init_db
 from db import repository as repo
 from routers import admin as admin_api
+from schemas import HealthOut
 from services import admission as A
 from services import content as C
 from services import db_config as DBC
@@ -51,10 +53,58 @@ from services.config import settings
 
 APP_VERSION = C.APP_VERSION
 
+# 启动期数据库状态（供排障/健康检查读取；lifespan 每次启动刷新）
+DB_BOOT: dict[str, Any] = {}
+
+
+def bootstrap() -> dict[str, Any]:
+    """装载数据库配置并初始化：建表 → 迁移 → 幂等播种 → 切换 content 权威源。
+
+    G10：从 import 期搬到 lifespan。理由有三：
+    1. import main 不该有「建库 + 播种 1.4 万行」的副作用（CLI/代码生成/测试都会被拖慢，
+       还可能意外建出库文件）；
+    2. gunicorn --preload 会在 fork 前执行 import，Engine/连接会跨进程继承，属于隐性雷；
+    3. 迁移失败必须让启动失败（fail-fast），而不是在 import 时被 try 吞掉继续跑。
+    """
+    global DB_BOOT
+    DBC.bootstrap()
+    DB_BOOT = init_db()
+    # D0：init_db 后把 content 模块级导出切换到 DB 权威源（import 期仅用种子引导）。
+    C.reload_from_db()
+    _warn_default_password()
+    return DB_BOOT
+
+
+def _warn_default_password() -> None:
+    """初始口令未改时大声告警：这是公网部署最常见的失守点。"""
+    if settings.disable_admin:
+        return
+    import logging
+
+    try:
+        from services import admin_auth as AUTH
+
+        if AUTH.default_password_in_use():
+            logging.getLogger("xuefeng.security").warning(
+                "管理端仍在使用初始口令（账号 %s）：任何能访问 /admin 的人都能改数据。"
+                "请立即登录修改密码，或设置 XUEFENG_ADMIN_PASSWORD。",
+                settings.admin_user,
+            )
+    except Exception:  # noqa: BLE001 - 告警失败不影响启动
+        pass
+
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    bootstrap()
+    yield
+
+
 app = FastAPI(
     title="懂分帝 · 后端",
     description="就业确定性优先 + 开源资源 + P2 观点×数据交叉核验 API + 管理端",
     version=APP_VERSION,
+    lifespan=lifespan,
 )
 
 # 统一错误响应契约：detail 原文保留 + 新增 code/ok/error（前端零改动）
@@ -91,20 +141,22 @@ async def _admin_no_cache(request: Request, call_next):
     return response
 
 
+@app.middleware("http")
+async def _export_privacy(request: Request, call_next):
+    """导出链接支持 ?token=（浏览器直接下载带不了 header），
+    代价是 URL 可能进访问日志/Referer。这里至少掐掉 Referer 外泄链路，并禁止缓存。"""
+    response = await call_next(request)
+    if request.url.path.startswith("/api/admin/export/"):
+        response.headers["Referrer-Policy"] = "no-referrer"
+        response.headers["Cache-Control"] = "no-store"
+    return response
+
+
 # 访问日志：每请求一个 request id + 一行 JSON（慢请求标 warn）
 OBS.install(app)
 
-# 启动先装载管理端落盘的数据库配置（backend/data/db_config.json），
-# 再初始化数据库：建表 + 幂等播种（源文件未变则跳过）。
+# 数据库初始化已移入 lifespan（见上方 bootstrap）：import 不再有副作用。
 # 环境变量 XUEFENG_DATABASE_URL / XUEFENG_DB_PATH 优先级更高，部署态不会被页面配置覆盖。
-DB_BOOT = {}
-try:
-    DBC.bootstrap()
-    DB_BOOT = init_db()
-    # D0：init_db 后把 content 模块级导出切换到 DB 权威源（import 期仅用种子引导）。
-    C.reload_from_db()
-except Exception as exc:  # 落库失败时仍可依赖 JSON 兜底对外服务
-    DB_BOOT = {"error": f"{type(exc).__name__}: {exc}"}
 
 # 公开 demo 部署（C1）时可用 XUEFENG_DISABLE_ADMIN=1 关掉管理端：
 # 只保留只读的公开 API，避免把管理端控制台/默认口令暴露在公网上。
@@ -151,7 +203,16 @@ def root() -> Any:
     return RedirectResponse("/admin")
 
 
-@app.get("/api/health")
+def _default_password_flag() -> bool:
+    try:
+        from services import admin_auth as AUTH
+
+        return AUTH.default_password_in_use()
+    except Exception:  # noqa: BLE001
+        return False
+
+
+@app.get("/api/health", response_model=HealthOut, response_model_exclude_unset=True)
 def health() -> dict[str, Any]:
     try:
         from db.database import active_url_source, database_url
@@ -261,6 +322,7 @@ def health() -> dict[str, Any]:
             },
         },
         "pending_views": C.pending_reviews(),
+        "security": {"default_password": _default_password_flag()},
         "observability": OBS.snapshot(recent=5),
         "admin_console": None if DISABLE_ADMIN else "/admin",
     }

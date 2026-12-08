@@ -3,18 +3,23 @@ services:
     build: ./backend
     ports:
       - "8000:8000"
+    # 与镜像内非 root 用户对齐：绑定挂载的 data 目录必须对运行用户可写（SQLite 需写 WAL）。
+    # 首次使用请先 `export XUEFENG_UID=$(id -u) XUEFENG_GID=$(id -g)`。
+    user: "${XUEFENG_UID:-1000}:${XUEFENG_GID:-1000}"
     environment:
-      # 首次建库时创建管理员；请在生产环境改掉默认密码
+      # 首次建库时创建管理员。禁止默认口令：未显式设置时 compose 直接报错退出，
+      # 避免把"默认口令"带上公网（G10）：不设变量直接报错，而不是悄悄用弱口令。
       XUEFENG_ADMIN_USER: ${XUEFENG_ADMIN_USER:-admin}
-      XUEFENG_ADMIN_PASSWORD: ${XUEFENG_ADMIN_PASSWORD:-xuefeng@2026}
+      XUEFENG_ADMIN_PASSWORD: ${XUEFENG_ADMIN_PASSWORD:?请先设置 XUEFENG_ADMIN_PASSWORD（不允许默认口令）}
       # 多实例部署时固定令牌签名密钥
       XUEFENG_AUTH_SECRET: ${XUEFENG_AUTH_SECRET:-}
       XUEFENG_DB_PATH: /app/data/xuefeng.db
       # 允许跨域访问的前端来源（逗号分隔）；生产环境务必显式配置，不要用 *
       XUEFENG_CORS_ORIGINS: ${XUEFENG_CORS_ORIGINS:-http://localhost:5173,http://localhost:8000}
-      # 可观测性：慢请求阈值(ms) / 访问日志开关
+      # 可观测性：慢请求阈值(ms) / 访问日志开关 / 指标令牌（公网必须设置）
       XUEFENG_SLOW_MS: ${XUEFENG_SLOW_MS:-800}
       XUEFENG_ACCESS_LOG: ${XUEFENG_ACCESS_LOG:-1}
+      XUEFENG_METRICS_TOKEN: ${XUEFENG_METRICS_TOKEN:-}
       # 如需 PostgreSQL：用 --profile postgres 启动，并填 XUEFENG_DATABASE_URL
       # XUEFENG_DATABASE_URL: ${XUEFENG_DATABASE_URL:-}
     volumes:

@@ -606,136 +606,22 @@ def _entity_write_dep(action_code: str):
 def _dispatch_write(
     key: str, entity_id: str, req: EntityEditRequest, admin: dict, *, mode: str
 ) -> dict:
-    """把统一写请求分发到实体原有 service；不支持写的实体明确拒绝。"""
-    payload = req.payload or {}
-    reason = req.reason or f"管理端 {mode} {key}/{entity_id}"
-    operator = admin["username"]
-    if key == "major":
-        from services import major_catalog as MC
+    """统一写请求的 HTTP 适配层（G10-B4）。
 
-        if mode == "verify":
-            return MC.set_codes(
-                entity_id,
-                codes=payload.get("codes", []),
-                mapping_type=payload.get("mapping_type", ""),
-                needs_verification=bool(payload.get("needs_verification", False)),
-                reason=reason,
-                operator=operator,
-            )
-        return MC.set_codes(
-            entity_id,
-            codes=payload.get("codes", []),
-            mapping_type=payload.get("mapping_type", ""),
-            needs_verification=bool(payload.get("needs_verification", True)),
-            reason=reason,
-            operator=operator,
-        )
-    if key == "military_claim":
-        from services import military_graph as MG
+    实现已下沉到 ``services/entity_write.py``：路由只负责把鉴权结果与 payload 交下去，
+    写规则/审计/缓存失效都在服务层。此处保留同名函数，是为了让 6 个路由模块的
+    ``from ._common import _dispatch_write`` 不受影响（零调用点改动）。
+    """
+    from services import entity_write as EW
 
-        return MG.patch_evidence(
-            entity_id,
-            url=payload.get("url", ""),
-            role=payload.get("role", ""),
-            add_link=payload.get("add_link", ""),
-            winner_source_id=payload.get("winner_source_id", ""),
-            reason=reason,
-            operator=operator,
-        )
-    # 内容对象写行级表（观点/问卷/资源/治理），写 data_changes 审计，不再写 blob。
-    if key in ("opinion", "diagnose", "resource", "content_source"):
-        from services import content as C
-        from services import glossary as GL
-        from services import school_graph as SG
-
-        action = "verify" if mode == "verify" else "patch"
-        with session_scope() as s:
-            old_value = ""
-            field = ""
-            if key == "opinion":
-                row = s.query(Major).filter(Major.name == str(entity_id)).first()
-                if row is None:
-                    return {"ok": False, "error": f"未找到 {key} 记录：{entity_id}"}
-                updatable = (
-                    "cat",
-                    "view",
-                    "reason",
-                    "bias",
-                    "verify",
-                    "source_year",
-                    "source_note",
-                    "view_source",
-                    "evidence_grade",
-                    "source_url",
-                    "reviewed_at",
-                    "expires_at",
-                )
-                for k in updatable:
-                    if k in payload:
-                        old_value += f"{k}={getattr(row, k, '')};"
-                        setattr(row, k, payload[k])
-                        field = k
-                if "tags" in payload:
-                    row.tags = json.dumps(payload["tags"], ensure_ascii=False)
-                dataset, entity = "majors", str(entity_id)
-            elif key == "diagnose":
-                row = s.get(Question, str(entity_id))
-                if row is None:
-                    return {"ok": False, "error": f"未找到 {key} 记录：{entity_id}"}
-                for k in ("label", "type", "hint"):
-                    if k in payload:
-                        setattr(row, k, payload[k])
-                        field = k
-                if "options" in payload:
-                    row.options = json.dumps(payload["options"], ensure_ascii=False)
-                dataset, entity = "questions", str(entity_id)
-            elif key == "resource":
-                row = s.query(Resource).filter(Resource.name == str(entity_id)).first()
-                if row is None:
-                    return {"ok": False, "error": f"未找到 {key} 记录：{entity_id}"}
-                for k in ("cat", "lic", "meta", "desc"):
-                    if k in payload:
-                        setattr(row, k, payload[k])
-                        field = k
-                if "links" in payload:
-                    row.links = json.dumps(payload["links"], ensure_ascii=False)
-                dataset, entity = "resources", str(entity_id)
-            else:  # content_source
-                val = payload.get("value", payload.get(entity_id, ""))
-                if isinstance(val, (dict, list)):
-                    val = json.dumps(val, ensure_ascii=False)
-                row = s.get(ContentSource, str(entity_id))
-                if row is None:
-                    row = ContentSource(field=str(entity_id), value=str(val))
-                    s.add(row)
-                else:
-                    row.value = str(val)
-                field, dataset, entity = str(entity_id), "content_sources", str(entity_id)
-                old_value = row.value
-            s.add(
-                DataChange(
-                    dataset=dataset,
-                    year=0,
-                    action=action,
-                    entity=entity,
-                    field=field,
-                    old_value=old_value[:500],
-                    new_value=json.dumps(payload, ensure_ascii=False)[:500],
-                    reason=reason,
-                    operator=operator,
-                )
-            )
-        # 统一缓存失效：content 重载 + 全部服务缓存清理，前端立即读到新值。
-        # 见 services/cache.py——显式注册三大内容缓存 + 动态发现其余服务缓存，
-        # 新增缓存只要提供 invalidate_cache() 即自动纳入，不再漏调。
-        from services import cache as CACHE
-
-        CACHE.register("services.content.reload_from_db", C.reload_from_db)
-        CACHE.register("services.school_graph.invalidate_cache", SG.invalidate_cache)
-        CACHE.register("services.glossary.invalidate_cache", GL.invalidate_cache)
-        CACHE.invalidate_all()
-        return {"ok": True, "dataset": dataset, "field": field, "entity": entity}
-    return {"ok": False, "error": f"实体 {key} 不支持在线{mode}，请使用对应作业入口"}
+    return EW.dispatch(
+        key,
+        entity_id,
+        req.payload or {},
+        operator=admin["username"],
+        reason=req.reason or f"管理端 {mode} {key}/{entity_id}",
+        mode=mode,
+    )
 
 
 def _draft_dep():

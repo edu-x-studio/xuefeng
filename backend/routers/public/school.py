@@ -5,6 +5,7 @@ from typing import Any
 from fastapi import APIRouter, HTTPException, Query
 
 from db import repository as repo
+from schemas import UniversityPage
 from services import admission as A
 from services import same_rank as SR
 from services import school_lines as SL
@@ -18,7 +19,11 @@ from ._common import (  # noqa: F401
 router = APIRouter()
 
 
-@router.get("/api/universities")
+@router.get(
+    "/api/universities",
+    response_model=UniversityPage,
+    response_model_exclude_unset=True,
+)
 def universities(
     province: str | None = None,
     tier: str | None = None,

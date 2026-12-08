@@ -13,16 +13,17 @@ cd "$(dirname "$0")/.."
 MYPY="${MYPY:-mypy}"
 BASELINE="mypy-baseline.txt"
 
-# 收集所有待检查源码（main.py + 三个包，排除 tests/scripts/rank_sync）
-mapfile -t all_files < <(find main.py routers db services -name '*.py' -type f | sort)
-
+# 收集所有待检查源码（main.py + routers/db/services/schemas，排除 tests/scripts/rank_sync）
+# 注意：不用 mapfile——macOS 自带 bash 3.2 没有该内建，本地 `make check` 会直接报错。
 targets=()
 while IFS= read -r f; do
   [[ -z "$f" ]] && continue
   if ! grep -qxF "$f" "$BASELINE" 2>/dev/null; then
     targets+=("$f")
   fi
-done < <(printf '%s\n' "${all_files[@]}")
+done <<EOF
+$(find main.py routers db services schemas -name '*.py' -type f | sort)
+EOF
 
 if [[ ${#targets[@]} -eq 0 ]]; then
   echo "typecheck: 无纳管文件（基线覆盖全部）"

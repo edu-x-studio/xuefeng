@@ -8,9 +8,10 @@
 
 from __future__ import annotations
 
+import secrets
 from typing import Any
 
-from fastapi import APIRouter, Response, status
+from fastapi import APIRouter, HTTPException, Request, Response, status
 from fastapi.responses import PlainTextResponse
 
 from services import observability as OBS
@@ -52,12 +53,44 @@ def health_ready(response: Response) -> dict[str, Any]:
         ready = False
         checks["seed"] = {"ok": False, "error": f"{type(exc).__name__}: {exc}"}
 
+    # G10：schema 版本也属于「就绪」的一部分。
+    # 历史行为只查院校数，迁移半途失败（或缺版本）时照样报 ready，流量打进来才炸。
+    try:
+        from db.database import get_engine
+        from db.migrations import STEPS, applied_versions
+
+        expected = {version for version, _name, _fn in STEPS}
+        applied = applied_versions(get_engine())
+        missing = sorted(expected - applied)
+        checks["schema"] = {
+            "ok": not missing,
+            "applied": sorted(applied),
+            "expected": sorted(expected),
+            "missing": missing,
+        }
+        if missing:
+            ready = False
+    except Exception as exc:  # noqa: BLE001
+        ready = False
+        checks["schema"] = {"ok": False, "error": f"{type(exc).__name__}: {exc}"}
+
     if not ready:
         response.status_code = status.HTTP_503_SERVICE_UNAVAILABLE
     return {"status": "ready" if ready else "not_ready", "ok": ready, "checks": checks}
 
 
 @router.get("/metrics", tags=["health"], summary="Prometheus 指标")
-def metrics() -> PlainTextResponse:
-    """Prometheus 文本指标（基于 observability 运行时快照）。"""
+def metrics(request: Request) -> PlainTextResponse:
+    """Prometheus 文本指标。
+
+    配置 ``XUEFENG_METRICS_TOKEN`` 后需带 ``Authorization: Bearer <token>``。
+    公网部署务必设置：指标会暴露流量规模与错误率，属于基础设施信息。
+    """
+    from services.config import settings
+
+    token = settings.metrics_token
+    if token:
+        provided = request.headers.get("authorization", "")
+        if not secrets.compare_digest(provided, f"Bearer {token}"):
+            raise HTTPException(status_code=403, detail="指标接口需要授权访问")
     return PlainTextResponse(OBS.prometheus(), media_type=CONTENT_TYPE_TEXT)

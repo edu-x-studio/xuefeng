@@ -7,7 +7,9 @@
     XUEFENG_DB_PATH=/var/lib/xuefeng/xuefeng.db
 """
 
+import logging
 import os
+from collections.abc import Callable
 from contextlib import contextmanager
 from typing import Any
 
@@ -97,18 +99,43 @@ def get_session_factory():
     return _session_factory
 
 
+_LOGGER = logging.getLogger("xuefeng.db")
+
+# session.info 里的回调队列键：提交成功后统一执行
+AFTER_COMMIT_KEY = "_after_commit"
+
+
+def run_after_commit(session, fn: Callable[[], Any]) -> None:
+    """登记一个「提交成功后」才执行的回调。
+
+    为什么需要：缓存失效若发生在 commit 之前，另一个请求可能读到未提交的旧值并回填
+    缓存，形成静默脏读。放到提交后执行，语义才是「数据对外可见 → 缓存失效」。
+    """
+    session.info.setdefault(AFTER_COMMIT_KEY, []).append(fn)
+
+
+def _run_callbacks(session) -> None:
+    for fn in session.info.pop(AFTER_COMMIT_KEY, []):
+        try:
+            fn()
+        except Exception:  # noqa: BLE001 - 回调失败不能影响已提交的业务
+            _LOGGER.exception("commit 后回调执行失败")
+
+
 @contextmanager
 def session_scope():
-    """事务上下文：正常提交，异常回滚。"""
+    """事务上下文：正常提交 → 执行 after-commit 回调；异常回滚 → 丢弃回调。"""
     session = get_session_factory()()
     try:
         yield session
         session.commit()
     except Exception:
         session.rollback()
+        session.info.pop(AFTER_COMMIT_KEY, None)
         raise
     finally:
         session.close()
+    _run_callbacks(session)
 
 
 def init_db(seed: bool = True) -> dict:
@@ -120,7 +147,11 @@ def init_db(seed: bool = True) -> dict:
         from .migrate import migrate
 
         migration = migrate()
-    except Exception as exc:  # 迁移失败不应阻断启动（服务可走 JSON 兜底）
+    except Exception as exc:
+        # G10：默认 fail-fast。历史上这里吞掉异常继续启动，结果是「服务在跑、表结构不对」，
+        # 排查成本远高于一次启动失败。需要带病排障时显式设置 XUEFENG_ALLOW_DEGRADED_DB=1。
+        if not settings.allow_degraded_db:
+            raise RuntimeError(f"数据库迁移失败，已拒绝启动：{type(exc).__name__}: {exc}") from exc
         migration = {"ok": False, "error": f"{type(exc).__name__}: {exc}", "actions": []}
     if not seed:
         return {"seeded": False, "migration": migration}

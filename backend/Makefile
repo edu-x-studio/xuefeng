@@ -18,6 +18,11 @@ test:
 test-parallel:
 	$(PYTEST) -q -n auto
 
+# 覆盖率：与 CI 同口径（门限 80%，实测 83%）
+cov:
+	$(PYTEST) -q -n auto --cov=main --cov=routers --cov=services --cov=db --cov=schemas \
+		--cov-report=term-missing:skip-covered --cov-fail-under=80
+
 lint:
 	$(RUFF) check .
 

@@ -27,6 +27,10 @@ python -V                      # 应输出 Python 3.12.5
 临时想用系统其它 Python 跑脚本（如 sqlite 备份）时，用**绝对路径**绕过 pyenv shim，
 例如 `/usr/bin/python3 scripts/backup_db.py`，避免被 `.python-version` 拦截。
 
+> G10 起，`.python-version` / `pyproject` / CI / Dockerfile / render.yaml **五处声明同一版本**，
+> 并由 `tests/test_release_consistency.py` 强制（此前 CI 跑 3.11、镜像用 3.13，CI 绿不代表镜像能跑）。
+> 依赖以 `backend/requirements.lock`（精确版本）为准，改依赖后跑 `backend/scripts/freeze_deps.sh`。
+>
 > 排障纪要：本项目后端 376 个 pytest 在 3.12.5 基线全部通过；沙箱曾因只装了 3.11.1
 > 且 `.python-version` 指向未装的 3.12.5 而卡住，用 pyenv 实体路径
 > `~/.pyenv/versions/3.11.1/bin/python` 才跑通——这正是版本未对齐的典型症状。
@@ -87,8 +91,15 @@ docker compose up --build
 # 前端 http://localhost:8080  后端 http://localhost:8000  管理端 http://localhost:8000/admin
 ```
 
-首次登录管理端用默认账号 `admin / xuefeng@2026`，**登录后请立刻改密码**；
-自建服务器对外暴露时同样建议设置 `XUEFENG_DISABLE_ADMIN=true` 或改默认口令。
+管理端口令**必须显式提供**（compose 不再有默认值，未设置会直接报错退出）：
+```bash
+export XUEFENG_ADMIN_PASSWORD='换成你的强口令'
+export XUEFENG_UID=$(id -u) XUEFENG_GID=$(id -g)   # 与镜像内非 root 用户对齐绑定挂载
+docker compose up --build
+```
+`XUEFENG_UID/GID` 不导出也能起，但若绑定挂载的 `backend/data` 对运行用户不可写，
+SQLite 会因无法写 WAL 而启动失败——报错信息会直接指向该目录。
+首次登录后仍应立即改密；公网部署建议直接 `XUEFENG_DISABLE_ADMIN=true`。
 
 **可选 PostgreSQL**（`--profile postgres`）：
 ```bash
@@ -105,17 +116,26 @@ PostgreSQL 卷 `pgdata` 均持久化，重建容器不丢数据。
 | 端点 | 含义 | 依赖 DB | 建议用途 |
 | --- | --- | --- | --- |
 | `GET /api/health/live` | 进程存活 | 否 | K8s livenessProbe / compose healthcheck |
-| `GET /api/health/ready` | DB 可达 + 种子就绪，未就绪返回 **503** | 是 | K8s readinessProbe / 网关摘流 |
+| `GET /api/health/ready` | DB 可达 + 种子就绪 + **schema 版本齐全**，未就绪返回 **503** | 是 | K8s readinessProbe / 网关摘流 |
 | `GET /api/health` | 完整健康 + 数据源快照（向后兼容） | 是 | 人工排障 |
 | `GET /metrics` | Prometheus 文本指标（`text/plain; version=0.0.4`） | 否 | Prometheus scrape |
 
 `compose` 的 `healthcheck` 已切到 `/api/health/live`（只查进程，避免 DB 抖动触发无谓重启）；
 `Dockerfile` 的 `HEALTHCHECK` 同步。让流量进入前请先确认 `/api/health/ready` 返回 200。
 
-指标含 `xuefeng_up` / `xuefeng_requests_total` / `xuefeng_errors_total` /
-`xuefeng_slow_requests_total` / `xuefeng_request_avg_ms` / `xuefeng_uptime_seconds`。
-每个请求都带 `X-Request-ID`（客户端传入则沿用，否则自动生成），并作为访问日志的 `rid` 字段，
-可用它串联前后端一次请求的全链路日志。
+指标分两层：
+
+- **带维度**（Prometheus 官方客户端）：`xuefeng_http_requests_total{method,route,status}`、
+  `xuefeng_http_request_duration_seconds{method,route,status}`（直方图，桶 5ms–10s）。
+  `route` 打的是**路由模板**（`/api/admin/entities/{key}`），不是原始 path，标签基数可控。
+- **运行时快照**（兼容既有抓取）：`xuefeng_up` / `xuefeng_requests_total` / `xuefeng_errors_total` /
+  `xuefeng_slow_requests_total` / `xuefeng_request_avg_ms` / `xuefeng_uptime_seconds`。
+
+**公网必须设置 `XUEFENG_METRICS_TOKEN`**：设置后 `/metrics` 需带
+`Authorization: Bearer <token>`，否则返回 403（指标会暴露流量规模与错误率）。
+
+每个请求都带 `X-Request-ID`（客户端传入则沿用，否则自动生成），并作为访问日志的 `rid` 字段；
+未捕获异常返回结构化的 500（含 `error.request_id`），日志里用同一枚 `rid` 可串起"访问行 + 堆栈"。
 
 ### C2. 备份策略
 

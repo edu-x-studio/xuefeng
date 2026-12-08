@@ -140,7 +140,9 @@ python -m uvicorn main:app --host 0.0.0.0 --port 8000
 
 ### 2) 管理端（数据看板 / 数据版本 / 数据同步 / 院校库）
 浏览器打开 `http://localhost:8000/admin`。
-- 初始账号：`admin` / `xuefeng@2026`（可用 `XUEFENG_ADMIN_USER` / `XUEFENG_ADMIN_PASSWORD` 覆盖）
+- 本地默认账号：`admin` / `xuefeng@2026`（**仅限本机开发**；公网部署必须先设
+  `XUEFENG_ADMIN_PASSWORD`，服务启动时会检测并告警，`/api/health` 的
+  `security.default_password` 也会标出来）
 - **首次登录请立即在「系统设置」修改密码**；管理端会持续提示未改密状态。
 - 功能：数据看板（院校/基线/查询趋势/健康检查）、**数据版本（年度更新：建草稿→校验→发布→回滚）**、
   院校库检索与 CSV 导出、录取基线浏览与单条修正、数据同步（含外部数据源管道与任务记录）、查询日志、账号安全。
@@ -212,7 +214,7 @@ python scripts/manage_data.py rollback 2026                 # 回滚到历史版
 | `XUEFENG_DB_PATH` | `backend/data/xuefeng.db` | SQLite 文件路径 |
 | `XUEFENG_DATABASE_URL` | — | 完整 SQLAlchemy URL，设置后优先（如 `postgresql+psycopg://...`） |
 | `XUEFENG_ADMIN_USER` | `admin` | 初始管理员账号（仅首次建库生效） |
-| `XUEFENG_ADMIN_PASSWORD` | `xuefeng@2026` | 初始管理员密码（仅首次建库生效） |
+| `XUEFENG_ADMIN_PASSWORD` | `xuefeng@2026`（仅本地开发） | 初始管理员密码，仅首次建库生效；**任何对外部署必须显式覆盖** |
 | `XUEFENG_AUTH_SECRET` | 自动生成并存入 DB | 令牌签名密钥，多实例部署时应固定 |
 | `XUEFENG_TOKEN_TTL` | `43200` | 管理端登录有效期（秒） |
 | `XUEFENG_CORS_ORIGINS` | 本地开发端口白名单 | 逗号分隔的允许来源；设为 `*` 恢复全开（**生产环境请显式配置**） |

@@ -22,10 +22,29 @@ import uuid
 from collections import deque
 from datetime import UTC, datetime
 
+from prometheus_client import CollectorRegistry, Counter, Histogram, generate_latest
+
 from services.config import settings
 
 SLOW_MS = settings.slow_ms
 LOG_ACCESS = settings.access_log
+
+# G10-B6：Prometheus 直方图（route 模板打标，避免原始 path 造成标签基数爆炸）。
+# 用独立 registry，不把进程/GC 等默认指标混进业务输出。
+_REGISTRY = CollectorRegistry()
+_HTTP_REQUESTS = Counter(
+    "xuefeng_http_requests_total",
+    "HTTP 请求总数（按方法/路由模板/状态码）",
+    ["method", "route", "status"],
+    registry=_REGISTRY,
+)
+_HTTP_LATENCY = Histogram(
+    "xuefeng_http_request_duration_seconds",
+    "HTTP 请求耗时（秒，按方法/路由模板/状态码）",
+    ["method", "route", "status"],
+    buckets=(0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1, 2.5, 5, 10),
+    registry=_REGISTRY,
+)
 
 _LOGGER = logging.getLogger("xuefeng.access")
 _STARTED_AT = time.time()
@@ -45,6 +64,13 @@ def _setup_logger() -> None:
 
 def _emit(record: dict) -> None:
     _LOGGER.info(json.dumps(record, ensure_ascii=False))
+
+
+def _observe(method: str, route: str, status: int, ms: float) -> None:
+    """写入 Prometheus 指标；route 用模板（如 /api/admin/entities/{key}）。"""
+    labels = (method, route, str(status))
+    _HTTP_REQUESTS.labels(*labels).inc()
+    _HTTP_LATENCY.labels(*labels).observe(max(ms, 0.0) / 1000.0)
 
 
 def _record(method: str, path: str, status: int, ms: float, rid: str, ip: str) -> None:
@@ -82,6 +108,8 @@ def install(app) -> None:
             return await call_next(request)
 
         rid = request.headers.get("x-request-id") or uuid.uuid4().hex[:16]
+        # G10：让异常处理器也能拿到同一枚 rid，500 的响应体/日志/访问日志才能串起来
+        request.state.rid = rid
         ip = (request.client.host if request.client else "") or ""
         started = time.perf_counter()
         try:
@@ -89,10 +117,12 @@ def install(app) -> None:
         except Exception:
             ms = (time.perf_counter() - started) * 1000
             _record(request.method, path, 500, ms, rid, ip)
+            _observe(request.method, _route_template(request, path), 500, ms)
             raise
         ms = (time.perf_counter() - started) * 1000
         response.headers["X-Request-ID"] = rid
         _record(request.method, path, response.status_code, ms, rid, ip)
+        _observe(request.method, _route_template(request, path), response.status_code, ms)
         return response
 
 
@@ -110,14 +140,25 @@ def snapshot(recent: int = 20) -> dict:
     }
 
 
+def _route_template(request, fallback: str) -> str:
+    """取路由模板而不是原始 path：``/entities/major`` 与 ``/entities/opinion``
+    属于同一条路由，打标时合并，标签基数才可控。"""
+    route = request.scope.get("route")
+    template = getattr(route, "path", None)
+    return template if isinstance(template, str) and template else fallback
+
+
 def prometheus() -> str:
-    """Prometheus 文本格式指标（G9）：基于 snapshot，零第三方依赖。
+    """Prometheus 文本格式指标（G9/G10）：直方图由官方客户端输出，运行时快照手写。
 
     指标名用 ``xuefeng_`` 前缀避免与通用 exporter 冲突；均为累计量/即时量，
     适合 scrape。返回 text/plain; version=0.0.4 可直接被 Prometheus 抓取。
     """
     snap = snapshot(recent=1)
-    lines = [
+    # 官方客户端输出直方图/计数器（含 # HELP/# TYPE），拼上手写的运行时快照指标
+    head = generate_latest(_REGISTRY).decode("utf-8").rstrip("\n")
+    lines = [head] if head else []
+    lines += [
         "# HELP xuefeng_up 进程存活（恒为 1，探针能响应即为 up）",
         "# TYPE xuefeng_up gauge",
         "xuefeng_up 1",

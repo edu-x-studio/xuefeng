@@ -2,6 +2,8 @@
 
 from typing import Any
 
+from schemas import EntityPage
+
 from ._common import (  # noqa: F401
     ACQ,
     DBC,
@@ -418,7 +420,11 @@ def unified_entities(admin: dict = Depends(auth.require_admin)) -> dict[str, Any
     return {"ok": True, "entities": ER.list_entities(), "domains": ER.DOMAINS}
 
 
-@router.get("/entities/{key}")
+@router.get(
+    "/entities/{key}",
+    response_model=EntityPage,
+    response_model_exclude_unset=True,
+)
 def unified_entity_list(
     key: str,
     q: str = "",

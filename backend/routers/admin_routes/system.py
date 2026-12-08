@@ -2,6 +2,8 @@
 
 from typing import Any
 
+from schemas import TodoBoard
+
 from ._common import (  # noqa: F401
     ACQ,
     DBC,
@@ -339,7 +341,7 @@ def admin_audit_actions(
     }
 
 
-@router.get("/todos")
+@router.get("/todos", response_model=TodoBoard, response_model_exclude_unset=True)
 def admin_todos(admin: dict = Depends(auth.require_admin)) -> dict[str, Any]:
     """今日待办：只读聚合地基/身份/源文件/军校/同步/资产缺口，单源失败降级。"""
     from services import admin_todos as TODOS

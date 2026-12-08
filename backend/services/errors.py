@@ -22,11 +22,14 @@
 
 from __future__ import annotations
 
+import logging
 from typing import Any
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
+
+_LOGGER = logging.getLogger("xuefeng.error")
 
 # status_code → 默认错误码（未显式指定 code 的 HTTPException 用它）
 _STATUS_CODE: dict[int, str] = {
@@ -134,8 +137,35 @@ def install(app: FastAPI) -> None:
             headers=exc.headers,
         )
 
-    # 注意：不注册 Exception 兜底 handler——会吞掉异常，破坏 observability 的
-    # 异常记录与测试中的 raise 传播语义。500 由 FastAPI 默认机制 + 中间件处理。
+    # G10：兜底 500 也要守契约。
+    # 历史行为是「不注册」→ FastAPI 默认返回纯文本 "Internal Server Error"，
+    # 前端 JSON 解析拿不到 code，排障时也没有堆栈。现在：
+    #   - 体：与其它错误同构（detail/ok/code/error），extra 带 request_id；
+    #   - 日志：logger.exception 输出堆栈，rid 与访问日志同一枚（observability 写入 request.state）；
+    #   - 不回传堆栈，只给一句话 + request_id。
+    @app.exception_handler(Exception)
+    async def _unhandled(request: Request, exc: Exception) -> JSONResponse:
+        rid = getattr(request.state, "rid", "") or request.headers.get("x-request-id", "") or "-"
+        _LOGGER.exception(
+            "unhandled error rid=%s method=%s path=%s",
+            rid,
+            request.method,
+            request.url.path,
+        )
+        return JSONResponse(
+            status_code=500,
+            content=_payload(
+                "服务器内部错误，请稍后重试或联系管理员（附 request_id 便于定位）",
+                500,
+                "INTERNAL",
+                {"request_id": rid},
+            ),
+            headers={"X-Request-ID": rid},
+        )
+
+    # 历史注释曾写「不注册兜底 handler，否则会吞异常」——吞异常的前提是 handler 里
+    # 不复抛也不记日志。G10 的做法是「记日志 + 还原结构化响应」，两者并不冲突；
+    # 测试里 `pytest.raises` 断言的是业务函数直接调用，不经过此 handler，语义未变。
 
     @app.exception_handler(RequestValidationError)
     async def _validation_error(_request: Request, exc: RequestValidationError) -> JSONResponse:

@@ -68,6 +68,17 @@ def _discover() -> dict[str, Callable[[], Any]]:
         fn = getattr(mod, "invalidate_cache", None)
         if callable(fn):
             found[mod_name] = fn
+
+    # G10：db.repository 有自己的 30s TTL 缓存（阈值/计数），但不在 services.* 命名空间，
+    # 动态发现扫不到 → 后台改完院校/招生数据后，公开接口最多 30s 仍读旧值。
+    # 这里显式纳入，命名不一致（invalidate）故不能用统一前缀约定。
+    try:
+        from db import repository as _repo
+
+        if callable(getattr(_repo, "invalidate", None)):
+            found["db.repository"] = _repo.invalidate
+    except Exception:  # noqa: BLE001 - 未初始化/循环导入时不影响其余缓存
+        pass
     return found
 
 

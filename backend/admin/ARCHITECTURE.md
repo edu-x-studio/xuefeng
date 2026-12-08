@@ -287,3 +287,29 @@ admin/
 
 **这条门禁管不到什么**：它只守「文案与标识符泄漏」，守不住布局、密度与视觉层次。
 那部分只能靠固定 1440×900 截图给产品/运营复看——`test_admin_simplicity.py` 那类静态断言做不到。
+
+### 点不到的能力补齐（G11-UI2）
+
+背景：G11 交付了待办认领、异步作业、备份、双人复核四组接口，界面一个入口都没有。
+G11 用「804 个测试通过」验收，测试全绿但运营点不到——**接口存在 ≠ 能力可用**。
+
+| 能力 | 接线位置 | 关键实现 |
+|---|---|---|
+| 待办认领/完成/退回 | `pages/todos.js` + 待办页行内按钮 | 后端 `items[].task_state` 本来就有，前端此前没渲染；完成后移入「已完成」筛选 |
+| 异步同步 | `pages/sync.js` `runSyncAsync` | `POST /sync/async` 拿 job_id，2 秒轮询 `/jobs/{id}`；**不画百分比**（后端没有逐行进度，画就是骗人） |
+| 数据库备份 | `pages/settings.js` + 设置页「数据库备份」面板 | 清单/创建/校验/下载；下载走 `?token=`，不新开下载通道 |
+| 双人复核 | `pages/approvals.js`（新页，治理与系统组） | 发布/回滚改走 `POST /approvals/prepare`；待我确认列表排除本人提交 |
+
+**顺手修掉的三个既有缺陷**
+
+1. `pages/warehouse.js` 与 `pages/versions.js` 都导出 `statusLabel`，`main.js` 按顺序 spread，
+   仓储那个在后 → 版本表状态一直显示 `published` 原文。已改名 `warehouseStatusLabel`，
+   并由 `test_g11_ui2_wiring.py::test_no_duplicate_label_helpers` 上锁。
+2. 设置页原文案「数据每周自动备份一次」——全仓没有任何定时任务（`services/` 与 `main.py` 零 scheduler）。
+   改为实话：备份只能手动点。
+3. 审计表「时间」列直接渲染 ISO 原文（带 6 位微秒）、「对象」列打印内部 `todo_key`（`website_queue`）；
+   数据源列表打印本机绝对路径。均改为 `fmtTime` / `auditEntityLabel` / `baseName`（路径进 title）。
+
+**双人复核的边界（写在界面里，不藏着）**：只有一个账号时没人能复核，发布会被卡住。
+直连端点 `POST /versions/{y}/publish|rollback` 仍存在（脚本与既有测试在用），
+界面已不提供入口；要彻底封死需后端加开关，属破坏性变更，单独立项。

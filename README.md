@@ -239,9 +239,10 @@ python scripts/manage_data.py rollback 2026                 # 回滚到历史版
 ```bash
 # 后端：pytest（FastAPI TestClient，无需起服务）
 cd backend && pip install -r requirements.lock -r requirements-dev.txt && pytest -q
-# 期望：810 passed / 1 skipped（API / 落库 / 管理端 / 数据版本 / 批量核验 / 输入校验 / CORS /
+# 期望：820 passed / 1 skipped（API / 落库 / 管理端 / 数据版本 / 批量核验 / 输入校验 / CORS /
 #       内容可溯 / 等位分 / 院校推荐 / 专业组 / 登录限流锁定 / 校线导入 / 可观测与备份 /
-#       维护闭环 G11 / 界面可读性门禁 G11-UI1 / 回归用例 / 结论页）；覆盖率门禁 80%（实测 83.65%）
+#       维护闭环 G11 / 界面可读性门禁 G11-UI1 / 界面接线门禁 G11-UI2 / 回归用例 / 结论页）；
+#       覆盖率门禁 80%（实测 83.66%）
 # 注意：必须按 requirements-dev.txt 装工具链（pytest 钉 8.x、pytest-cov 钉 5–6.x）。
 #       直接用系统 python 可能装到 pytest 9 + 无 pytest-cov，导致本地门禁口径与 CI 不同。
 

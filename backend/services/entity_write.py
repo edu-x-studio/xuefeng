@@ -71,6 +71,80 @@ def dispatch(
             operator=operator,
         )
 
+    if key == "volunteer":
+        # G11-B3：志愿数上限是逐省地基口径（权威 doc），行内字段真实可编辑。
+        # 注意 volunteer_limits._load() 优先读 volunteer_limits_official（官方版），
+        # 必须写「当前生效」的 namespace，否则写普通版读不到（真源分裂陷阱）。
+        from services import authoritative as AUTH
+        from services import volunteer_limits as VL
+
+        namespace = (
+            "volunteer_limits_official"
+            if VL.is_official_source()
+            else "volunteer_limits"
+        )
+        doc = AUTH.doc(namespace) or {}
+        provinces = dict(doc.get("provinces") or {})
+        province = str(entity_id)
+        cur = dict(provinces.get(province) or {})
+        updated = False
+        for field in ("mode", "undergrad", "junior"):
+            if field in payload:
+                value = payload[field]
+                cur[field] = int(value) if field in ("undergrad", "junior") else str(value)
+                updated = True
+        if not updated and province not in provinces:
+            return {"ok": False, "error": f"未找到志愿数记录：{province}，且无字段可写"}
+        provinces[province] = cur
+        new_doc = dict(doc)
+        new_doc["provinces"] = provinces
+        saved = AUTH.put(
+            namespace,
+            new_doc,
+            operator=operator,
+            reason=reason or f"志愿数上限 {province} 维护",
+            action="patch",
+        )
+        if hasattr(VL, "_CACHE"):
+            VL._CACHE.clear()
+        return {
+            "ok": True,
+            "dataset": f"auth:{namespace}",
+            "field": "provinces",
+            "entity": province,
+            **saved,
+        }
+
+    if key == "exam_authority":
+        # G11-B3：考试院来源是地基口径（权威 doc），逐省编辑后写回 + 失效缓存。
+        # payload: {authority?, home?}，entity_id = 省份名（与注册表 pk 一致）
+        from services import authoritative as AUTH
+        from services import exam_authorities as EA
+
+        doc = AUTH.doc("exam_authorities") or {}
+        provinces = dict(doc.get("provinces") or {})
+        province = str(entity_id)
+        cur = dict(provinces.get(province) or {})
+        updated = False
+        for field in ("authority", "home"):
+            if field in payload:
+                cur[field] = str(payload[field])
+                updated = True
+        if not updated and province not in provinces:
+            return {"ok": False, "error": f"未找到考试院来源：{province}，且无字段可写"}
+        provinces[province] = cur
+        new_doc = dict(doc)
+        new_doc["provinces"] = provinces
+        saved = AUTH.put(
+            "exam_authorities",
+            new_doc,
+            operator=operator,
+            reason=reason or f"考试院来源 {province} 维护",
+            action="patch",
+        )
+        EA.invalidate_cache()
+        return {"ok": True, "dataset": "auth:exam_authorities", "field": "provinces", "entity": province, **saved}
+
     if key not in ("opinion", "diagnose", "resource", "content_source"):
         return {"ok": False, "error": f"实体 {key} 不支持在线{mode}，请使用对应作业入口"}
 

@@ -384,7 +384,8 @@ ENTITIES.update(
             "label": "志愿数上限",
             "domain": "rule",
             "pk": "province",
-            "actions": ["view", "trace"],
+            # G11-B3：逐省字段真实可编辑（走权威 doc 写 + 审计），不再是只读视图
+            "actions": ["view", "edit", "trace"],
             "provenance": {"tier": "data_source", "url": "", "sha": ""},
             "loader": _volunteer_rows,
         },

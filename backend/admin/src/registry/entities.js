@@ -173,7 +173,7 @@ export const ENTITY_UI = {
       { field: 'data_source', label: '来源', width: 100, renderer: 'provenance' },
     ],
     filters: [{ field: 'q', label: '搜索省份', type: 'input' }],
-    actions: ['view', 'trace'],
+    actions: ['view', 'edit', 'trace'],
     tabs: [{ key: 'base', label: '基本信息' }, { key: 'suggest', label: '冲稳保建议' }, { key: 'log', label: '变更历史' }],
   },
   major_group: {

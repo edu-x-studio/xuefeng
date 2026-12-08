@@ -319,9 +319,9 @@ function openSource(u: string) {
 <style scoped>
 .page { padding: 24rpx 24rpx 80rpx; min-height: 100vh; background: var(--xf-bg); }
 
-/* 吸顶条件条 */
+/* 吸顶条件条：z-index 低于 wd-picker 弹窗遮罩默认 15，避免弹出选择器时浮在遮罩上不被变暗 */
 .sticky-bar {
-  position: sticky; top: 0; z-index: 20;
+  position: sticky; top: 0; z-index: 10;
   display: flex; align-items: center; justify-content: space-between;
   margin: -24rpx -24rpx 20rpx; padding: 18rpx 24rpx;
   background: var(--xf-surface);

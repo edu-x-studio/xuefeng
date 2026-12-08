@@ -140,7 +140,8 @@ onShow(async () => {
 .hero { padding: 16rpx 8rpx 16rpx; }
 .h1 { font-size: 40rpx; font-weight: 700; color: var(--xf-gold); }
 .sub { display: block; margin-top: 10rpx; font-size: 24rpx; color: var(--xf-text-3); line-height: 1.6; }
-.segbar { position: sticky; top: 0; z-index: 30; display: flex; gap: 8rpx; margin: 0 -24rpx 20rpx; padding: 12rpx 24rpx; background: var(--xf-surface); border-bottom: 1rpx solid var(--xf-line); backdrop-filter: blur(8px); }
+/* z-index 必须低于 wd-picker 弹窗遮罩（默认 15），否则弹出选择器时吸顶栏浮在遮罩之上不被变暗 */
+.segbar { position: sticky; top: 0; z-index: 10; display: flex; gap: 8rpx; margin: 0 -24rpx 20rpx; padding: 12rpx 24rpx; background: var(--xf-surface); border-bottom: 1rpx solid var(--xf-line); backdrop-filter: blur(8px); }
 .segbar-item { flex: 1; text-align: center; padding: 14rpx 0; min-height: 76rpx; display: flex; align-items: center; justify-content: center; font-size: 25rpx; color: var(--xf-text-3); border-radius: var(--xf-r-sm); border: 1rpx solid transparent; }
 .segbar-item.on { color: var(--xf-gold); font-weight: 600; background: var(--xf-gold-soft); border-color: var(--xf-gold); }
 </style>

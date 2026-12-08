@@ -25,6 +25,7 @@ from schemas.admin import (
     TodoGroup,
     TodoItem,
     TodoSummary,
+    TodoTaskState,
 )
 from schemas.common import ErrorBody, ErrorOut, PageMeta
 from schemas.health import HealthOut
@@ -43,6 +44,7 @@ __all__ = [
     "TodoGroup",
     "TodoItem",
     "TodoSummary",
+    "TodoTaskState",
     "UniversityOut",
     "UniversityPage",
 ]

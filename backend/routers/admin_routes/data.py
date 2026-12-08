@@ -222,11 +222,23 @@ def sync_targets(admin: dict = Depends(auth.require_admin)) -> dict[str, Any]:
 
 @router.post("/sync")
 def sync(req: SyncRequest, admin: dict = Depends(require_action("sync", ready=True))) -> dict[str, Any]:
-    """执行同步。seed 类直接播种；pipeline 类先跑 ingest/build 脚本再播种，逐个目标留痕。"""
+    """执行同步（同步版，兼容既有调用）。seed 直接播种；pipeline 先跑脚本再播种。"""
     result = DS.run(req.targets, force=req.force, refresh=req.refresh, operator=admin["username"])
     if not result.get("ok") and not result.get("results"):
         raise HTTPException(status_code=400, detail=result.get("error") or "未指定有效同步目标")
     return result
+
+
+@router.post("/sync/async")
+def sync_async(
+    req: SyncRequest, admin: dict = Depends(require_action("sync", ready=True))
+) -> dict[str, Any]:
+    """G11-B5：异步同步——立即返回 job_id，后台线程执行，用 /jobs/{id} 查进度。"""
+    from services import jobs as JOBS
+
+    return JOBS.submit_sync(
+        req.targets, force=req.force, refresh=req.refresh, operator=admin["username"]
+    )
 
 
 @router.get("/universities")

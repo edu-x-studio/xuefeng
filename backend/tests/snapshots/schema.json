@@ -2418,6 +2418,75 @@
    ],
    "uniques": []
   },
+  "todo_tasks": {
+   "columns": [
+    {
+     "name": "assignee",
+     "nullable": false,
+     "type": "VARCHAR(64)"
+    },
+    {
+     "name": "comment",
+     "nullable": false,
+     "type": "TEXT"
+    },
+    {
+     "name": "created_at",
+     "nullable": false,
+     "type": "DATETIME"
+    },
+    {
+     "name": "due_at",
+     "nullable": true,
+     "type": "DATETIME"
+    },
+    {
+     "name": "id",
+     "nullable": false,
+     "type": "INTEGER"
+    },
+    {
+     "name": "result",
+     "nullable": false,
+     "type": "TEXT"
+    },
+    {
+     "name": "status",
+     "nullable": false,
+     "type": "VARCHAR(16)"
+    },
+    {
+     "name": "todo_key",
+     "nullable": false,
+     "type": "VARCHAR(128)"
+    },
+    {
+     "name": "updated_at",
+     "nullable": false,
+     "type": "DATETIME"
+    }
+   ],
+   "indexes": [
+    {
+     "columns": [
+      "status"
+     ],
+     "name": "ix_todo_tasks_status",
+     "unique": false
+    },
+    {
+     "columns": [
+      "todo_key"
+     ],
+     "name": "ix_todo_tasks_todo_key",
+     "unique": true
+    }
+   ],
+   "primary_key": [
+    "id"
+   ],
+   "uniques": []
+  },
   "universities": {
    "columns": [
     {

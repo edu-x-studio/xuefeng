@@ -738,3 +738,26 @@ class GlossaryEdge(Base):
     relation: Mapped[str] = mapped_column(String(32), default="")
     sort_order: Mapped[int] = mapped_column(Integer, default=0)  # 种子原始顺序
     __table_args__ = (UniqueConstraint("source", "target", "relation", name="uq_glossary_edge"),)
+
+
+class TodoTask(Base):
+    """G11-B5：待办任务化状态（认领/流转/闭环）。
+
+    待办的计算项（缺口/异常）仍由 admin_todos 动态聚合；本表只承载「人对任务」
+    的状态：认领人、处理状态、结果、备注、截止时间。todo_key 对应计算项的 id。
+    计算项消失后记录保留，供审计追溯。
+    """
+
+    __tablename__ = "todo_tasks"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    todo_key: Mapped[str] = mapped_column(String(128), unique=True, index=True)
+    assignee: Mapped[str] = mapped_column(String(64), default="")
+    status: Mapped[str] = mapped_column(String(16), default="open", index=True)  # open/claimed/done/reopened
+    result: Mapped[str] = mapped_column(Text, default="")
+    comment: Mapped[str] = mapped_column(Text, default="")
+    due_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=_now, onupdate=_now
+    )

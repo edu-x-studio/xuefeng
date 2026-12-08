@@ -53,6 +53,17 @@ class EntityPage(BaseModel):
     error: str | None = None
 
 
+class TodoTaskState(BaseModel):
+    """G11-B5：人对任务的状态（认领/完成/退回）。"""
+
+    assignee: str = ""
+    status: str = "open"
+    result: str = ""
+    comment: str = ""
+    due_at: str | None = None
+    updated_at: str | None = None
+
+
 class TodoItem(BaseModel):
     """一条待办卡片。"""
 
@@ -64,6 +75,7 @@ class TodoItem(BaseModel):
     count: int = 0
     action: dict[str, Any] = {}
     legacy_action: dict[str, Any] = {}
+    task_state: TodoTaskState | None = None
 
 
 class TodoSummary(BaseModel):

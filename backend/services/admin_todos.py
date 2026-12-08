@@ -325,6 +325,18 @@ def _collect(errors: list[dict]) -> list[dict]:
 def overview() -> dict:
     errors: list[dict] = []
     items = _collect(errors)
+    # G11-B5：合并人对任务的状态（认领/完成/退回）。计算项仍动态生成，
+    # 任务状态由 todo_tasks 表承载，计算项消失后不残留假待办。
+    try:
+        from services import todo_tasks as TT
+
+        states = TT.states()
+        for item in items:
+            state = states.get(item["id"])
+            if state:
+                item["task_state"] = state
+    except Exception:  # noqa: BLE001 - 任务状态不可用时退化为纯计算视图
+        pass
     counts = {"error": 0, "warning": 0, "info": 0}
     for item in items:
         counts[item["level"]] = counts.get(item["level"], 0) + 1

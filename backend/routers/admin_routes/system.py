@@ -346,12 +346,60 @@ def admin_audit_actions(
 
 @router.get("/todos", response_model=TodoBoard, response_model_exclude_unset=True)
 def admin_todos(admin: dict = Depends(auth.require_admin)) -> dict[str, Any]:
-    """今日待办：只读聚合地基/身份/源文件/军校/同步/资产缺口，单源失败降级。"""
+    """今日待办：聚合地基/身份/源文件缺口 + 人对任务的状态（G11-B5）。"""
     from services import admin_todos as TODOS
 
     return TODOS.overview()
 
 
+@router.post("/todos/{todo_key}/claim")
+def claim_todo(
+    todo_key: str, req: dict, admin: dict = Depends(require_action("edit", ready=True))
+) -> dict[str, Any]:
+    """G11-B5：认领待办（assignee 来自请求，操作人来自登录态）。"""
+    from services import todo_tasks as TT
+
+    return TT.claim(todo_key, (req or {}).get("assignee", ""), admin["username"])
+
+
+@router.post("/todos/{todo_key}/complete")
+def complete_todo(
+    todo_key: str, req: dict | None = None, admin: dict = Depends(require_action("edit", ready=True))
+) -> dict[str, Any]:
+    """G11-B5：完成待办（结果留痕）。"""
+    from services import todo_tasks as TT
+
+    return TT.complete(todo_key, (req or {}).get("result", ""), admin["username"])
+
+
+@router.post("/todos/{todo_key}/reopen")
+def reopen_todo(
+    todo_key: str, req: dict | None = None, admin: dict = Depends(require_action("edit", ready=True))
+) -> dict[str, Any]:
+    """G11-B5：退回已完成任务。"""
+    from services import todo_tasks as TT
+
+    return TT.reopen(todo_key, (req or {}).get("reason", ""), admin["username"])
+
+
+@router.post("/todos/{todo_key}/comment")
+def comment_todo(
+    todo_key: str, req: dict, admin: dict = Depends(require_action("edit", ready=True))
+) -> dict[str, Any]:
+    """G11-B5：备注待办。"""
+    from services import todo_tasks as TT
+
+    return TT.comment(todo_key, (req or {}).get("comment", ""), admin["username"])
+
+
 @router.get("/jobs")
 def list_jobs(limit: int = 20, admin: dict = Depends(auth.require_admin)) -> dict[str, Any]:
     return {"ok": True, "rows": repo.recent_jobs(limit)}
+
+
+@router.get("/jobs/{job_id}")
+def job_detail(job_id: int, admin: dict = Depends(auth.require_admin)) -> dict[str, Any]:
+    """G11-B5：异步作业进度查询（含 running/success/failed + 行数统计）。"""
+    from services import jobs as JOBS
+
+    return JOBS.job_status(job_id)

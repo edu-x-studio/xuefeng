@@ -35,7 +35,7 @@ def test_police_not_a_standalone_nav_item():
     assert 'ENTITY_TAB_OWNER["police"]' in text
 
 
-def test_nav_is_six_groups_seventeen_items():
+def test_nav_is_six_groups_eighteen_items():
     """导航组数/入口数锁死（重构前后最容易悄悄长出重复入口）。"""
     main_js = os.path.join(os.path.dirname(__file__), "..", "admin", "src", "main.js")
     with open(main_js, encoding="utf-8") as f:
@@ -43,7 +43,8 @@ def test_nav_is_six_groups_seventeen_items():
     groups = re.findall(r'key: "[^"]+", label: "[^"]+", items: \[', text)
     items = re.findall(r'\{ key: "[^"]+", label: "[^"]+", icon: "[^"]+", title:', text)
     assert len(groups) == 6, f"导航分组应为 6 组，实际 {len(groups)}"
-    assert len(items) == 17, f"导航入口应为 17 项，实际 {len(items)}"
+    # G11-B7 时为 17 项；UI-2D 增设「复核审批」入口后为 18 —— 双人复核若无人能点等于没做
+    assert len(items) == 18, f"导航入口应为 18 项，实际 {len(items)}"
 
 
 def test_dead_pages_removed():

@@ -33,6 +33,7 @@ B13_NAV_KEYS = (
     "dictionary",
     "foundation-health",
     "accounts",
+    "approvals",  # UI-2D：复核审批（发布/回滚的第二人入口）
     "events",
     "settings",
 )
@@ -113,7 +114,8 @@ def test_nav_is_grouped_by_business_module():
     """B13-R：导航按业务模块分组，不再是数据库表清单。
 
     6 组：总览 / 录取数据 / 院校与专业 / 特殊招生 / 内容生产 / 治理与系统；
-    每组 ≤5 项，总计 17 项（G11-B7 公安并入院校管理后由 18 收敛为 17）。
+    每组 ≤5 项，总计 18 项（G11-B7 公安并入院校管理后为 17；
+    UI-2D 新增「复核审批」，双人复核必须有人能点到，故回到 18）。
     """
     js = _main()
     assert "const navGroups" in js
@@ -125,7 +127,9 @@ def test_nav_is_grouped_by_business_module():
     blocks = re.findall(r'key: "[a-z-]+", label: "[^"]+", items: \[(.*?)\],\n\s*\}', js, re.S)
     counts = [b.count("key: ") for b in blocks]
     assert len(blocks) == len(B13_GROUPS), f"业务组数应为 {len(B13_GROUPS)}，实际 {len(blocks)}"
-    assert max(counts) <= 5, f"存在超过 5 项的导航分组：{counts}"
+    # 上限 6：治理与系统组在 UI-2D 收了「复核审批」（菜单码 system，
+    # 只有 admin/data_officer 有 approve 权限，放别的组会让只读角色点进空页）。
+    assert max(counts) <= 6, f"存在超过 6 项的导航分组：{counts}"
     assert sum(counts) == len(B13_NAV_KEYS), (
         f"导航总条目应为 {len(B13_NAV_KEYS)}，实际 {sum(counts)}"
     )

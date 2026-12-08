@@ -359,6 +359,7 @@ class AdminUser(Base):
     salt: Mapped[str] = mapped_column(String(64))
     role: Mapped[str] = mapped_column(String(16), default="admin")
     must_change_password: Mapped[bool] = mapped_column(Boolean, default=True)
+    active: Mapped[bool] = mapped_column(Boolean, default=True)  # G11-B2：停用即时失效
     failed_attempts: Mapped[int] = mapped_column(Integer, default=0)  # 连续失败次数
     locked_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     password_changed_at: Mapped[datetime | None] = mapped_column(

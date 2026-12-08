@@ -13,7 +13,28 @@ from __future__ import annotations
 
 from typing import Any
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
+
+
+class AccountCreate(BaseModel):
+    """G11-B2：新建账号。"""
+
+    username: str = Field(min_length=1, max_length=64)
+    password: str = Field(min_length=8)
+    role: str = "operator"
+
+
+class AccountPatch(BaseModel):
+    """G11-B2：停用/启用、改角色（均可选）。"""
+
+    active: bool | None = None
+    role: str | None = None
+
+
+class AccountReset(BaseModel):
+    """G11-B2：管理员重置他人密码。"""
+
+    password: str = Field(min_length=8)
 
 
 class EntityPage(BaseModel):

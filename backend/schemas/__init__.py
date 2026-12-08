@@ -16,12 +16,24 @@
 
 from __future__ import annotations
 
-from schemas.admin import EntityPage, TodoBoard, TodoGroup, TodoItem, TodoSummary
+from schemas.admin import (
+    AccountCreate,
+    AccountPatch,
+    AccountReset,
+    EntityPage,
+    TodoBoard,
+    TodoGroup,
+    TodoItem,
+    TodoSummary,
+)
 from schemas.common import ErrorBody, ErrorOut, PageMeta
 from schemas.health import HealthOut
 from schemas.school import UniversityOut, UniversityPage
 
 __all__ = [
+    "AccountCreate",
+    "AccountPatch",
+    "AccountReset",
     "EntityPage",
     "ErrorBody",
     "ErrorOut",

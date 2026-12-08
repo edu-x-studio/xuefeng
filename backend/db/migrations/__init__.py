@@ -20,6 +20,7 @@ from . import (
     m005_school_lines,
     m006_employment_reports,
     m007_majors,
+    m008_admin_active,
 )
 from ._common import (
     META_TABLE,
@@ -38,6 +39,7 @@ STEPS = [
     (m005_school_lines.VERSION, m005_school_lines.NAME, m005_school_lines.apply),
     (m006_employment_reports.VERSION, m006_employment_reports.NAME, m006_employment_reports.apply),
     (m007_majors.VERSION, m007_majors.NAME, m007_majors.apply),
+    (m008_admin_active.VERSION, m008_admin_active.NAME, m008_admin_active.apply),
 ]
 
 

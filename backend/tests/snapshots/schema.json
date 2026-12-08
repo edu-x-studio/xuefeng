@@ -3,6 +3,11 @@
   "admin_users": {
    "columns": [
     {
+     "name": "active",
+     "nullable": false,
+     "type": "BOOLEAN"
+    },
+    {
      "name": "created_at",
      "nullable": false,
      "type": "DATETIME"

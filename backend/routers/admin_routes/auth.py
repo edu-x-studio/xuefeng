@@ -2,6 +2,8 @@
 
 from typing import Any
 
+from schemas import AccountCreate, AccountPatch, AccountReset
+
 from ._common import (  # noqa: F401
     ACQ,
     DBC,
@@ -62,6 +64,7 @@ from ._common import (  # noqa: F401
     _pending_sync,
     _pool_filter,
     _source_signatures,
+    require_action,
     auth,
     contextlib,
     csv,
@@ -137,19 +140,45 @@ def change_password(
 
 @router.get("/accounts")
 def accounts(admin: dict = Depends(auth.require_admin)) -> dict[str, Any]:
-    with session_scope() as s:
-        rows = s.scalars(select(AdminUser)).all()
-        return {
-            "ok": True,
-            "rows": [
-                {
-                    "id": u.id,
-                    "username": u.username,
-                    "role": u.role,
-                    "must_change_password": u.must_change_password,
-                    "last_login_at": u.last_login_at.isoformat() if u.last_login_at else None,
-                    "created_at": u.created_at.isoformat() if u.created_at else None,
-                }
-                for u in rows
-            ],
-        }
+    """账号清单（含启用状态）：读服务层，字段口径与写接口一致。"""
+    from services import accounts as ACC
+
+    return {"ok": True, "rows": ACC.list_accounts()}
+
+
+@router.post("/accounts")
+def create_account(
+    req: AccountCreate, admin: dict = Depends(require_action("account_manage", ready=True))
+) -> dict[str, Any]:
+    """G11-B2：新建账号（强制首次登录改密），写 data_changes 审计。"""
+    from services import accounts as ACC
+
+    return {"ok": True, **ACC.create_account(req.username, req.password, req.role, admin["username"])}
+
+
+@router.patch("/accounts/{account_id}")
+def update_account(
+    account_id: int,
+    req: AccountPatch,
+    admin: dict = Depends(require_action("account_manage", ready=True)),
+) -> dict[str, Any]:
+    """G11-B2：停用/启用、改角色；禁止停用或降级自己。"""
+    from services import accounts as ACC
+
+    payload = req.model_dump(exclude_unset=True)
+    return {
+        "ok": True,
+        **ACC.update_account(account_id, payload, admin["username"], admin["username"]),
+    }
+
+
+@router.post("/accounts/{account_id}/reset-password")
+def reset_account_password(
+    account_id: int,
+    req: AccountReset,
+    admin: dict = Depends(require_action("account_manage", ready=True)),
+) -> dict[str, Any]:
+    """G11-B2：管理员重置他人密码（旧令牌失效 + 强制改密）。"""
+    from services import accounts as ACC
+
+    return {"ok": True, **ACC.reset_password(account_id, req.password, admin["username"])}

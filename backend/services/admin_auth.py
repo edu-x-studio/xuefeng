@@ -133,6 +133,9 @@ def require_admin(authorization: str | None = Header(default=None)) -> dict:
         user = s.scalar(select(AdminUser).where(AdminUser.username == username))
         if user is None:
             raise HTTPException(status_code=401, detail="账号不存在或已停用")
+        # G11-B2：停用即时生效——每请求查库，存量令牌在停用的那一刻作废
+        if not user.active:
+            raise HTTPException(status_code=401, detail="账号已停用，请联系管理员")
         current = password_stamp(user)
         # G10：角色以库为准。历史上角色取自令牌，管理员被降权后旧令牌仍按 admin 放行
         # 到过期（默认 12 小时）——这是一个真实的越权窗口。

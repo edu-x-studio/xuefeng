@@ -2307,14 +2307,24 @@
         <section v-if="page === 'accounts'" class="page">
           <div class="panel">
             <div class="panel-head">
-              <div><h3>后台账号</h3><p>账号清单、角色与最近登录时间（不含密码）</p></div>
-              <el-button size="small" :loading="accountsLoading" @click="loadAccounts">刷新</el-button>
+              <div><h3>后台账号</h3><p>账号清单、启停状态、角色与最近登录时间（不含密码）</p></div>
+              <div>
+                <el-button size="small" type="primary" @click="showCreate = true">新建账号</el-button>
+                <el-button size="small" :loading="accountsLoading" @click="loadAccounts">刷新</el-button>
+              </div>
             </div>
             <el-table :data="accountRows" size="small" border v-loading="accountsLoading">
               <el-table-column prop="username" label="账号" min-width="140"></el-table-column>
               <el-table-column label="角色" width="110">
                 <template #default="s">
                   <el-tag size="small" :type="roleTag(s.row.role)" effect="plain">{{ roleLabel(s.row.role) }}</el-tag>
+                </template>
+              </el-table-column>
+              <el-table-column label="状态" width="90" align="center">
+                <template #default="s">
+                  <el-tag size="small" :type="s.row.active === false ? 'danger' : 'success'" effect="plain">
+                    {{ s.row.active === false ? '已停用' : '启用' }}
+                  </el-tag>
                 </template>
               </el-table-column>
               <el-table-column label="强制改密" width="100" align="center">
@@ -2330,9 +2340,34 @@
               <el-table-column label="创建时间" min-width="170">
                 <template #default="s">{{ fmtTime(s.row.created_at) }}</template>
               </el-table-column>
+              <el-table-column label="操作" width="250" fixed="right">
+                <template #default="s">
+                  <el-button link type="primary" size="small" @click="changeRole(s.row)">改角色</el-button>
+                  <el-button link type="warning" size="small" @click="resetPassword(s.row)">重置密码</el-button>
+                  <el-button link :type="s.row.active === false ? 'success' : 'danger'" size="small" @click="toggleActive(s.row)">
+                    {{ s.row.active === false ? '启用' : '停用' }}
+                  </el-button>
+                </template>
+              </el-table-column>
             </el-table>
             <el-empty v-if="!accountRows.length && !accountsLoading" description="暂无账号数据" :image-size="60"></el-empty>
           </div>
+
+          <el-dialog v-model="showCreate" title="新建后台账号" width="440px">
+            <el-form label-width="90px" @submit.prevent="createAccount">
+              <el-form-item label="账号"><el-input v-model="createForm.username" placeholder="1-64 字符"></el-input></el-form-item>
+              <el-form-item label="初始密码"><el-input v-model="createForm.password" type="password" placeholder="至少 8 位，首次登录须改"></el-input></el-form-item>
+              <el-form-item label="角色">
+                <el-select v-model="createForm.role" style="width:100%">
+                  <el-option v-for="o in ROLE_OPTIONS" :key="o.value" :label="o.label" :value="o.value"></el-option>
+                </el-select>
+              </el-form-item>
+            </el-form>
+            <template #footer>
+              <el-button @click="showCreate = false">取消</el-button>
+              <el-button type="primary" :loading="creating" @click="createAccount">创建</el-button>
+            </template>
+          </el-dialog>
 
           <div class="panel" style="margin-top:16px">
             <div class="panel-head">

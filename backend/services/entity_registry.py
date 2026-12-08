@@ -225,9 +225,26 @@ def _volunteer_rows():
 
 
 def _major_group_rows():
-    """院校专业组：复用 major_groups 服务的院校列表（按省）。"""
-    doc = _auth("exam_authorities", "provinces", {})
-    rows = [{"province": p, "mode": "3+1+2", "groups": 0, "data_source": "official"} for p in doc]
+    """院校专业组：按省统计真实有专业组口径的院校数（G11-B4 去占位）。
+
+    旧实现把 ``groups`` 恒填 0，前端显示的是假数据。这里从 major_groups
+    权威数据源按省聚合院校数——这是"该省专业组覆盖面"的真实代理指标。
+    """
+    from collections import Counter
+
+    from services import major_groups as MG
+
+    by_name, _ = MG._load()
+    counts = Counter(u.get("province") for u in by_name.values() if u.get("province"))
+    rows = [
+        {
+            "province": p,
+            "mode": "3+1+2",
+            "groups": int(counts.get(p, 0)),  # 真实院校数，非占位 0
+            "data_source": "official",
+        }
+        for p in sorted(counts)
+    ]
     return rows, len(rows)
 
 
@@ -258,15 +275,56 @@ def _school_graph_rows():
 
 
 def _rank_rows():
-    idx = _auth("rank_tables", "years", [])
-    rows = [{"year": int(y), "provinces": 0, "data_source": "official"} for y in idx]
+    """一分一段：按年聚合真实 rank_segments 表的省份数/分段数（G11-B4 去占位）。"""
+    from sqlalchemy import func, select
+
+    from db.database import session_scope
+    from db.models import RankSegment
+
+    try:
+        with session_scope() as s:
+            agg = s.execute(
+                select(
+                    RankSegment.year,
+                    func.count(func.distinct(RankSegment.province)).label("provinces"),
+                    func.count(RankSegment.id).label("segments"),
+                )
+                .group_by(RankSegment.year)
+                .order_by(RankSegment.year.desc())
+            ).all()
+        rows = [
+            {
+                "year": int(r.year),
+                "provinces": int(r.provinces),
+                "segments": int(r.segments),
+                "data_source": "official",
+            }
+            for r in agg
+        ]
+    except Exception:  # noqa: BLE001 - 无库时给空视图
+        rows = []
     return rows, len(rows)
 
 
 def _equiv_rows():
-    """等位分：复用 equiv_score 的可用年份（按省聚合）。"""
+    """等位分：按省列出真实可用年份（G11-B4 去占位，来自 equiv_score 真实锚点）。
+
+    只探测物理类（默认主科类），避免 31 省 × 多科类反复 curve 计算拖慢列表页。
+    """
+    from services import equiv_score as ES
+
     prov = _auth("exam_authorities", "provinces", {})
-    rows = [{"province": p, "years": "", "data_source": "derived"} for p in prov]
+    rows = []
+    for p in prov:
+        years = ES.available_years(p, "物理类")
+        rows.append(
+            {
+                "province": p,
+                "years": ", ".join(str(y["year"]) for y in years),
+                "year_count": len(years),
+                "data_source": "derived",
+            }
+        )
     return rows, len(rows)
 
 

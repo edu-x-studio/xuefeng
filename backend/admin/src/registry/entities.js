@@ -180,7 +180,7 @@ export const ENTITY_UI = {
     columns: [
       { field: 'province', label: '省份', width: 100 },
       { field: 'mode', label: '选科模式', width: 110 },
-      { field: 'groups', label: '专业组数', width: 100 },
+      { field: 'groups', label: '覆盖院校数', width: 110 },
       { field: 'data_source', label: '来源', width: 100, renderer: 'provenance' },
     ],
     filters: [{ field: 'q', label: '搜索省份', type: 'input' }],

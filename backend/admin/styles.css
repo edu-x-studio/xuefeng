@@ -461,6 +461,26 @@ html, body {
 .todo-row-main { flex: 1; min-width: 0; }
 .todo-row-main b { display: block; font-size: 13.5px; font-weight: 500; }
 .todo-row-main span { display: block; font-size: 12.5px; color: var(--muted); margin-top: 1px; }
+/* 任务状态与动作（UI-2A）：状态独立一行，动作按钮不与「去处理」抢位置 */
+.todo-row-main .todo-state { color: var(--muted); }
+.todo-actions { display: flex; align-items: center; gap: 6px; flex: none; }
+.todo-actions .el-button + .el-button { margin-left: 0; }
+.todo-filter {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 12px; margin-bottom: 12px;
+}
+.dialog-lead { font-size: 13.5px; color: var(--ink); margin: 0 0 10px; font-weight: 500; }
+/* 异步作业实时状态（UI-2B） */
+.job-live {
+  margin-top: 12px; padding: 12px 14px; border: 1px solid var(--line);
+  border-radius: 9px; background: #fbfcff;
+}
+.job-live-head { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; }
+.job-live-head b { font-size: 13.5px; font-weight: 500; }
+.job-live-result { display: flex; flex-direction: column; gap: 3px; margin-top: 8px; font-size: 13px; }
+/* 备份面板工具条（UI-2C） */
+.backup-actions { display: flex; align-items: center; gap: 8px; flex: none; }
+.backup-actions .hint { margin: 0; }
 
 /* 实体工作台 */
 .entity-switch { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }

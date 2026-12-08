@@ -9,6 +9,7 @@ import { useTodos } from "./pages/todos.js";
 import { useUniversities } from "./pages/universities.js";
 import { useBaselines } from "./pages/baselines.js";
 import { useVersions } from "./pages/versions.js";
+import { useApprovals } from "./pages/approvals.js";
 import { useSync } from "./pages/sync.js";
 import { useSchoolLines } from "./pages/school-lines.js";
 import { useRankSync } from "./pages/rank-sync.js";
@@ -83,6 +84,7 @@ const app = createApp({
           { key: "dictionary", label: "数据字典", icon: "database", title: "数据字典", desc: "枚举、常量、口径统一视图（6 类 26 项），代码常量只读、权威源项可编辑留审计" },
           { key: "foundation-health", label: "地基体检", icon: "database", title: "地基体检", desc: "九类地基覆盖、采集进度与数据血统" },
           { key: "accounts", label: "账号审计", icon: "settings", title: "账号与登录审计", desc: "账号清单、角色与最近登录审计" },
+          { key: "approvals", label: "复核审批", icon: "settings", title: "复核审批", desc: "发布与回滚需两人确认：提议人提交，第二人在这里通过后才执行" },
           { key: "events", label: "查询日志", icon: "list", title: "查询日志", desc: "匿名记录核验与检索调用" },
           { key: "settings", label: "系统设置", icon: "settings", title: "系统设置", desc: "账号安全、运行环境、健康与审计" },
         ],
@@ -219,6 +221,7 @@ const app = createApp({
     const oa = useOfficialAssets();
     const events = useEvents();
     const accounts = useAccounts();
+    const approvals = useApprovals();
     const settings = useSettings();
 
     // 系统视图：健康 + 审计聚合
@@ -258,6 +261,7 @@ const app = createApp({
         if (page.value === "source-archive") await sa.loadSourceArchive();
         if (page.value === "events") await events.loadEvents();
         if (page.value === "accounts") await accounts.reload();
+        if (page.value === "approvals") await approvals.loadApprovals();
       } catch (e) {
         ElMessage.error(e.message);
       } finally {
@@ -319,6 +323,7 @@ const app = createApp({
       if (real === "military-verify") { militaryVerify.loadMilitary(); militaryVerify.loadMilScores(); }
       if (real === "official-assets") oa.loadOfficialAssets();
       if (real === "accounts") accounts.reload();
+      if (real === "approvals") approvals.loadApprovals();
       window.scrollTo({ top: 0, behavior: "smooth" });
     }
 
@@ -400,8 +405,10 @@ const app = createApp({
     // 模块功能区通用提示：无专用端点的动作诚实标注，不假装成功
     function notify(msg) { ElMessage.info(msg); }
 
-    function fmtTime(iso) {
-      if (!iso) return "—";
+    // 界面上只给文件名，绝对路径放 title 里——业务人员不需要看本机目录结构
+    const baseName = (p) => String(p || "").split(/[\\/]/).pop() || "—";
+
+    function fmtTime(iso) {      if (!iso) return "—";
       const d = new Date(iso);
       if (Number.isNaN(d.getTime())) return "—";
       const p = (n) => String(n).padStart(2, "0");
@@ -427,10 +434,27 @@ const app = createApp({
     };
     const auditActionLabel = (a) => AUDIT_ACTION[a] || a;
     const auditDatasetLabel = (d) => AUDIT_DATASET[d] || d;
+    // 待办的「对象」是内部 todo_key，审计表里不能原样印出来
+    const TODO_KEY_LABEL = {
+      draft_relations: "草稿关系待确认",
+      foundation_abnormal: "地基异常",
+      major_code_pending: "待核官方专业代码",
+      military_evidence: "军校证据待补",
+      military_score_mismatch: "军校分数不一致",
+      official_asset_source: "官方资产缺来源",
+      rank_sync_failed: "一分一段同步失败",
+      source_archive: "源文件待处理",
+      warehouse_empty: "落库单元为空",
+      website_queue: "院校官网待补",
+    };
+    const auditEntityLabel = (dataset, entity) =>
+      (dataset === "todo_tasks" ? (TODO_KEY_LABEL[entity] || "待办任务") : (entity || "—"));
 
     /* ---------- 跨模块回调接线 ---------- */
     ver.bindOverview(dash.loadOverview);
     sync.bindOverview(dash.loadOverview);
+    todos.bindOverview(dash.loadOverview);
+    approvals.bindOverview(dash.loadOverview);
     settings.bindRefreshAll(refreshAll);
 
     /* ---------- 路由与 Tab 监听 ---------- */
@@ -459,8 +483,11 @@ const app = createApp({
         if (p === "official-assets") await oa.loadOfficialAssets();
         if (p === "source-archive") await sa.loadSourceArchive();
         if (p === "events") await events.loadEvents();
-        if (p === "settings") await Promise.all([settings.loadProfile(), settings.loadDbConfig(), sys.loadAll()]);
+        if (p === "settings") await Promise.all([
+          settings.loadProfile(), settings.loadDbConfig(), settings.loadBackups(), sys.loadAll(),
+        ]);
         if (p === "accounts") await accounts.reload();
+        if (p === "approvals") await approvals.loadApprovals();
       } catch (e) {
         ElMessage.error(e.message);
       }
@@ -500,6 +527,7 @@ const app = createApp({
       token, user, profile, permissions, loginForm, loginLoading, loading, page, navItems, navGroups, visibleNavGroups,
       currentTitle, currentDesc, activeNavKey, doLogin, logout, onUserCommand, refreshAll, go, goTodo,
       exportCsv, fmtTime, jobTag, jobLabel, alignLabel, auditActionLabel, auditDatasetLabel,
+      auditEntityLabel, baseName,
       releaseTab, resolvePage, notify,
       // 实体工作台 + 系统视图
       entityKey, entityPreset, ...sys,
@@ -511,6 +539,7 @@ const app = createApp({
       // 各页面
       ...dash, ...todos, ...uni, ...base, ...ver, ...sync,
       ...schoolLines, ...rankSync, ...officialIntake, ...acq, ...sa,
+      ...approvals,
       ...foundationHealth, ...majors, ...groundRules, ...dictionary, ...warehouse, ...identity, ...militaryVerify, ...lineage,
       ...oa, ...events, ...accounts, ...settings,
     };

@@ -156,9 +156,83 @@ export function useSettings() {
   let _refreshAll = null;
   function bindRefreshAll(fn) { _refreshAll = fn; }
 
+  /* ---------- 数据库备份（UI-2C） ---------- */
+  // 只覆盖 SQLite：services/backup.py 走 scripts/backup_db.py 的 SQLite 在线备份链路。
+  const backups = ref([]);
+  const backupsLoading = ref(false);
+  const backupKeep = ref(7);
+  const backupBusy = ref("");          // 正在处理的文件名，防连点
+  const backupVerifyMap = ref({});     // name -> { ok, text }
+  const backupCreating = ref(false);
+
+  async function loadBackups() {
+    backupsLoading.value = true;
+    try {
+      const r = await api("/api/admin/backups");
+      backups.value = r.rows || [];
+    } catch (e) {
+      ElMessage.error(e.message);
+      backups.value = [];
+    } finally {
+      backupsLoading.value = false;
+    }
+  }
+
+  function backupSize(bytes) {
+    if (!bytes && bytes !== 0) return "—";
+    return bytes >= 1048576 ? `${(bytes / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`;
+  }
+
+  async function createBackup() {
+    backupCreating.value = true;
+    try {
+      const r = await api("/api/admin/backups", {
+        method: "POST",
+        body: JSON.stringify({ keep: Number(backupKeep.value) || 7, compress: false }),
+      });
+      // 后端回的是完整路径（backup），界面只显示文件名
+      const created = (r.backup || "").split(/[\\/]/).pop();
+      ElMessage.success(created ? `已生成备份 ${created}` : "备份已生成");
+      await loadBackups();
+    } catch (e) {
+      ElMessage.error(e.message);
+    } finally {
+      backupCreating.value = false;
+    }
+  }
+
+  async function verifyBackup(name) {
+    if (backupBusy.value) return;
+    backupBusy.value = name;
+    try {
+      const r = await api("/api/admin/backups/verify", {
+        method: "POST", body: JSON.stringify({ name }),
+      });
+      backupVerifyMap.value = {
+        ...backupVerifyMap.value,
+        [name]: { ok: !!r.ok, text: r.ok ? "可正常打开" : (r.error || r.result || "校验未通过") },
+      };
+      if (r.ok) ElMessage.success("备份文件可正常打开");
+      else ElMessage.error(r.error || "备份文件校验未通过");
+    } catch (e) {
+      ElMessage.error(e.message);
+    } finally {
+      backupBusy.value = "";
+    }
+  }
+
+  function downloadBackup(name) {
+    // 与 CSV 导出同一套 query token 鉴权，不新开下载通道
+    window.open(
+      `/api/admin/backups/download?name=${encodeURIComponent(name)}&token=${encodeURIComponent(token.value)}`,
+      "_blank");
+  }
+
   return {
     pwdForm, pwdLoading, changePassword, loadProfile,
     dbState, dbForm, dbDialects, dbResult, dbResultTitle, dbTesting, dbApplying, dbResetting,
     loadDbConfig, onDialectChange, testDb, applyDb, resetDb, bindRefreshAll,
+    backups, backupsLoading, backupKeep, backupBusy, backupVerifyMap, backupCreating,
+    loadBackups, createBackup, verifyBackup, downloadBackup, backupSize,
   };
 }

@@ -71,23 +71,27 @@ export function useVersions() {
     }
   }
 
+  // UI-2D：发布/回滚改为「提交复核」。直连端点仍在（脚本与兼容用），但界面不再提供——
+  // 界面留个直接发布按钮，双人复核就成了装饰。
   async function publishYear(year, force = false) {
     try {
       await ElMessageBox.confirm(
-        force ? "校验未通过，确认强制发布？" : `确认将 ${year} 年发布为生效版本？`,
-        "发布确认", { type: force ? "warning" : "info" });
+        force
+          ? `校验未通过，仍要提交 ${year} 年强制发布复核？需第二人在「复核审批」通过后才生效。`
+          : `提交 ${year} 年发布复核？需第二人在「复核审批」通过后才生效。`,
+        "提交复核", { type: force ? "warning" : "info" });
     } catch (_) { return; }
     vOperating.value = true;
     try {
-      const res = await api(`/api/admin/versions/${year}/publish`, {
-        method: "POST", body: JSON.stringify({ force }),
+      const res = await api("/api/admin/approvals/prepare", {
+        method: "POST",
+        body: JSON.stringify({ action: "publish", year: Number(year), dataset: "admission", force }),
       });
-      ElMessage.success(`${year} 年已发布为生效版本`);
+      ElMessage.success(`已提交复核（单号 ${res.id}），请让第二人到「复核审批」确认`);
       await loadVersions();
-      await loadOverviewSafe();
     } catch (e) {
       if (/阻塞|校验未通过/.test(e.message) && !force) {
-        ElMessage.warning("校验未通过，可在核对后强制发布");
+        ElMessage.warning("校验未通过，可在核对后提交强制发布复核");
       } else {
         ElMessage.error(e.message);
       }
@@ -98,15 +102,18 @@ export function useVersions() {
 
   async function rollbackYear(year) {
     try {
-      await ElMessageBox.confirm(`确认回滚到 ${year} 年数据？当前生效版本将被归档。`, "回滚确认",
-        { type: "warning" });
+      await ElMessageBox.confirm(
+        `提交回滚到 ${year} 年的复核？需第二人确认后才执行，当前生效版本会被归档。`,
+        "提交复核", { type: "warning" });
     } catch (_) { return; }
     vOperating.value = true;
     try {
-      await api(`/api/admin/versions/${year}/rollback`, { method: "POST", body: JSON.stringify({}) });
-      ElMessage.success(`已回滚到 ${year} 年`);
+      const res = await api("/api/admin/approvals/prepare", {
+        method: "POST",
+        body: JSON.stringify({ action: "rollback", year: Number(year), dataset: "admission", reason: "" }),
+      });
+      ElMessage.success(`已提交复核（单号 ${res.id}），请让第二人到「复核审批」确认`);
       await loadVersions();
-      await loadOverviewSafe();
     } catch (e) {
       ElMessage.error(e.message);
     } finally {

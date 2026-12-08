@@ -22,6 +22,13 @@ from services import audit
 
 ALLOWED_ACTIONS = {"publish", "rollback"}
 
+# 数据集对外叫法（摘要直接给使用者看，不暴露内部键名）
+DATASET_LABEL = {
+    "admission": "录取数据",
+    "school_line": "投档线",
+    "control_line": "省控线",
+}
+
 
 def _now() -> datetime:
     return datetime.now(UTC)
@@ -55,11 +62,11 @@ def prepare(action: str, payload: dict[str, Any], proposed_by: str) -> dict[str,
 
 
 def _summarize(action: str, payload: dict[str, Any]) -> str:
+    # 摘要会原样显示在审批页给人看，所以这里用业务名，不印 dataset=admission 这类内部值
+    label = DATASET_LABEL.get(str(payload.get("dataset", "admission")), "录取数据")
     if action == "publish":
-        return f"发布 {payload.get('year', '?')} 年数据（dataset={payload.get('dataset', 'admission')}）"
-    return (
-        f"回滚 {payload.get('year', '?')} 年数据（dataset={payload.get('dataset', 'admission')}）"
-    )
+        return f"发布 {payload.get('year', '?')} 年{label}"
+    return f"回滚 {payload.get('year', '?')} 年{label}"
 
 
 def confirm(approval_id: int, confirmed_by: str) -> dict[str, Any]:

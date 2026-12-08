@@ -9,7 +9,8 @@ export function useWarehouse() {
   const warehouseUnits = () => (warehouse.value || {}).units || [];
   const warehouseSummary = () => (warehouse.value || {}).summary || {};
 
-  const statusLabel = (s) => ({
+  // 名字带前缀：模板里已有版本页的 statusLabel，同名会被后展开的那个覆盖（曾导致状态显示 published 原文）
+  const warehouseStatusLabel = (s) => ({
     ok: "已落库", empty: "待落库", unavailable: "不可用",
   }[s] || s || "—");
 
@@ -23,6 +24,6 @@ export function useWarehouse() {
 
   return {
     warehouse, warehouseLoading, warehouseUnits, warehouseSummary,
-    statusLabel, loadWarehouse,
+    warehouseStatusLabel, loadWarehouse,
   };
 }

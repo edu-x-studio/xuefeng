@@ -382,3 +382,37 @@ G11 用「804 个测试通过」验收，测试全绿但运营点不到——**�
 `test_g11_b0_write_parity.py` 锁定前端不得再声明 actions，且必须运行时消费 `_meta`。
 三项均做了负向变异验证（删角色守卫 / 把直发分支改为死代码 / 重新加入前端 actions），
 各自变红后还原。
+
+### 院校主数据统一（S13）
+
+问题：同一产品对外两套院校数。看板 2868 / 985 38，院校浏览器 2893 / 985 39，公开接口 2868，
+前端四页写死 2868。根因不是显示误差，是**学校事实源有 5 条读取路径**：旧表 `universities`、
+身份表 `university_identities`、`universities_national.json`、`unified_universities.json`、内容快照。
+
+结论与口径（决策 D1–D5，见 `docs/roadmap-S13-2026-12-09.md`）：
+
+- 身份文档是唯一运行时真源。2893 = 名单 2868 + 军校 22 + 聚合条目 2 + 合并别名 1。
+- 对外给两个数：`national_count=2868`、`total=2893`；页面文案写「2868 所普通高校（另含 22 所军校）」。
+- 院校 `id` 统一为 `code`（破坏性：旧接口为整型自增），`UniversityOut.id` 改为 `str | int`。
+- 聚合条目（中国地质大学/中国石油大学）`in_general_pool=False`：只参与检索与详情，
+  不进推荐池，否则与其北京/武汉、北京/华东分校同名重复。
+- 军校不按校址统计，省份单列 `province_unknown`，不硬回填。
+
+落地：
+
+| 模块 | 职责 |
+|---|---|
+| `services/university_stats.py` | 唯一统计出口（summary / by_province / by_level / by_identity），缓存随文档标识失效 |
+| `services/university_pool.py` | 唯一查询实现（筛选/计数/条目结构），公开接口与管理端共用 |
+| `services/options.py` | 静态资源目录：省份只在这里定义一次，年份拆 data_years / ingest_years |
+| `routers/public/meta.py` | `GET /api/stats/universities`、`GET /api/meta/options` |
+
+管理端 `list_universities` 从四个分支（军校/985211/全部/旧表）收敛为一次 `pool.query`，
+消除了 `count_benke=total / count_zhuanke=0` 的假计数。校线匹配索引与专业组院校池
+也改读身份文档，院校改名后不必等进程重启（`school_lines.invalidate_cache` 同步清索引）。
+
+门禁：`test_s13_university_stats.py`（分项可加和、名单数取 meta 而非行标记）、
+`test_s13_dashboard_parity.py`（看板/健康/档位分布同数）、`test_s13_pool_parity.py`
+（公开与管理端同数、id 为 code、池排除军校与聚合条目）、`test_s13_json_bypass.py`
+（服务层不得再读院校 JSON）、`test_s13_stats_endpoint.py`、`test_s13_options.py`
+（AST 锁省份唯一 + 前端常量一致）。六批各做一次负向变异，均变红后还原。

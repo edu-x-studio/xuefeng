@@ -58,7 +58,8 @@ zhiyuan-app-v2/
 │   ├── data/
 │   │   ├── admission_real_baseline.json  # 真实基线（31 省，脚本生成）
 │   │   ├── admission_official_2024.json  # 11 省官方省控线 + 6 省 985/211 入门投档位次
-│   │   ├── universities_national.json    # 全国普通高校静态总表（2868 所）
+│   │   ├── universities_national.json    # 全国普通高校名单快照（2868 所，构建期种子）
+│   │   ├── unified_universities.json     # 统一院校身份真源（2893 所，含军校/别名）
 │   │   ├── universities.json             # 985/211 权威清单（112 所，含门类/官网）
 │   │   ├── xuefeng.db                    # SQLite 数据库（运行时生成，已 gitignore）
 │   │   ├── SOURCES.md                    # 录取数据来源与置信度
@@ -108,7 +109,9 @@ zhiyuan-app-v2/
 | GET | `/api/health` | 健康检查 + 数据源 + CORS 白名单 |
 | GET | `/api/content` | 单一数据源（版本/问卷/专业/资源） |
 | GET | `/api/admission/search` | 按位次筛 冲/稳/保 可达专业 |
-| GET | `/api/universities` | 全国 2868 所院校静态表 |
+| GET | `/api/universities` | 院校检索（统一身份文档 2893 所，`id` 为院校 code） |
+| GET | `/api/stats/universities` | 院校规模：名单 2868 / 全量 2893 / 985 39 / 211 115 |
+| GET | `/api/meta/options` | 静态选项目录：省份/层次/科类/批次/年份 |
 | POST | `/api/verify` | 观点×数据交叉核验 |
 | POST | `/api/verify/batch` | 批量核验（最多 20 个专业） |
 | GET | `/api/equiv/years` | 等位分：可用年份与数据源 |
@@ -136,7 +139,7 @@ python -m uvicorn main:app --host 0.0.0.0 --port 8000
 # 接口文档：http://localhost:8000/docs
 # 管理端：  http://localhost:8000/admin
 ```
-首次启动会自动建表并播种（2868 所院校 + 280 行录取基线 + 38 专业），耗时约 5–10 秒；之后按文件签名跳过。
+首次启动会自动建表并播种（2893 所院校身份 + 280 行录取基线 + 38 专业），耗时约 5–10 秒；之后按文件签名跳过。
 
 ### 2) 管理端（六组十七入口）
 
@@ -262,7 +265,8 @@ cd frontend && npm test
 
 | 表 | 内容 | 规模 |
 |---|---|---|
-| `universities` | 教育部全国普通高校 | 2868 |
+| `universities` | 教育部全国普通高校（旧表，仅兼容读取） | 2868 |
+| `university_identities` | **院校身份主数据**（含军校/公安/别名，统计与检索的唯一来源） | 2893 |
 | `elite_universities` | 985/211 权威清单（含军校） | 112 |
 | `admission_baselines` | (省, 科类, 批次) 录取门槛，官方值已合并 | 280 行（官方 84，均为 2024 沿用） |
 | `majors` / `resources` | 专业图谱 / 开源资源 | 38 / 10 |
@@ -350,23 +354,33 @@ python scripts/ingest_gaokao_advisor.py --sync     # 先拉取 gaokao-advisor �
 - 逐省来源、位次与置信度见 `backend/data/SOURCES.md`。
 - 官方口径为 2024 年；新高考改革省份逐年微调，使用时应以当年省考试院公布数据为准。
 
-### 全国普通高等学校静态总表（2868 所）
+### 院校主数据（名单 2868 所 / 全量 2893 所）
 
-仓库内置两份院校数据，均来自教育部官方名单，**权威、静态、可离线**：
+**运行时唯一真源是 `university_identities` 表**（构建期由 `unified_universities.json` 播种），
+其余载体只作种子或降级兜底：
 
+- 全量 **2893** = 教育部名单 2868 + 军校 22 + 聚合条目 2（中国地质大学/中国石油大学）+ 合并别名 1
+- 985 计 **39**（含国防科技大学）、211 计 **115**（聚合条目不计，避免与分校重复）
+- 军校无校址，省份统计里单列「未标注省份（军校）」，不硬填校址
+
+- `backend/data/unified_universities.json`：统一院校身份真源，`code` 为主键（教育部标识码 / `MIL_*` 虚拟码），
+  更名旧名作 alias，不建独立条目。
 - `backend/data/universities_national.json`：**教育部《全国普通高等学校名单》（截至 2024-06-20）全部 2868 所**
   （本科 1308 + 高职专科 1560，31 省全覆盖）。每所带 `省份/城市/办学层次(本科|专科)/办学性质(公办|民办|中外合作办学)/
-  主管部门/学校标识码/is_985/is_211/is_dfc` 等静态属性。
+  主管部门/学校标识码/is_985/is_211/is_dfc` 等静态属性，仅作构建期种子与身份文档缺失时的降级快照。
 - `backend/data/universities.json`：教育部「211 工程」全部 112 所（含 39 所 985），带 `门类/主管单位/官网` 等更细属性，
   用于核验页按层次展示可触及院校。
 
 **接口**：
 - `GET /api/universities`：可按 `province` / `level(本科|专科)` / `tier(985|211|dfc)` / `category` / `q(校名)` 筛选，
-  返回 `total`、`count_benke`、`count_zhuanke`、`count_985`（38，教育部名单不含军校）、`count_211`（112）。
+  返回 `total`（2893）、`count_benke`（1333）、`count_zhuanke`（1560）、`count_985`（39）、`count_211`（115）；
+  条目 `id` 即院校 `code`（**旧接口是整型自增，属破坏性变更**）。
+- `GET /api/stats/universities`：同时给 `national_count`（2868）与 `total`（2893），前端规模文案统一读它。
 - `GET /api/verify` 仍返回用户位次**可触及层次**的 985/211 院校清单（`reachable_tier` / `reachable_tier_schools`）。
 
 **构建脚本**：`python scripts/build_universities_national.py --xls 名单.xls`（不传 `--xls` 则自动下载教育部官方 xls）。
-> 说明：军校（国防科技大学、海军/空军军医大学等）不列入教育部「普通高等学校」名单，故 985 计 38、211 计 112；
+> 说明：军校（国防科技大学、海军/空军军医大学等）不列入教育部「普通高等学校」名单，而是单列；
+> 因此对外有两个数：名单 **2868**、全量 **2893**。
 > 清单为院校元数据，**不含逐年录取分数**，具体以各校招生网/考试院为准。
 
 ### 院校投档线导入（D1）
@@ -433,9 +447,9 @@ python scripts/import_school_lines.py --file ... --commit --mode replace
   接口会返回这两个字段，前端标签显示「官方·沿用2024」，不会把它伪装成 2026 年的官方线。
 - **推荐档位口径**：新高考合并本科批的省份，`普通一本`=特殊类型招生控制线、`普通二本`=本科批线，两者**共用同一个本科院校池**。
   为避免同一所学校在志愿表里出现两次，院校只在其中一档展开，另一档明确标注「院校池相同，已合并展示」。
-- 院校清单：旧 `University` 表与公开 `/api/universities` 仍为教育部 2868 所普通高校口径（985 计 38）；
-  管理端统一院校总表为 2893 所（含军校等，985 计 39）。该双源差异已列为 P0，详见
-  `docs/maintenance-plan-2026-12-09.md`；**仓库不内置逐年录取分数**。
+- 院校清单：看板、院校浏览器、公开 `/api/universities`、前端规模文案**已统一**到身份文档
+  （2893 所，985 39 / 211 115），名单口径 2868 单列。旧 `University` 表仅保留兼容读取；
+  **仓库不内置逐年录取分数**。
 - **院校投档线（D1）**：能力已就绪（CLI + 管理端上传 + 匹配报告），但**仓库不附带真实投档表**；
   未导入时推荐结果仍是层次估算，导入后对应院校才显示「去年最低分/位次」。导入数据须自行确认来源合规性。
 - **院校专业组（P4）**：为规则推导（专业选科要求 × 院校类别专业池），**非各省考试院官方专业组划分**；同一院校在不同省份的专业组可能不同，本模型未区分省份，仅用于结构演示。

@@ -175,38 +175,52 @@ def _uni_index() -> tuple[list[str], dict[str, str]]:
     return names, alias
 
 
+def _canonical_military(*candidates: str) -> str:
+    """军校现役名/旧名别名 → 现役规范名；非军校或地基服务不可用返回空串。"""
+    try:
+        from services import unified_universities as UU
+
+        for cand in candidates:
+            if not cand:
+                continue
+            canon = UU.canonical_military_name(cand)
+            if canon:
+                return canon
+    except Exception:  # noqa: BLE001 - 地基服务不可用时不影响普通匹配
+        pass
+    return ""
+
+
 def match_university(name: str) -> tuple[str | None, str, float]:
-    """校名匹配：精确 → 规范化 → 去括号 → 包含 → 模糊。
+    """校名匹配：军校精确 → 精确 → 规范化 → 去括号 → 包含 → 模糊。
 
     返回 (规范校名 | None, 匹配方式, 相似度)。
     """
     raw = norm_text(name)
     if not raw:
         return None, "empty", 0.0
+    clean = clean_university(raw)
+    bare = _strip_brackets(clean)
     names, alias = _uni_index()
+
+    # G3a/U2：军校精确必须排在最前——三个原因：
+    # ①「国防科学技术大学」会被模糊命中「中国科学技术大学」；
+    # ② 军校旧名「信息工程大学」会被包含命中「南京信息工程大学」；
+    # ③ S13-B4 起索引改读身份文档全量（2893 条，含 22 所军校），军校现役名
+    #    已进入 alias 表，若仍排在 alias 之后，现役名会先命中 exact，
+    #    military 标记丢失，下游「是否军校」的判定随之失效。
+    canon = _canonical_military(raw, clean, bare)
+    if canon:
+        return canon, "military", 1.0
+
     if raw in alias:
         return alias[raw], "exact", 1.0
 
-    clean = clean_university(raw)
     if clean in alias:
         return alias[clean], "normalized", 0.99
 
-    bare = _strip_brackets(clean)
     if bare in alias:
         return alias[bare], "normalized", 0.98
-
-    # G3a/U2：军校精确回退——必须早于「包含」与「模糊」，有两个原因：
-    # ①「国防科学技术大学」会被模糊命中「中国科学技术大学」；
-    # ② 军校旧名「信息工程大学」会被包含命中「南京信息工程大学」。
-    # 军校现役名 + 旧名别名都归一到现役名，method 标 military，不混入普通池。
-    try:
-        from services import unified_universities as UU
-
-        canon = UU.canonical_military_name(bare or clean)
-        if canon:
-            return canon, "military", 1.0
-    except Exception:  # noqa: BLE001 - 地基服务不可用时不影响普通匹配
-        pass
 
     # 包含关系：输入是官方名的子串（或反之），且长度差不超过 6 字，避免「北京大学」命中「北京大学医学部」
     candidates = [

@@ -101,12 +101,17 @@ def test_no_fake_auto_backup_claim():
     )
 
 
-def test_publish_goes_through_approval():
-    """发布/回滚必须走双人复核：界面不得再直连不可逆端点。"""
+def test_publish_goes_through_approval_or_superadmin_confirm():
+    """非管理员走复核；管理员允许弹框确认后直发，但旧 publish/rollback 端点不得出现在界面。"""
     js = _strip_comments(_read(VERSIONS_JS))
-    assert "/approvals/prepare" in js, "发布/回滚未走复核"
-    assert not re.search(r"/versions/\$\{year\}/(publish|rollback)", js), (
-        "发布/回滚仍直连不可逆端点，双人复核被绕过"
+    assert "/approvals/prepare" in js, "非管理员发布/回滚未走复核"
+    assert "/publish-direct" in js, "管理员缺少确认后直接发布入口"
+    assert 'role === "admin"' in js or "role === 'admin'" in js, "直发入口未按 admin 角色分流"
+    assert re.search(r"if \(isAdmin\.value\)\s*\{[\s\S]{0,400}?publish-direct", js), (
+        "publish-direct 未实际放在管理员分支内"
+    )
+    assert not re.search(r"/versions/\$\{year\}/(publish|rollback)(?=[\"'`])", js), (
+        "发布/回滚仍直连已封死的旧端点"
     )
     html = _strip_comments(_read(INDEX))
     assert "提交复核发布" in html, "版本表按钮未改成提交复核"

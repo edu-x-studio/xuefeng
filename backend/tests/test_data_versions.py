@@ -119,15 +119,41 @@ def test_patch_records_field_level_audit_and_undo():
     assert undo.json()["row"]["min_rank"] == old_rank
 
 
-def test_publish_switches_active_year_and_rollback_restores():
+def test_legacy_publish_and_rollback_endpoints_are_sealed():
+    """旧直连端点必须封死：管理员也不能再绕过审批/确认入口。"""
     src = repo.active_year()
-    pub = c.post(f"/api/admin/versions/{TEST_YEAR}/publish", headers=_auth())
+    for suffix in ("publish", "rollback"):
+        resp = c.post(f"/api/admin/versions/{TEST_YEAR}/{suffix}", headers=_auth())
+        assert resp.status_code == 410, resp.text
+        assert "已封死" in resp.json()["detail"]
+    assert repo.active_year() == src
+
+
+def test_admin_direct_publish_switches_active_year_and_rollback_restores():
+    _cleanup()
+    src = repo.active_year()
+    cloned = c.post(
+        "/api/admin/versions/clone",
+        json={"from_year": src, "to_year": TEST_YEAR, "note": "pytest 直发确认"},
+        headers=_auth(),
+    )
+    assert cloned.status_code == 200, cloned.text
+    pub = c.post(
+        f"/api/admin/versions/{TEST_YEAR}/publish-direct",
+        json={"force": True},
+        headers=_auth(),
+    )
     assert pub.status_code == 200, pub.text
     assert pub.json()["previous"] == src
     assert repo.active_year() == TEST_YEAR
 
     back = c.post(f"/api/admin/versions/{src}/rollback", headers=_auth())
-    assert back.status_code == 200, back.text
+    assert back.status_code == 410, back.text
+    # 回滚仍走审批执行器，保证旧入口封死后生命周期仍可恢复。
+    from services import approvals as AP
+
+    result = AP._execute("rollback", {"dataset": "admission", "year": src}, operator=READY_USER)
+    assert result.get("ok") is True, result
     assert repo.active_year() == src
     versions = {v["year"]: v["status"] for v in DV.list_versions()}
     assert versions[src] == "published" and versions[TEST_YEAR] == "archived"

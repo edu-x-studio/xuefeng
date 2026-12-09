@@ -27,38 +27,34 @@ def test_declared_writable_has_implementation():
         )
 
 
-def _parse_frontend_ui(text: str) -> dict[str, set[str]]:
-    """按位置配对解析 ENTITY_UI：先找顶层 key 起点，再找其后的 actions 行。
-
-    不能用 ``\\{[^}]*?actions`` —— columns 里的对象字面量 ``}`` 会截断。
-    """
-    key_starts = [(m.start(), m.group(1)) for m in re.finditer(r"^  ([a-z_]+): \{", text, re.M)]
-    action_starts = [
-        (m.start(), set(re.findall(r"'([^']+)'", m.group(1))))
-        for m in re.finditer(r"^    actions: \[([^\]]*)\]", text, re.M)
-    ]
-    out: dict[str, set[str]] = {}
-    for idx, (kpos, key) in enumerate(key_starts):
-        end = key_starts[idx + 1][0] if idx + 1 < len(key_starts) else len(text)
-        for apos, acts in action_starts:
-            if kpos < apos < end:
-                out[key] = acts
-                break
-    return out
+def _frontend_entity_keys(text: str) -> set[str]:
+    """ENTITY_UI 只保留展示配置；顶层 key 仍与后端实体集合对齐。"""
+    return set(re.findall(r"^  ([a-z_]+): \{", text, re.M))
 
 
-def test_frontend_backend_registry_actions_aligned():
-    """前端 ENTITY_UI 与后端 ENTITIES 的 key 集合与 actions 必须一致。"""
-    admin_src = os.path.join(
-        os.path.dirname(__file__), "..", "admin", "src", "registry", "entities.js"
+def test_frontend_has_no_second_action_registry():
+    """actions 只能来自后端 /entities/_meta，前端不得再维护第二份。"""
+    admin_src = os.path.join(os.path.dirname(__file__), "..", "admin", "src")
+    with open(os.path.join(admin_src, "registry", "entities.js"), encoding="utf-8") as f:
+        ui = f.read()
+    assert not re.search(r"^\s*actions\s*:", ui, re.M), (
+        "ENTITY_UI 仍声明 actions，形成第二份真源；请改为运行时读取 /entities/_meta"
     )
-    with open(admin_src, encoding="utf-8") as f:
-        ui = _parse_frontend_ui(f.read())
-    assert set(ui) == set(ER.ENTITIES), (
-        f"前后端实体 key 不一致：仅前端 {set(ui) - set(ER.ENTITIES)}，"
-        f"仅后端 {set(ER.ENTITIES) - set(ui)}"
+    assert _frontend_entity_keys(ui) == set(ER.ENTITIES), (
+        f"前后端实体 key 不一致：仅前端 {_frontend_entity_keys(ui) - set(ER.ENTITIES)}，"
+        f"仅后端 {set(ER.ENTITIES) - _frontend_entity_keys(ui)}"
     )
-    for key in ER.ENTITIES:
-        assert ui[key] == set(ER.ENTITIES[key]["actions"]), (
-            f"{key} actions 不一致：前端 {ui[key]} vs 后端 {set(ER.ENTITIES[key]['actions'])}"
-        )
+
+
+def test_frontend_runtime_consumes_backend_meta():
+    """真源必须被运行时消费，而不只是测试读取。"""
+    admin_src = os.path.join(os.path.dirname(__file__), "..", "admin", "src")
+    with open(os.path.join(admin_src, "composables", "useEntities.js"), encoding="utf-8") as f:
+        loader = f.read()
+    with open(os.path.join(admin_src, "components", "EntityEditor.js"), encoding="utf-8") as f:
+        editor = f.read()
+    assert "/api/admin/entities/_meta" in loader, "前端未加载后端实体元数据"
+    assert "entityMeta" in editor and "ui_actions" in editor, "编辑器未消费后端 actions"
+    assert not re.search(r"ENTITY_UI\[[^\]]+\]\.actions|ui\.value\.actions", editor), (
+        "编辑器仍从 ENTITY_UI 读取 actions"
+    )

@@ -22,7 +22,8 @@ def test_registry_config_matches_backend_keys():
     txt = (ADMIN / "src/registry/entities.js").read_text(encoding="utf-8")
     for key in ("university", "major", "school_line", "control_line", "military_claim"):
         assert f"{key}:" in txt, key
-    assert "columns:" in txt and "filters:" in txt and "actions:" in txt
+    assert "columns:" in txt and "filters:" in txt
+    assert "actions:" not in txt, "actions 已收敛到后端 _meta，前端不得再声明"
 
 
 def test_entity_editor_exports_component():

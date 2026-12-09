@@ -21,6 +21,7 @@ PROTECTED = [
     ("POST", "/api/admin/sync", {"targets": []}),
     ("POST", "/api/admin/versions/9999/publish", {}),
     ("POST", "/api/admin/versions/9999/rollback", {}),
+    ("POST", "/api/admin/versions/9999/publish-direct", {}),
     ("POST", "/api/admin/majors/__none__/code", {"codes": []}),
 ]
 
@@ -41,6 +42,13 @@ def test_operator_cannot_reach_system_jobs():
         assert resp.status_code == 403, (
             f"operator 打 {method} {path} 应 403，实际 {resp.status_code}：{resp.text[:120]}"
         )
+
+
+def test_data_officer_cannot_use_superadmin_direct_publish():
+    """数据员有 publish 权限点，但直发确认入口只允许 admin。"""
+    headers = role_headers("data_officer")
+    resp = client.post("/api/admin/versions/9999/publish-direct", json={}, headers=headers)
+    assert resp.status_code == 403, resp.text
 
 
 def test_auditor_can_still_read():

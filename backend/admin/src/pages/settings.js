@@ -1,7 +1,7 @@
 // 系统设置：账号（改密 + 资料）+ 数据库配置
 import { ref, reactive, computed, ElMessage, ElMessageBox } from "../vue.js";
 import { api } from "../api.js";
-import { token, user } from "../state.js";
+import { token, user, profile } from "../state.js";
 import { TOKEN_KEY, USER_KEY } from "../state.js";
 
 export function useSettings() {
@@ -45,6 +45,8 @@ export function useSettings() {
       // 用返回值合并，保留响应式 user 引用
       user.value = { username: u.username, role: u.role,
         must_change_password: u.must_change_password };
+      // 账号卡「上次登录」「密码更新时间」等来自完整 profile（含 last_login_at）
+      profile.value = r.user;
     } catch (_) { /* 401 已处理 */ }
   }
 

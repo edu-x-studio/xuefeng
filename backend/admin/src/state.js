@@ -13,6 +13,7 @@ export const permissions = ref({ role: "", menus: ["*"], actions: ["*"] });
 export function logout(silent = false) {
   token.value = "";
   user.value = null;
+  profile.value = {};
   permissions.value = { role: "", menus: ["*"], actions: ["*"] };
   localStorage.removeItem(TOKEN_KEY);
   localStorage.removeItem(USER_KEY);

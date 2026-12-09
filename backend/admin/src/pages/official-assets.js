@@ -1,6 +1,6 @@
 // 官方资产核验（A1）：考公/志愿数/就业/投档源四类官方数据的来源与规模
 import { ref, computed } from "../vue.js";
-import { api } from "../api.js";
+import { api, apiUpload } from "../api.js";
 import { ElMessage } from "../vue.js";
 
 export function useOfficialAssets() {
@@ -51,7 +51,7 @@ export function useOfficialAssets() {
       fd.append("source_url", oaForm.value.source_url || "");
       fd.append("source_org", oaForm.value.source_org || "");
       fd.append("dry_run", commit ? "false" : "true");
-      const r = await api("/api/admin/school-lines/import-pdf", { method: "POST", body: fd });
+      const r = await apiUpload("/api/admin/school-lines/import-pdf", fd);
       oaReport.value = r;
       ElMessage.success(commit
         ? `已落库：新增 ${r.inserted || 0} / 更新 ${r.updated || 0} 行`

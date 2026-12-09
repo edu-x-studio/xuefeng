@@ -427,6 +427,9 @@
                          @click="switchIdentity(v.key)" style="margin:0 8px 8px 0">
                 {{ v.label }} · {{ v.count }}
               </el-button>
+              <p v-if="identityNote" style="margin:8px 0 0;color:#909399;font-size:12px;line-height:1.6">
+                {{ identityNote }}
+              </p>
             </div>
           </div>
           <div class="panel">

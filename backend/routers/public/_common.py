@@ -10,7 +10,7 @@ FastAPI 应用，提供：
   - GET  /api/majors            专业图谱（含视图/偏见校正）
   - GET  /api/resources         开源资源中心
   - GET  /api/admission/search  按位次筛 冲/稳/保 可达专业（数据侧）
-  - GET  /api/universities      全国普通高等学校静态总表（2868 所：本科 1308 + 专科 1560）
+  - GET  /api/universities      院校检索（统一身份文档 2893 所：本科 1333 + 专科 1560）
   - POST /api/verify            观点×数据 交叉核验（P2 核心）
   - POST /api/verify/batch      批量交叉核验（P1→P2 打通：画布推荐方向一次算完）
   - GET  /api/equiv/years       等位分换算：某省/科类可用的年份与数据源

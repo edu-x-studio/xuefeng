@@ -34,8 +34,9 @@ def universities(
     limit: int = 500,
     offset: int = 0,
 ) -> dict[str, Any]:
-    """全国普通高等学校静态总表（教育部官方名单，2868 所：本科 1308 + 专科 1560）。
+    """全国院校检索（统一身份文档 2893 所：本科 1333 + 专科 1560）。
 
+    2893 = 教育部名单 2868 + 军校 22 + 聚合条目 2 + 合并别名 1；条目 ``id`` 即院校 ``code``。
     可按 省(province)/层次(tier: 985|211|dfc)/门类(category)/办学层次(level: 本科|专科)/
     办学性质(nature)/校名(q) 筛选；分页 limit/offset，total_matched 为过滤后总数。
     """

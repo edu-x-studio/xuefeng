@@ -175,7 +175,7 @@ def recommend_schools(
     q: str | None = None,
     prefer_local: bool = True,
 ) -> dict[str, Any]:
-    """按位次给出 冲/稳/保 三档院校清单（教育部 2868 所名单 + 各省批次门槛位次）。"""
+    """按位次给出 冲/稳/保 三档院校清单（统一院校池 + 各省批次门槛位次）。"""
     r = R.recommend_schools(
         province=province,
         subject=subject,

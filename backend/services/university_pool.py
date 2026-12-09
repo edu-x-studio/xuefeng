@@ -110,8 +110,40 @@ def _by_identity(rows: list[dict], identity: str | None) -> list[dict]:
     if identity == "justice":
         return [u for u in rows if u.get("police_type") == "司法"]
     if identity == "elite":
+        # T1：与看板 KPI 同一口径（is_985 / is_211 且排除聚合条目），
+        # 否则 tab 上写 112、看板写 211 115，同一屏两套数。
+        return [u for u in rows if (u.get("is_985") or u.get("is_211")) and not _is_virtual(u)]
+    if identity == "elite_official":
+        # 官方精英清单（in_elite_list=112）：含 2 个聚合条目、不含 5 所分校，
+        # 与上面的「标记口径」不同，保留给需要核对原始名单的场景。
         return [u for u in rows if u.get("in_elite_list")]
     return rows
+
+
+def identity_counts() -> dict[str, int]:
+    """身份视图各档条数（唯一实现，管理端 tab 与看板必须同数）。
+
+    ``elite`` 走看板的 985/211 口径；``elite_official`` 是官方精英清单口径。
+    两者的差额按集合差动态算，不在文案里硬写「5 所分校 / 2 个聚合条目」——
+    数据一变文案就错，这本身就是本模块要消灭的问题。
+    """
+    rows = UU.all()
+    elite = _by_identity(rows, "elite")
+    official = _by_identity(rows, "elite_official")
+    elite_codes = {u["code"] for u in elite}
+    official_codes = {u["code"] for u in official}
+    return {
+        "all": len(rows),
+        "military": len(_by_identity(rows, "military")),
+        "police": len(_by_identity(rows, "police")),
+        "justice": len(_by_identity(rows, "justice")),
+        "elite": len(elite),
+        "elite_official": len(official),
+        # elite 有而官方清单没有 = 分校等按标记计入的院校
+        "elite_branch_only": len(elite_codes - official_codes),
+        # 官方清单有而 elite 没有 = 聚合条目（与其分校重复，看板口径不计）
+        "elite_aggregate_only": len(official_codes - elite_codes),
+    }
 
 
 def _counts(rows: list[dict]) -> dict[str, int]:

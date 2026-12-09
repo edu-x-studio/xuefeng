@@ -15,6 +15,8 @@ export function useUniversities() {
     { value: "elite", label: "985/211" },
   ];
   // 原型身份视图 5 档 tab（与 identityOptions 对应；all 用空串）
+  // T1：985·211 档与看板 KPI 同口径（115），官方精英清单 112 由 identityNote 解释，
+  // 不再让同一个屏幕出现「tab 112 / 看板 115」两套数。
   const identityViews = [
     { key: "all", label: "全部", count: 0 },
     { key: "military", label: "军校", count: 0 },
@@ -23,6 +25,7 @@ export function useUniversities() {
     { key: "elite", label: "985·211", count: 0 },
   ];
   const activeIdentity = ref("all");
+  const identityNote = ref("");
   const uniRows = ref([]);
   const uniTotal = ref(0);
   const uniPage = ref(1);
@@ -42,6 +45,7 @@ export function useUniversities() {
     try {
       const d = await api("/api/admin/universities/identity-counts");
       identityViews.forEach((v) => { v.count = d[v.key] || 0; });
+      identityNote.value = d.note || "";
     } catch (e) { /* 静默 */ }
   }
 
@@ -109,7 +113,7 @@ export function useUniversities() {
   }
 
   return { uniFilters, uniRows, uniTotal, uniPage, uniPages, uniPageSize, uniLoading,
-    supervisorOptions, identityOptions, identityViews, activeIdentity,
+    supervisorOptions, identityOptions, identityViews, activeIdentity, identityNote,
     uniHasWebsite,
     detailOpen, detail, detailLoading, detailTab,
     loadUniversities, resetUniFilters, loadIdentityCounts, switchIdentity, openDetail, closeDetail, moduleAction };

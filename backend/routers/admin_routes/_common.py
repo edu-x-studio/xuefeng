@@ -32,7 +32,7 @@ router = APIRouter(prefix="/api/admin", tags=["admin"])
 
 
 TARGET_LABEL = {
-    "universities": "院校总表（教育部 2868 所 + 985/211 权威清单）",
+    "universities": "院校总表（统一身份文档 2893 所 + 985/211 权威清单）",
     "admission": "录取基线（31 省估算 + 11 省官方覆盖）",
     "content": "内容数据（专业图谱 / 开源资源）",
     "admin": "管理员账号与密钥",

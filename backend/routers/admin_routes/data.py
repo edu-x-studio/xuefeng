@@ -337,17 +337,20 @@ def list_universities(
 def university_identity_counts(admin: dict = Depends(auth.require_admin)) -> dict[str, Any]:
     """院校 5 档身份视图计数（全部/军校/公安/司法/985211）。
 
-    统一院校表单源，运行时从 UU 过滤计数，不硬编码。前端身份 tab 用此显示每档条数。
+    T1：``elite`` 与看板 KPI 同一口径（985/211，排除聚合条目）；
+    ``elite_official`` 是官方精英清单口径（112），差额用 ``note`` 解释，
+    不再出现「tab 写 112、看板写 115」的同屏矛盾。
     """
-    from services import unified_universities as UU
+    from services import university_pool as UP
 
-    rows = UU.all()
+    counts = UP.identity_counts()
     return {
         "ok": True,
-        "all": len(rows),
-        "military": sum(1 for u in rows if u.get("is_military")),
-        "police": sum(1 for u in rows if u.get("is_police")),
-        "justice": sum(1 for u in rows if u.get("police_type") == "司法"),
-        "elite": sum(1 for u in rows if u.get("in_elite_list")),
+        **counts,
+        "note": (
+            f"985/211 计 {counts['elite']} 所（含 {counts['elite_branch_only']} 所分校；"
+            f"官方清单里 {counts['elite_aggregate_only']} 个聚合条目不计，避免与分校重复）；"
+            f"官方精英清单为 {counts['elite_official']} 所，两者口径不同。"
+        ),
         "source": "unified_universities",
     }

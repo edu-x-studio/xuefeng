@@ -313,3 +313,52 @@ G11 用「804 个测试通过」验收，测试全绿但运营点不到——**�
 **双人复核的边界（写在界面里，不藏着）**：只有一个账号时没人能复核，发布会被卡住。
 直连端点 `POST /versions/{y}/publish|rollback` 仍存在（脚本与既有测试在用），
 界面已不提供入口；要彻底封死需后端加开关，属破坏性变更，单独立项。
+
+### 看得懂的单条记录（G11-UI3）
+
+**先说根因。** 用户反馈「多数查看、编辑等功能依旧未实现」，我原以为只是文案问题，
+截图时才发现真正的 bug：详情抽屉与编辑弹窗写的是
+
+```html
+<el-drawer v-model="detailVisible.value">   <!-- 错 -->
+<el-dialog v-model="editVisible.value">     <!-- 错 -->
+```
+
+`setup()` 返回的 ref 在模板里已自动解包，`detailVisible.value` 实际是
+`undefined.value`——点击「查看/编辑」把 `detailVisible.value` 设为 true 是有效的，
+但 `v-model` 读的永远是 undefined，抽屉/弹窗根本不会打开，也不报错。
+`<import-wizard v-model="importVisible">` 没有加 `.value`，所以只有「批量导入」能弹出来。
+**「按钮能点但没反应」的观感，全部来自这一处。**
+
+即便弹窗能开，里面也仍是开发工具形态：详情直接打印 `row` 的原始键
+（`school_code`、`official_transcribed`、`is_985: true`），关联行「查看」弹的是
+`JSON.stringify(row)` 原文，编辑弹窗只有一个 `{}` 开头的 JSON 文本框。
+
+这次改的是**呈现层**，数据层一行未动：
+
+| 位置 | 改造 |
+|---|---|
+| `registry/fields.js`（新） | 19 个实体的字段中文名与展示顺序、关联表列名、枚举取值翻译、可写实体的编辑控件、只读实体的原因说明 |
+| 详情抽屉 · 基本信息 | 按字段字典渲染中文名；`true/false` → 是/否；`official_transcribed` → 官方转录；ISO 时间截到分钟；长文本/JSON 用等宽块展开 |
+| 详情抽屉 · 关联 Tab | 表头走中文名（后端多数关系不带 `cols`，按首行键兜底翻译）；单元格取值同样格式化；`field` 列存的是字段键名，展示前翻译成中文 |
+| 关联行「查看」 | 由 JSON alert 改为描述列表弹窗 |
+| 列表单元格 | 枚举值翻译（`mapping_type: standard` → 标准名称），不再把原文印在表格里 |
+| 编辑弹窗 | 逐字段渲染 `el-input` / `el-input-number` / `el-switch` / `el-select` / 多行文本；提交时按控件类型归一（列表按行拆分、数字转 Number、JSON 先解析） |
+| 只读实体 | 页首给一条说明「这份数据从哪来、要改去哪改」，不再只留一个点不动的按钮 |
+| 实体切换下拉 | 删除。实体一直由侧栏导航与工作台 Tab 决定，这个下拉是重复的第二入口 |
+
+**单一真源**：`services/entity_write.py::WRITABLE_FIELDS` 声明后端允许写的字段，
+`fields.js::EDIT_SPEC` 声明前端控件，两者由 `tests/test_g11_ui3_fields.py` 双向校验——
+多一个就是假控件（后端会忽略），少一个就是能力没露出来。同一文件还做三件事：
+
+1. 真调 `ER.detail`，把每行字段、关联表列名（含无 `cols` 的兜底键）跟字段字典对账；
+2. 断言 `v-model` 不得绑到 ref 的 `.value`——就是上面那个让弹窗永远打不开的写法；
+3. 断言不可写实体都有只读说明，且编辑弹窗没有退回成 JSON 文本框。
+
+负向验证做过：漏一个字段 / 加一个后端不接受的编辑字段 / 删一条只读说明 /
+把「当前实体」写回模板 / 把 `v-model` 改回 `.value`，对应断言各自变红，还原后全绿。
+
+**顺带修的**：`frontend/tests/template.test.mjs` 原先只编译 `.vue` 与 `index.html`，
+`admin/src/**/*.js` 里的内联模板从来没过编译器——这次把组件模板也纳进编译（30 → 32 项），
+当场抓到一个 `v-for` 里的复合表达式在字符串模板下编译不过（已改为 `relCols(rel)` 方法调用）。
+

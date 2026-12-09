@@ -239,16 +239,18 @@ python scripts/manage_data.py rollback 2026                 # 回滚到历史版
 ```bash
 # 后端：pytest（FastAPI TestClient，无需起服务）
 cd backend && pip install -r requirements.lock -r requirements-dev.txt && pytest -q
-# 期望：820 passed / 1 skipped（API / 落库 / 管理端 / 数据版本 / 批量核验 / 输入校验 / CORS /
+# 期望：827 passed / 1 skipped（API / 落库 / 管理端 / 数据版本 / 批量核验 / 输入校验 / CORS /
 #       内容可溯 / 等位分 / 院校推荐 / 专业组 / 登录限流锁定 / 校线导入 / 可观测与备份 /
-#       维护闭环 G11 / 界面可读性门禁 G11-UI1 / 界面接线门禁 G11-UI2 / 回归用例 / 结论页）；
-#       覆盖率门禁 80%（实测 83.66%）
+#       维护闭环 G11 / 界面可读性门禁 G11-UI1 / 界面接线门禁 G11-UI2 / 字段与编辑门禁 G11-UI3 /
+#       回归用例 / 结论页）；
+#       覆盖率门禁 80%（实测 83.71%）
 # 注意：必须按 requirements-dev.txt 装工具链（pytest 钉 8.x、pytest-cov 钉 5–6.x）。
 #       直接用系统 python 可能装到 pytest 9 + 无 pytest-cov，导致本地门禁口径与 CI 不同。
 
 # 前端：决策引擎 + 志愿表工具 + 模板编译校验（均零依赖，无需 npm install）
 cd frontend && npm test
-# 期望：引擎 9 / 志愿表 116 / 模板 30 / 内容可溯 38 / 存储键契约 30，全部 0 失败
+# 期望：引擎 9 / 志愿表 116 / 模板 32 / 内容可溯 38 / 存储键契约 30，全部 0 失败
+#       （模板 32 = 9 个 .vue + 管理端 index.html + 2 个管理端组件内联模板）
 #       （另有 11 个页面组件用例尚未启用，显示 0/11，不计失败）
 #       （模板项复用管理端 vendor 的 Vue 编译器在 Node 内编译 SFC 与 admin/index.html）
 ```

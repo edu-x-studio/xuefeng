@@ -61,9 +61,14 @@ def test_index_mounts_entity_section():
     assert "<entity-editor" in txt
 
 
-def test_styles_have_entity_switch():
+def test_entity_switch_is_gone():
+    """UI-3 产品决策：实体一直由侧栏导航与工作台 Tab 决定，页内「当前实体」下拉是重复入口。
+
+    原断言 ``.entity-switch`` 必须存在，随该决策改为「必须不存在」，并换成编辑表单的样式。
+    """
     txt = (ADMIN / "styles.css").read_text(encoding="utf-8")
-    assert ".entity-switch" in txt
+    assert ".entity-switch" not in txt, "实体切换下拉的样式没删干净"
+    assert ".field-form" in txt, "编辑表单样式缺失"
 
 
 def test_import_wizard_wired():

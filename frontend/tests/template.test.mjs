@@ -130,6 +130,53 @@ if (fs.existsSync(adminHtml)) {
   }
 }
 
+// ---- 管理端组件内联模板（src/**/*.js 的 template: `...`）----
+// in-DOM 只覆盖 index.html；组件自己的模板串错了只有打开页面才炸，这里一并编译。
+function extractInline(src) {
+  const i = src.indexOf("template: `");
+  if (i < 0) return "";
+  const start = i + "template: `".length;
+  const end = src.indexOf("\n  `,", start);
+  return end > start ? src.slice(start, end) : "";
+}
+function walkJs(dir) {
+  const out = [];
+  for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+    const p = path.join(dir, e.name);
+    if (e.isDirectory()) out.push(...walkJs(p));
+    else if (e.name.endsWith(".js")) out.push(p);
+  }
+  return out;
+}
+const IGNORED_CODES_JS = new Set([28]);
+const adminSrcDir = path.join(root, "backend", "admin", "src");
+if (fs.existsSync(adminSrcDir)) {
+  for (const file of walkJs(adminSrcDir).sort()) {
+    const tpl = extractInline(fs.readFileSync(file, "utf8"));
+    if (!tpl) continue;
+    checked++;
+    const rel = path.relative(root, file);
+    const problems = [];
+    try {
+      Vue.compile(tpl, {
+        onError: (e) => {
+          if (IGNORED_CODES_JS.has(e.code)) return;
+          problems.push(`ERROR code=${e.code} @${JSON.stringify((e.loc && e.loc.source) || "")}`);
+        },
+      });
+    } catch (e) {
+      problems.push(`THROW ${e.message}`);
+    }
+    if (problems.length) {
+      failed++;
+      console.log(`FAIL  ${rel}`);
+      problems.slice(0, 5).forEach((p) => console.log(`      ${p}`));
+    } else {
+      console.log(`OK    ${rel}`);
+    }
+  }
+}
+
 console.log("=".repeat(50));
 console.log(`结果：${checked - failed} 通过 / ${failed} 失败`);
 console.log("=".repeat(50));

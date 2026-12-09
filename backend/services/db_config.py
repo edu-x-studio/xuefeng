@@ -372,7 +372,9 @@ def state() -> dict:
         "saved": bool(saved),
         "source": active_url_source(),
         "env_url": _mask_url(env_url) if env_url else "",
-        "env_locked": bool(env_url or settings.db_path),
+        # 只有 XUEFENG_DATABASE_URL 会真正锁死连接串（它优先于管理端配置）；
+        # XUEFENG_DB_PATH 只改默认 SQLite 路径，管理端配置仍可覆盖它。
+        "env_locked": bool(env_url),
         "override": _mask_url(get_database_url_override()),
         "active": {
             "url": _mask_url(url),
@@ -582,8 +584,25 @@ def apply_config(cfg: dict, seed: bool = True, username: str = "") -> dict:
     """试连 → 落盘 → 切换 → 建表迁移播种 → 记录结果。
 
     任一步失败都不改动生效连接（回滚到切换前），返回 ``ok=False`` 与原因。
+    分三个阶段分别报错，便于页面直接告诉用户「卡在哪一步」：
+
+    - ``stage=env_locked``：环境变量已指定数据库，页面切换不可能生效；
+    - ``stage=connect``：连不上（口令/主机/库不存在/缺驱动）；
+    - ``stage=init``：建表或迁移失败；
+    - ``stage=seed``：播种失败或播种后仍是空库（**必须当失败**，否则用户拿到空库）。
     """
     from db.database import get_database_url_override, init_db, reset_engine, set_database_url
+
+    if settings.database_url:
+        return {
+            "ok": False,
+            "stage": "env_locked",
+            "error": "环境变量 XUEFENG_DATABASE_URL 已指定数据库，页面配置不会生效",
+            "hint": (
+                "部署态请改环境变量后重启服务；确认要由页面管理数据库时，"
+                "先移除 XUEFENG_DATABASE_URL 再重启。"
+            ),
+        }
 
     norm = normalize(cfg)
     norm["password"] = _merge_password(norm, saved_config())  # 空口令＝沿用已保存口令
@@ -595,25 +614,63 @@ def apply_config(cfg: dict, seed: bool = True, username: str = "") -> dict:
     previous_override = get_database_url_override()
     carried = _carry_admin_users()
     started = time.perf_counter()
-    try:
-        set_database_url(url)
-        reset_engine()
-        # 切换即初始化：建表 → 轻量迁移 → 幂等播种（数据真正落到新库）
-        boot = init_db(seed=seed)
-    except Exception as exc:
-        # 回滚：切回原连接，保证服务仍可用
+
+    def _rollback(stage: str, error: str, hint: str) -> dict:
         set_database_url(previous_override)
         with contextlib.suppress(Exception):
             reset_engine()
         return {
             "ok": False,
-            "stage": "init",
-            "error": f"{type(exc).__name__}: {exc}"[:400],
-            "hint": "已回滚到切换前的数据库，服务未受影响",
+            "stage": stage,
+            "error": error[:400],
+            "hint": hint,
             "url": _mask_url(url),
         }
+
+    try:
+        set_database_url(url)
+        reset_engine()
+        # 第一步只建表 + 轻量迁移（毫秒级），播种单独一步：两者的失败原因完全不同
+        boot = init_db(seed=False)
+    except Exception as exc:
+        return _rollback(
+            "init", f"{type(exc).__name__}: {exc}", "已回滚到切换前的数据库，服务未受影响"
+        )
+
+    if seed:
+        from db import seed as seed_mod
+
+        try:
+            seeded = seed_mod.ensure_seeded(strict=True) or {}
+        except Exception as exc:
+            return _rollback(
+                "seed",
+                f"{type(exc).__name__}: {exc}",
+                "建表已成功但播种失败，已回滚到切换前的数据库；"
+                "若是 SQLite 正常、PostgreSQL 报 value too long，说明列宽或数据不合方言约束。",
+            )
+        if seeded.get("error"):
+            # 老版本 ensure_seeded 会把异常吞成 error 字段；这里统一兜住，不靠调用方自觉
+            return _rollback(
+                "seed",
+                str(seeded["error"]),
+                "建表已成功但播种失败，已回滚到切换前的数据库。",
+            )
+        boot = {**seeded, "migration": boot.get("migration", {})}
+
     moved = _restore_admin_users(carried)
     stats = _table_stats()
+    if seed and int(stats.get("universities") or 0) <= 0:
+        # 「没报错但一行没落」同样是失败：空库上线比报错更难查
+        return _rollback(
+            "seed",
+            "播种完成但新库院校数为 0",
+            "已回滚到切换前的数据库；请检查数据源文件与 seed 签名缓存。",
+        )
+    # 换库后进程内缓存仍是旧库的数据：必须整体失效，否则页面读到的还是切换前的值
+    from services import cache as cache_mod
+
+    cache_mod.invalidate_all()
     applied = {
         "ok": True,
         "at": _now(),
@@ -658,6 +715,13 @@ def reset_to_default(username: str = "") -> dict:
     """恢复默认 SQLite：清配置 + 切回默认连接 + 重新初始化。"""
     from db.database import init_db, reset_engine, set_database_url
 
+    if settings.database_url:
+        return {
+            "ok": False,
+            "stage": "env_locked",
+            "error": "环境变量 XUEFENG_DATABASE_URL 已指定数据库，恢复默认不会生效",
+            "hint": "请先移除该环境变量并重启服务，再执行恢复默认。",
+        }
     carried = _carry_admin_users()
     clear_config()
     set_database_url("")
@@ -666,7 +730,12 @@ def reset_to_default(username: str = "") -> dict:
         boot = init_db(seed=True)
     except Exception as exc:
         return {"ok": False, "stage": "init", "error": f"{type(exc).__name__}: {exc}"[:400]}
+    if (boot or {}).get("error"):
+        return {"ok": False, "stage": "seed", "error": str(boot["error"])[:400]}
     _restore_admin_users(carried)
+    from services import cache as cache_mod
+
+    cache_mod.invalidate_all()
     return {
         "ok": True,
         "stage": "done",

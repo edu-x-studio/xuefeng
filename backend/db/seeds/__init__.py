@@ -42,6 +42,11 @@ def _run(session, targets: list[str]) -> dict:
         result["elite"] = sync_elite(session)
     if "admission" in targets:
         result["admission"] = sync_admission(session)
+    if "school_lines" in targets:
+        from services import school_lines as SL
+
+        # 同一 session 内写库：与其余目标同事务，失败一起回滚（切库不能留半套数据）
+        result["school_lines"] = SL.seed_into(session)
     if "content" in targets:
         result["content"] = sync_content(session)
     if "employment" in targets:
@@ -108,6 +113,10 @@ def sync_all(targets: list[str] | None = None, force: bool = False) -> dict:
                     os.path.join(DATA_DIR, "admission_real_baseline.json"),
                     os.path.join(DATA_DIR, "admission_official_2024.json"),
                 )
+            elif target == "school_lines":
+                from services.school_lines import _resolve_seed as _sl_seed
+
+                sig = _signature(_sl_seed())
             elif target == "content":
                 sig = _signature(os.path.join(SHARED_DIR, "content.json"))
             elif target == "employment":
@@ -168,9 +177,16 @@ def sync_all(targets: list[str] | None = None, force: bool = False) -> dict:
     return stats
 
 
-def ensure_seeded() -> dict:
-    """启动时调用：仅在数据缺失或源文件变化时播种。"""
+def ensure_seeded(strict: bool = False) -> dict:
+    """启动时调用：仅在数据缺失或源文件变化时播种。
+
+    ``strict=True`` 时不吞异常——**切换数据库**必须走这条路：启动期可以带病上线
+    （页面降级提示），但「切库」如果播种失败却报成功，用户会得到一个空库，
+    而且重启后配置已落盘，等于把服务钉死在空库上（2026-12-09 真实故障）。
+    """
     try:
         return sync_all(force=False)
     except Exception as exc:  # 播种失败不应导致服务无法启动
+        if strict:
+            raise
         return {"error": f"{type(exc).__name__}: {exc}"}

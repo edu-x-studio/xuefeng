@@ -110,11 +110,16 @@ def db_config_apply(
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     if not result.get("ok"):
-        # 连通性/初始化失败都以 400 返回，附修复提示；服务仍停在原库上
+        # 连通性/初始化/播种失败都以 400 返回；把 hint 拼进 detail，
+        # 前端 catch 只读 message，放在 header 里用户根本看不到。
+        hint = result.get("hint") or ""
+        detail = result.get("error") or "配置失败"
+        if hint:
+            detail = f"{detail}（{hint}）"
         raise HTTPException(
             status_code=400,
-            detail=result.get("error") or "配置失败",
-            headers={"X-Db-Hint": (result.get("hint") or "")[:200]},
+            detail=detail,
+            headers={"X-Db-Hint": hint[:200]},
         )
     return {"ok": True, "message": "数据库已切换并完成初始化播种", **result}
 
@@ -126,7 +131,11 @@ def db_config_reset(
     """恢复默认 SQLite：清除落盘配置并重新初始化。"""
     result = DBC.reset_to_default(username=admin.get("username", ""))
     if not result.get("ok"):
-        raise HTTPException(status_code=400, detail=result.get("error") or "恢复默认失败")
+        hint = result.get("hint") or ""
+        detail = result.get("error") or "恢复默认失败"
+        if hint:
+            detail = f"{detail}（{hint}）"
+        raise HTTPException(status_code=400, detail=detail)
     return {"ok": True, "message": "已恢复默认 SQLite 数据库", **result}
 
 

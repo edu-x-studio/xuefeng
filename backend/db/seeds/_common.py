@@ -52,6 +52,9 @@ TARGETS = (
     "authoritative",  # D0：功能数据权威源文档（须最先灌库，其余服务读此表）
     "universities",
     "admission",
+    # 校线（estimated_real 自托管种子 14019 行）：切库/新库必须一起落，
+    # 否则「切换成功、校线全空」，页面表现为查不到任何投档线。
+    "school_lines",
     "content",
     "employment",
     "civil_service",

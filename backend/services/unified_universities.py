@@ -16,10 +16,8 @@ F1 公安身份：公安属教育部名单用真实标识码，司法类 police_
 
 from __future__ import annotations
 
-import os
 import unicodedata
 
-_DATA = os.path.join(os.path.dirname(__file__), "..", "data", "unified_universities.json")
 _CACHE: dict | None = None
 _BY_CODE: dict[str, dict] = {}
 _BY_NAME: dict[str, dict] = {}

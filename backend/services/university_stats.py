@@ -1,9 +1,8 @@
 """S13：院校统计唯一出口。
 
 背景：学校事实源曾有 5 条读取路径（旧表 `universities` / 身份表
-`university_identities` / `universities_national.json` / `unified_universities.json`
-/ `shared/content.json`），导致管理端看板 2868 与院校浏览器 2893 同屏矛盾。
-本模块是**唯一**统计出口，其他模块不再各自 `count()`。
+`university_identities` / 两份院校 JSON 快照 / 内容快照），导致管理端看板 2868
+与院校浏览器 2893 同屏矛盾。本模块是**唯一**统计出口，其他模块不再各自 `count()`。
 
 口径（见 `docs/roadmap-S13-2026-12-09.md` D1–D5）：
 

@@ -18,7 +18,6 @@ import os
 import threading
 
 _DATA_DIR = os.path.join(os.path.dirname(os.path.dirname(__file__)), "data")
-_UNI_FILE = os.path.join(_DATA_DIR, "universities_national.json")
 _CONTENT_FILE = os.path.join(os.path.dirname(_DATA_DIR), "..", "shared", "content.json")
 
 # 选科要求（新高考 3+1+2 口径）。专业名 → 要求。
@@ -449,13 +448,18 @@ def _content_path() -> str:
 
 
 def _load() -> tuple[dict, dict]:
-    """加载院校索引与专业图谱（进程内缓存）。"""
+    """加载院校索引与专业图谱（进程内缓存）。
+
+    S13-B4：院校池改读 DB 身份文档，只保留「通用池」成员（排除军校、聚合条目、
+    合并别名），否则选择器里会出现「中国地质大学」与其两所分校并列。
+    """
     with _lock:
         if _CACHE["by_name"] is not None and _CACHE["majors"] is not None:
             return _CACHE["by_name"], _CACHE["majors"]
-        with open(_UNI_FILE, encoding="utf-8") as f:
-            uni = json.load(f).get("universities", [])
-        by_name = {u["name"]: u for u in uni}
+        from services import unified_universities as UU
+
+        uni = [u for u in UU.all() if u.get("in_general_pool") is not False]
+        by_name = {u["name"]: u for u in uni if u.get("name")}
         majors = {}
         try:
             with open(_content_path(), encoding="utf-8") as f:

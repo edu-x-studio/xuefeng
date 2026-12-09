@@ -178,24 +178,30 @@ def _strip_brackets(name: str) -> str:
 
 
 def _uni_index() -> tuple[list[str], dict[str, str]]:
-    """教育部名单 + 别名表（缓存到进程内）。
+    """身份文档全量校名 + 别名表（进程内缓存）。
 
-    直接读 JSON 全量（2868 所）：``admission.universities`` 的分页上限是 1000，
-    用它建索引会漏掉大部分院校，导致校名匹配大面积失败。
+    S13-B4：改读 DB 身份文档（``unified_universities``），不再直接 open 静态快照。
+    这样院校改名/新增后，校线匹配自动跟随主数据；改名旧名走文档 aliases 归一。
+    不能用 ``admission.universities`` 建索引——它默认分页封顶 1000，会漏校。
     """
     cached = _MATCH_CACHE.get("index")
     if cached:
         return cached
-    from services import admission as A
+    from services import unified_universities as UU
 
-    items = (A._load_national() or {}).get("universities") or []
+    items = UU.all()
     names = [u["name"] for u in items if u.get("name")]
     alias: dict[str, str] = {}
-    for n in names:
+    for u in items:
+        n = u.get("name")
+        if not n:
+            continue
         alias[norm_text(n)] = n
         clean = clean_university(n)
         alias.setdefault(clean, n)
         alias.setdefault(_strip_brackets(clean), n)
+        for old in u.get("aliases") or []:
+            alias.setdefault(norm_text(old), n)
     _MATCH_CACHE["index"] = (names, alias)
     return names, alias
 
@@ -756,6 +762,9 @@ def import_table(
 
 def invalidate_cache() -> None:
     _LINES_CACHE.clear()
+    # S13：校名索引来自身份文档，院校主数据变更后必须一并失效，
+    # 否则改名/新增要等到进程重启才生效。
+    _MATCH_CACHE.pop("index", None)
 
 
 def lines_for(

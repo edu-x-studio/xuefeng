@@ -232,7 +232,6 @@ def test_postgres_driver_is_a_runtime_dependency():
 
 def test_locked_postgres_driver_matches_declared_range():
     """锁文件必须给 psycopg 精确 pin，否则镜像里装的版本会漂移。"""
-    here = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     locked = [
         line.split("==", 1)[1].strip()
         for line in _declared_lines("requirements.lock")

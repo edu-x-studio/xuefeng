@@ -128,6 +128,22 @@ def _is_virtual(u: dict) -> bool:
     return u.get("identity_type") == "virtual_group"
 
 
+def _data_source(identity: str | None, supervisor: str | None) -> str:
+    """说明本次返回的是哪一刀切出来的集合（管理端展示用）。
+
+    S13-B3 把四个分支收成一次查询后，后缀统一成了 ``pool``，管理端就分不清
+    「军校 22 所」与「全校名单」的区别了。这里按实际生效的过滤条件还原后缀，
+    仍然只有这一处产出 data_source，不回到分支各写一遍的老路。
+    """
+    if identity and identity != "all":
+        if identity in ("police", "justice") or supervisor:
+            return "unified_universities/core-fields"
+        return f"unified_universities/{identity}"
+    if supervisor:
+        return "unified_universities/core-fields"
+    return "unified_universities/pool"
+
+
 def query(
     *,
     q: str | None = None,
@@ -196,7 +212,7 @@ def query(
         "total": total,
         "total_matched": total,
         "universities": [item(u) for u in chunk],
-        "data_source": "unified_universities/pool",
+        "data_source": _data_source(identity, supervisor),
         "page": page,
         "page_size": page_size,
         "pages": pages,

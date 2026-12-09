@@ -154,6 +154,37 @@ eq(numericHits.length, 0,
     : `仍有硬编码院校规模：\n    - ${numericHits.join('\n    - ')}`);
 eq(fs.existsSync(STATS_FALLBACK), true, '离线兜底常量集中在 src/constants/stats.ts');
 
+console.log('\n▎降级口径必须透出（T1-A3）');
+// 后端 /api/stats/universities 在身份文档未播种时会返回 degraded=true，
+// 此时 total 来自旧表（2868），不是权威身份文档（2893）。页面必须说明这一点，
+// 否则「诚实边界」只在后端成立，用户看到的仍是伪装成在线权威数据的兜底值。
+const statsUtil = fs.readFileSync(path.join(SRC, 'utils', 'universityStats.ts'), 'utf8');
+// 只判「出现 degraded 字样」是假守护：删掉赋值语句仍然全绿。必须判赋值与分支。
+eq(/degraded\.value\s*=\s*!!\s*data\.degraded/.test(statsUtil), true,
+  '接入层把后端 degraded 落到状态');
+eq(/degraded\??:\s*boolean/.test(fs.readFileSync(STATS_FALLBACK, 'utf8')), true,
+  'UniversityStats 接口声明 degraded');
+const noteBlock = statsUtil.slice(statsUtil.indexOf('const scopeNote'));
+eq(noteBlock.length > 0 && /degraded\.value/.test(noteBlock), true,
+  '口径说明按 degraded 分支（不是无条件返回离线文案）');
+const consumers = [
+  'pages/about/about.vue',
+  'pages/recommend/recommend.vue',
+  'pages/verify/components/VerifySingle.vue',
+  'subpackages/majorGroup/majorGroup.vue',
+];
+const missingNote = consumers.filter((rel) => {
+  const code = fs.readFileSync(path.join(SRC, rel), 'utf8');
+  // 既要解构出来，也要真的渲染，不能只是 import 了没用
+  return !/scopeNote:\s*uniScopeNote/.test(code) || !/uniScopeNote/.test(code.replace(/scopeNote:\s*uniScopeNote/g, ''));
+});
+eq(missingNote.length, 0,
+  missingNote.length === 0
+    ? '四个规模展示页都解构并渲染口径说明'
+    : `未标注降级态：${missingNote.join('、')}`);
+eq(/degraded:\s*false/.test(fs.readFileSync(path.join(SRC, 'utils', 'demoData.ts'), 'utf8')),
+  true, '演示模式明确声明非降级数据');
+
 console.log('\n=====================');
 console.log(`结果：${pass} 通过 / ${fail} 失败`);
 console.log('=====================');

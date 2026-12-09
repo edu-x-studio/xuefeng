@@ -13,6 +13,8 @@ export interface UniversityStats {
   benke?: number;
   zhuanke?: number;
   province_count: number;
+  /** 后端标记：身份文档缺失、退回旧表计数。true 时页面必须说明口径。 */
+  degraded?: boolean;
 }
 
 export const UNIVERSITY_STATS_FALLBACK: UniversityStats = {
@@ -24,7 +26,10 @@ export const UNIVERSITY_STATS_FALLBACK: UniversityStats = {
   benke: 1333,
   zhuanke: 1560,
   province_count: 31,
+  degraded: false,
 };
 
 /** 离线时展示在数字旁，避免把兜底值当成实时数据。 */
 export const STATS_OFFLINE_NOTE = "离线估算";
+/** 在线但后端降级（身份文档未播种）时的标注，区别于离线兜底。 */
+export const STATS_DEGRADED_NOTE = "旧表兜底";

@@ -291,15 +291,14 @@ import { PROFILE_OPTIONS, getProfile, setProfile } from "@/utils/profile";
 import { STORAGE_KEYS } from "@/utils/storage";
 import { useUniversityStats } from "@/utils/universityStats";
 
-const { stats: uniStats, online: uniStatsOnline } = useUniversityStats();
+const { stats: uniStats, scopeNote: uniScopeNote } = useUniversityStats();
 
-// 规模文案：口径来自 /api/stats/universities，断网时标注「离线估算」，
-// 不再把 2868 写死在模板里。
+// 规模文案：口径来自 /api/stats/universities。在线降级（身份文档缺失、退回旧表）
+// 与离线兜底是两回事，由 scopeNote 统一给出「旧表兜底」或「离线估算」。
 const scaleText = computed(() => {
   const base = `${uniStats.value.national_count} 所普通高校`;
   const military = uniStats.value.military ? `（另含 ${uniStats.value.military} 所军校）` : "";
-  const offline = uniStatsOnline.value ? "" : " · 离线估算";
-  return `规模 · ${base}${military} · ${majorCount.value} 专业 · ${schoolCount.value} 所入图谱${offline}`;
+  return `规模 · ${base}${military} · ${majorCount.value} 专业 · ${schoolCount.value} 所入图谱${uniScopeNote.value}`;
 });
 
 const version = ref("");

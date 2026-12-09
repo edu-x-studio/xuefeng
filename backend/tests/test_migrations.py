@@ -25,10 +25,19 @@ def temp_db(monkeypatch, tmp_path):
     reset_engine()
 
 
+def _expected_versions() -> list[str]:
+    """期望的版本序列：从 001 起连续、无断号。
+
+    不写死 1..N：每加一条迁移都要改测试的话，这条门禁迟早被"顺手改绿"。
+    断号才是真问题（meta 表按版本号判定 schema 是否齐全）。
+    """
+    return [f"{i:03d}" for i in range(1, len(STEPS) + 1)]
+
+
 def test_steps_ordered_and_versioned():
     versions = [v for v, _, _ in STEPS]
     assert versions == sorted(versions)
-    assert versions == [f"{i:03d}" for i in range(1, 11)]
+    assert versions == _expected_versions()
     for _, name, apply in STEPS:
         assert name and callable(apply)
 
@@ -41,7 +50,7 @@ def test_fresh_db_migrate_is_idempotent(temp_db):
     assert r1["ok"] and r2["ok"]
     assert r2["actions"] == [], "第二次迁移应零动作（幂等）"
     assert r2["migrated"] is False
-    assert r2["versions"] == [f"{i:03d}" for i in range(1, 11)]
+    assert r2["versions"] == _expected_versions()
 
 
 def test_migration_meta_table_records_versions(temp_db):
@@ -53,7 +62,7 @@ def test_migration_meta_table_records_versions(temp_db):
         rows = conn.execute(text("SELECT version, name, applied_at FROM migration_meta")).all()
     assert len(rows) == len(STEPS)
     assert all(r[2] for r in rows), "applied_at 不得为空"
-    assert applied_versions(engine) == {f"{i:03d}" for i in range(1, 11)}
+    assert applied_versions(engine) == set(_expected_versions())
 
 
 def test_legacy_baseline_upgrade(temp_db):

@@ -41,6 +41,8 @@ function demoVerdict(province: string, subject: string, rank: number) {
       min_rank: t.min_rank,
       state,
       gap,
+      // 演示数据来源年（结论页可信度徽章取 gates[].source_year 的最大值）
+      source_year: 2025,
     };
   });
   const reachable = tiers.filter((t) => gateState(rank, t.min_rank) === "open").map((t) => t.label);
@@ -109,6 +111,7 @@ function demoRecommend(province: string, subject: string, rank: number, _major: 
       min_score: 500 + (5 - i) * 20 + j * 5,
       min_rank: t.min_rank + j * 50,
       line_year: 2025,
+      source_url: "",
     }));
     outTiers.push({
       tier: t.tier,
@@ -123,6 +126,7 @@ function demoRecommend(province: string, subject: string, rank: number, _major: 
       schools,
       basis: "演示模式：示意院校，非真实投档线。",
       school_line_hits: schools.length,
+      official_hits: 0,
       pool_shared_with: "",
     });
   });
@@ -133,7 +137,9 @@ function demoRecommend(province: string, subject: string, rank: number, _major: 
     user_rank: rank,
     summary: { reach, match, safe, unreachable },
     school_line_hits: outTiers.reduce((a, t) => a + t.schools.length, 0),
+    official_hits: 0,
     data_source: "demo",
+    source_url: "",
     tiers: outTiers,
     notes: ["演示模式：院校与分数线为示意，仅用于体验界面。连接后端查看真实数据。"],
   };
@@ -163,38 +169,44 @@ function demoVolunteerLimit(province: string) {
 }
 
 function demoControlLineYears() {
-  return [
-    { year: 2026, data_source: "demo", anchors: 4 },
-    { year: 2025, data_source: "demo", anchors: 4 },
-    { year: 2024, data_source: "demo", anchors: 4 },
-    { year: 2023, data_source: "demo", anchors: 4 },
-    { year: 2022, data_source: "demo", anchors: 4 },
-  ];
+  // 结构与后端 /api/admission/control-line-years 一致：{ years, by_year[年]。provinces }
+  const years = [2026, 2025, 2024, 2023, 2022];
+  const provinces = ["北京", "河北", "山东", "河南", "广东"];
+  const by_year: Record<string, unknown> = {};
+  for (const y of years) {
+    by_year[String(y)] = { year: y, province_count: provinces.length, provinces, source_url: "" };
+  }
+  return {
+    years,
+    coverage_count: provinces.length,
+    rank_included: false,
+    source_name: "演示数据（示意，非真实）",
+    note: "演示模式：年度罗盘为示意值，正式以本省考试院公布为准。",
+    by_year,
+  };
 }
 
 function demoControlLines(year: number, province: string) {
-  // 示意省控线（物理类 / 历史类 双档）。
-  const lines: Record<string, Record<string, number>> = {
+  // 结构与后端 /api/admission/control-lines 一致：data[省][科类][档位] = { line, score }
+  const subjectLines: Record<string, Record<string, number>> = {
     物理类: { 普通一本: 510, 普通二本: 430, 专科: 200 },
     历史类: { 普通一本: 530, 普通二本: 450, 专科: 200 },
-    综合: { 普通一本: 520, 普通二本: 440, 专科: 200 },
   };
-  const subject = lines[province] ? "物理类" : "物理类";
-  const base = lines[subject] || lines["物理类"];
-  const tiers = ["普通一本", "普通二本", "专科"];
-  const rows = tiers.map((t, i) => ({
-    tier: t,
-    score: base[t],
-    subject,
+  const data: Record<string, Record<string, Record<string, { line: number; score: number }>>> = {};
+  data[province] = {};
+  for (const [subject, tierMap] of Object.entries(subjectLines)) {
+    data[province][subject] = {};
+    for (const [tier, score] of Object.entries(tierMap)) {
+      data[province][subject][tier] = { line: score, score };
+    }
+  }
+  return {
     year,
     source_url: "",
-  }));
-  return {
-    province,
-    year,
-    subject_scheme: "物理类/历史类",
-    tiers,
-    rows,
+    ok: true,
+    rank_included: false,
+    provinces_seen: 1,
+    data,
     note: "演示模式：省控线为示意值，非真实数据。",
   };
 }
@@ -570,10 +582,40 @@ export function resolveDemo(method: string, path: string, data?: unknown): unkno
     return { ok: true, catalog: [], demo: true, note: "演示模式无需同步" };
   }
   if (method === "GET" && path === "/api/data-lineage") {
-    return { ok: true, nodes: [], edges: [], note: "演示数据：数据血缘请连接后端。", data_source: "demo" };
+    // 结构与 lineage-drawer 消费对齐（school_lines/province_scope/sources/health），
+    // 缺字段会让抽屉渲染即抛错（data.school_lines.official 读 undefined）。
+    return {
+      ok: true,
+      data_source: "demo",
+      school_lines: { official: 0, estimated_real: 0, by_source: {} },
+      data_date: "—",
+      official_provinces: [],
+      province_scope: {
+        official_control_line: false,
+        missing_official_hint: "演示模式：未连接后端，暂无本省溯源数据。",
+      },
+      sources: { files: false, links: [] },
+      health: {
+        available: false,
+        cross_check: { checked: 0, warnings: 0 },
+        control_line_violations: 0,
+        seed: { ok: false },
+      },
+      caveat: "演示模式：数据血缘为示意，连接后端查看真实溯源。",
+    };
   }
   if (method === "GET" && path === "/api/data-coverage") {
-    return { ok: true, coverage: {}, note: "演示数据：数据覆盖度请连接后端。", data_source: "demo" };
+    // 结构与 coverage-drawer 消费对齐（summary/matrix/provinces/gap_reason_labels）。
+    return {
+      ok: true,
+      data_source: "demo",
+      summary: { control_line_pct: 0, rank_table_pct: 0 },
+      data_date: "—",
+      matrix: [],
+      provinces: [],
+      gap_reason_labels: {},
+      caveat: "演示模式：数据覆盖度为示意，连接后端查看真实覆盖。",
+    };
   }
   // 其余接口演示模式暂不覆盖。
   return undefined;

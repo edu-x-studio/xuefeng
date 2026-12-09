@@ -346,20 +346,31 @@ export function resolveIconColor(color: string): string {
   return color;
 }
 
+// 档位归一：后端 bands[].key 用英文 reach/match/safe，推荐/计划用中文 冲/稳/保。
+// 两套都先归一再映射，否则结论页图标退化成 unknown、配色变灰（P1 修复）。
+export function normalizeLevel(level: string): "冲" | "稳" | "保" | "" {
+  if (level === "冲" || level === "reach") return "冲";
+  if (level === "稳" || level === "match") return "稳";
+  if (level === "保" || level === "safe") return "保";
+  return "";
+}
+
 // 档位 → 语义色（冲/稳/保 全站统一，跟随当前主题）
 export function levelColor(level: string) {
   const c = themeById(_active).vars;
-  if (level === "冲") return c["--xf-reach"];
-  if (level === "稳") return c["--xf-match"];
-  if (level === "保") return c["--xf-safe"];
+  const k = normalizeLevel(level);
+  if (k === "冲") return c["--xf-reach"];
+  if (k === "稳") return c["--xf-match"];
+  if (k === "保") return c["--xf-safe"];
   return c["--xf-text-3"];
 }
 
 // 档位 → 图标名（icons.js 语义别名）
 export function levelIcon(level: string) {
-  if (level === "冲") return "reach";
-  if (level === "稳") return "match";
-  if (level === "保") return "safe";
+  const k = normalizeLevel(level);
+  if (k === "冲") return "reach";
+  if (k === "稳") return "match";
+  if (k === "保") return "safe";
   return "unknown";
 }
 

@@ -125,6 +125,12 @@
           </view>
         </view>
 
+        <!-- 门槛速览：后端 facts(string[]) 已算好各档门槛位次/分数，必须呈现，不能算了又丢 -->
+        <view v-if="r.facts && r.facts.length" class="facts">
+          <text class="blk-title">门槛速览</text>
+          <text v-for="(f, i) in r.facts" :key="i" class="fact-line">{{ f }}</text>
+        </view>
+
         <!-- 下一步：主次分明的动作行，不再是三个等权按钮 -->
         <view class="actions">
           <view class="xf-action xf-action--primary" @click="goPlan">
@@ -505,9 +511,17 @@ function goCivil() {
 /* 区间 */
 .bands { margin-top: 34rpx; }
 .blk-title { display: block; font-size: 22rpx; color: var(--xf-text-3); margin-bottom: 12rpx; }
-.band { display: flex; align-items: center; gap: 16rpx; padding: 12rpx 0; }
+.band { display: flex; align-items: center; gap: 16rpx; padding: 12rpx 0 12rpx 18rpx; border-left: 6rpx solid transparent; }
+/* 三档色条：与 xf-tile--reach/match/safe 同色，避免动态类静默失效 */
+.band--reach { border-left-color: var(--xf-reach); }
+.band--match { border-left-color: var(--xf-match); }
+.band--safe { border-left-color: var(--xf-safe); }
 .band-k { flex: 1; font-size: 26rpx; font-weight: 600; color: var(--xf-text); }
 .band-v { font-size: 26rpx; color: var(--xf-text-2); font-variant-numeric: tabular-nums; }
+
+/* 门槛速览（facts） */
+.facts { margin-top: 30rpx; display: flex; flex-direction: column; gap: 10rpx; }
+.fact-line { font-size: 24rpx; color: var(--xf-text-2); line-height: 1.6; }
 
 /* 动作 */
 .actions { display: flex; flex-direction: column; gap: 14rpx; margin-top: 38rpx; }

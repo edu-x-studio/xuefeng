@@ -132,7 +132,10 @@ def db_config_reset(
 
 @router.get("/overview")
 def overview(admin: dict = Depends(auth.require_admin)) -> dict[str, Any]:
-    counts = repo.university_counts()
+    # S13-B2：院校口径统一取 university_stats，看板不再混用旧表计数。
+    from services import university_stats as US
+
+    stats = US.summary()
     content = repo.content_counts()
     queries = repo.query_stats()
     db_info = repo.db_info()
@@ -148,7 +151,6 @@ def overview(admin: dict = Depends(auth.require_admin)) -> dict[str, Any]:
     official = OA.overview()
     fdata = {i["key"]: (i.get("data") or {}) for i in foundation["items"]}
     major_total = fdata.get("major_catalog", {}).get("total", 0) or content["majors"]
-    elite_985 = fdata.get("unified_universities", {}).get("elite_985", 0) or counts["count_985"]
 
     profile = auth.admin_profile(admin["username"])
     checks = [
@@ -161,14 +163,23 @@ def overview(admin: dict = Depends(auth.require_admin)) -> dict[str, Any]:
         {
             "key": "universities",
             "label": "院校总表",
-            "status": "ok" if counts["total"] == 2868 else "warn",
-            "detail": f"{counts['total']} 所（本科 {counts['count_benke']} / 专科 {counts['count_zhuanke']}）",
+            # S13：不再写死 2868。ok 的判据是「身份文档在且可加和」，
+            # 差额写进 detail 让人能自己对账，而不是靠一个魔法阈值。
+            "status": "ok" if (not stats["degraded"] and stats["total"] > 0) else "warn",
+            "detail": (
+                f"{stats['total']} 所（教育部名单 {stats['national_count']} + 军校 "
+                f"{stats['military']} + 聚合条目 {stats['virtual_group']}）；"
+                f"本科 {stats['benke']} / 专科 {stats['zhuanke']}"
+            ),
         },
         {
             "key": "elite",
             "label": "985/211 权威清单",
-            "status": "ok" if elite_985 >= 39 and counts["count_211"] >= 112 else "warn",
-            "detail": f"985 {elite_985} 所 · 211 {counts['count_211']} 所（院校统一 ID 口径）",
+            "status": "ok" if stats["is_985"] > 0 and stats["is_211"] >= stats["is_985"] else "warn",
+            "detail": (
+                f"985 {stats['is_985']} 所 · 211 {stats['is_211']} 所"
+                f"（含 985；已排除聚合条目重复计数）"
+            ),
         },
         {
             "key": "baselines",
@@ -229,15 +240,14 @@ def overview(admin: dict = Depends(auth.require_admin)) -> dict[str, Any]:
     ]
 
     level_dist = [
-        {"name": "本科", "value": counts["count_benke"]},
-        {"name": "专科", "value": counts["count_zhuanke"]},
+        {"name": "本科", "value": stats["benke"]},
+        {"name": "专科", "value": stats["zhuanke"]},
     ]
-    non_985_211 = max(0, counts["count_211"] - counts["count_985"])
     tier_dist = [
-        {"name": "985", "value": counts["count_985"]},
-        {"name": "211（非985）", "value": non_985_211},
-        {"name": "普通本科", "value": max(0, counts["count_benke"] - counts["count_211"])},
-        {"name": "高职专科", "value": counts["count_zhuanke"]},
+        {"name": "985", "value": stats["is_985"]},
+        {"name": "211（非985）", "value": stats["is_211_non_985"]},
+        {"name": "普通本科", "value": max(0, stats["benke"] - stats["is_211"])},
+        {"name": "高职专科", "value": stats["zhuanke"]},
     ]
 
     return {
@@ -247,11 +257,11 @@ def overview(admin: dict = Depends(auth.require_admin)) -> dict[str, Any]:
             "must_change_password": profile.get("must_change_password"),
         },
         "kpis": {
-            "universities": counts["total"],
-            "benke": counts["count_benke"],
-            "zhuanke": counts["count_zhuanke"],
-            "elite_985": counts["count_985"],
-            "elite_211": counts["count_211"],
+            "universities": stats["total"],
+            "benke": stats["benke"],
+            "zhuanke": stats["zhuanke"],
+            "elite_985": stats["is_985"],
+            "elite_211": stats["is_211"],
             "majors": major_total,
             "resources": content["resources"],
             "foundation_ok": foundation["ok_count"],
@@ -268,7 +278,7 @@ def overview(admin: dict = Depends(auth.require_admin)) -> dict[str, Any]:
             "pending_sync": len(pending),
         },
         "trend": repo.trend(14),
-        "province_dist": repo.province_distribution(10),
+        "province_dist": US.province_distribution(10),
         "level_dist": level_dist,
         "tier_dist": tier_dist,
         "checks": checks,

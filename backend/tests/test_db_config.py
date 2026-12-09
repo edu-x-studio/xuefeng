@@ -229,12 +229,12 @@ def test_apply_seeds_data_into_new_database():
     with _Restore(cfg_path):
         r = DBC.apply_config({"dialect": "sqlite", "path": dbfile}, seed=True)
         assert r["ok"] is True, r
-        assert r["stats"]["universities"] == 2868
+        assert r["stats"]["universities"] == 2893
         assert r["stats"]["baselines"] > 0
         assert r["seeded"] is True
         assert (DBC.load_raw().get("last_applied") or {}).get("stats", {}).get(
             "universities"
-        ) == 2868
+        ) == 2893
 
 
 def test_apply_failure_keeps_previous_connection(tmp_cfg_path):
@@ -300,7 +300,7 @@ def test_db_config_api_apply_then_reset():
         )
         assert r.status_code == 200, r.text
         j = r.json()
-        assert j["stats"]["universities"] == 2868
+        assert j["stats"]["universities"] == 2893
         assert j["admin_carried"] >= 0
         # 切换后令牌仍可用（账号已搬到新库）
         assert c.get("/api/admin/db-config", headers=headers).status_code == 200

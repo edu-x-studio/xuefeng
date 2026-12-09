@@ -222,11 +222,14 @@ def health() -> dict[str, Any]:
     except Exception:
         DBC_ACTIVE_URL, DBC_SOURCE = "", "unknown"
     try:
-        db_counts = repo.university_counts()
+        from services import university_stats as US
+
+        # S13：院校数统一取统计出口；数据库连通性仍由 repo.db_info 判定。
+        ustats = US.summary()
         db_info = repo.db_info()
         db_ok = True
     except Exception:
-        db_counts, db_info, db_ok = {}, {"active_year": None}, False
+        ustats, db_info, db_ok = {}, {"active_year": None}, False
     try:
         school_lines = SL.coverage()
     except Exception:
@@ -282,9 +285,11 @@ def health() -> dict[str, Any]:
             "url": DBC._mask_url(DBC_ACTIVE_URL),
             "config_source": DBC_SOURCE,
             "size_kb": db_info.get("size_kb", 0),
-            "universities": db_counts.get("total", 0),
-            "count_985": db_counts.get("count_985", 0),
-            "count_211": db_counts.get("count_211", 0),
+            "universities": ustats.get("total", 0),
+            "national_count": ustats.get("national_count", 0),
+            "count_985": ustats.get("is_985", 0),
+            "count_211": ustats.get("is_211", 0),
+            "degraded": ustats.get("degraded", False),
         },
         "school_lines": {
             "total": school_lines.get("total", 0),

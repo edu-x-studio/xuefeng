@@ -43,9 +43,10 @@ def test_admin_overview_kpis():
     r = c.get("/api/admin/overview", headers=_auth())
     assert r.status_code == 200
     j = r.json()
-    assert j["kpis"]["universities"] == 2868
-    assert j["kpis"]["benke"] == 1308 and j["kpis"]["zhuanke"] == 1560
-    assert j["kpis"]["elite_211"] == 112
+    # S13：KPI 改取统一院校统计（2893，含军校/聚合条目），不再用旧表 2868。
+    assert j["kpis"]["universities"] == 2893
+    assert j["kpis"]["benke"] == 1333 and j["kpis"]["zhuanke"] == 1560
+    assert j["kpis"]["elite_211"] == 115
     assert len(j["trend"]) == 14
     assert any(ch["key"] == "db" and ch["status"] == "ok" for ch in j["checks"])
 

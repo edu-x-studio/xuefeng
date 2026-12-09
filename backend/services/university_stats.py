@@ -149,3 +149,21 @@ def by_identity() -> list[dict[str, Any]]:
         {"identity_type": k, "count": v}
         for k, v in sorted(counts.items(), key=lambda kv: (-kv[1], kv[0]))
     ]
+
+
+def province_distribution(top: int = 10) -> list[dict[str, Any]]:
+    """看板用的省份分布：前 N 省 + 其余省合计 + 未标注桶。
+
+    三项相加恒等于 ``total``，避免图表总数与 KPI 对不上——军校不按校址统计，
+    单独成桶而不是混进「未知省」。
+    """
+    rows = by_province()
+    head = rows[: max(int(top), 1)]
+    out = [{"name": r["province"], "value": r["count"]} for r in head]
+    rest = rows[len(head) :]
+    if rest:
+        out.append({"name": f"其他 {len(rest)} 省", "value": sum(r["count"] for r in rest)})
+    unknown = summary()["province_unknown"]
+    if unknown:
+        out.append({"name": "未标注省份（军校）", "value": unknown})
+    return out

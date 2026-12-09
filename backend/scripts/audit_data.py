@@ -85,15 +85,18 @@ def section_completeness() -> dict:
     """完整度：各数据集覆盖规模与来源分档。"""
     out: dict = {}
 
-    # 院校库
-    from db import repository as repo
+    # 院校库（S13：统一走统计出口，避免审计与看板给出两个数）
+    from services import university_stats as US
 
     try:
-        uc = repo.university_counts()
+        us = US.summary()
         out["universities"] = {
-            "total": uc.get("total", 0),
-            "985": uc.get("count_985", 0),
-            "211": uc.get("count_211", 0),
+            "total": us["total"],
+            "national": us["national_count"],
+            "985": us["is_985"],
+            "211": us["is_211"],
+            "military": us["military"],
+            "degraded": us["degraded"],
         }
     except Exception as e:
         out["universities"] = {"error": str(e)}

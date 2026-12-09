@@ -33,7 +33,9 @@ def main() -> int:
     A.invalidate_cache()
     print(json.dumps(stats, ensure_ascii=False, indent=2))
     print("数据库：", repo.db_info())
-    print("院校：", repo.university_counts())
+    from services import university_stats as US
+
+    print("院校：", US.summary())
     return 0
 
 

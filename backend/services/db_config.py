@@ -553,7 +553,7 @@ def _restore_admin_users(rows: list[dict]) -> int:
 
 def _table_stats() -> dict:
     from db.database import get_engine, session_scope
-    from db.models import AdmissionBaseline, SchoolLine, University
+    from db.models import AdmissionBaseline, SchoolLine, UniversityIdentity
 
     try:
         tables = len(inspect(get_engine()).get_table_names())
@@ -563,7 +563,8 @@ def _table_stats() -> dict:
         with session_scope() as s:
             return {
                 "tables": tables,
-                "universities": int(s.scalar(_count(University)) or 0),
+                # S13：与看板同口径（身份表含军校），不再数旧表。
+                "universities": int(s.scalar(_count(UniversityIdentity)) or 0),
                 "baselines": int(s.scalar(_count(AdmissionBaseline)) or 0),
                 "school_lines": int(s.scalar(_count(SchoolLine)) or 0),
             }

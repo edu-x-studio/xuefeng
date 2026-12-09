@@ -33,11 +33,17 @@ def health_ready(response: Response) -> dict[str, Any]:
     checks: dict[str, Any] = {}
     ready = True
     try:
-        from db import repository as repo
+        from services import university_stats as US
 
-        counts = repo.university_counts()
-        checks["db"] = {"ok": True, "universities": counts.get("total", 0)}
-        if counts.get("total", 0) <= 0:
+        # S13：就绪只看「身份文档可用且非空」，不再要求等于某个固定条数。
+        stats = US.summary()
+        checks["db"] = {
+            "ok": True,
+            "universities": stats["total"],
+            "national_count": stats["national_count"],
+            "degraded": stats["degraded"],
+        }
+        if stats["total"] <= 0:
             ready = False
             checks["db"]["ok"] = False
     except Exception as exc:  # noqa: BLE001 - 探针必须把异常转成状态码，不能抛出

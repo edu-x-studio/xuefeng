@@ -29,21 +29,38 @@ def test_readiness_probe_ok_in_seeded_test_db():
 
 def test_readiness_probe_returns_503_when_db_unavailable(monkeypatch):
     """DB 探测抛异常时必须是 503，不能 500 或抛出。"""
-    import routers.public.health as H
 
     def boom(*a, **k):
         raise RuntimeError("db down")
 
-    # monkeypatch repository.university_counts 让探针内部导入后拿到失败实现
-    from db import repository as repo
+    # S13：探针改读统一统计出口，monkeypatch 目标随之从 repo.university_counts
+    # 换成 university_stats.summary（探针内部 import 拿的是同一个模块对象）。
+    from services import university_stats as US
 
-    monkeypatch.setattr(repo, "university_counts", boom)
+    monkeypatch.setattr(US, "summary", boom)
     try:
         r = c.get("/api/health/ready")
         assert r.status_code == 503, r.text
         j = r.json()
         assert j["status"] == "not_ready" and j["ok"] is False
         assert j["checks"]["db"]["ok"] is False
+    finally:
+        monkeypatch.undo()
+
+
+def test_readiness_probe_returns_503_when_identity_doc_empty(monkeypatch):
+    """统计出口返回空集合（文档未播种）时也必须 503，而不是「ok 但 0 所」。"""
+    from services import university_stats as US
+
+    monkeypatch.setattr(
+        US,
+        "summary",
+        lambda: {"total": 0, "national_count": 0, "degraded": False},
+    )
+    try:
+        r = c.get("/api/health/ready")
+        assert r.status_code == 503, r.text
+        assert r.json()["checks"]["db"]["ok"] is False
     finally:
         monkeypatch.undo()
 

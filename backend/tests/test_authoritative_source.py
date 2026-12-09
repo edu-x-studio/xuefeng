@@ -21,10 +21,20 @@ def test_major_catalog_ignores_json_seed(monkeypatch):
     assert M.code_of("计算机科学与技术") == "080901"
 
 
-def test_unified_universities_ignores_json_seed(monkeypatch):
+def test_unified_universities_ignores_json_seed():
+    """S13：服务层已彻底不读 JSON 种子，连路径常量都不该留。
+
+    以前靠把 ``_DATA`` 改指向不存在的文件来反证，现在 ``_DATA`` 已被删除，
+    反证方式换成直接扫源码：出现任何 ``.json`` 字样即视为又接了文件读取。
+    """
+    import inspect
+
     from services import unified_universities as U
 
-    monkeypatch.setattr(U, "_DATA", MISSING)
+    src = inspect.getsource(U)
+    assert "_DATA" not in src, "JSON 种子路径常量又被加回来了"
+    assert ".json" not in src, "服务层源码里不该出现任何 JSON 文件路径"
+
     U.invalidate_cache()
     assert U.coverage()["total"] > 2800
     assert any(u["code"] == "MIL_NUDT" for u in U.military())

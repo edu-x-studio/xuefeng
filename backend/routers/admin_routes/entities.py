@@ -425,19 +425,21 @@ def unified_entities(admin: dict = Depends(auth.require_admin)) -> dict[str, Any
 
 @router.get("/entities/_meta")
 def unified_entities_meta(admin: dict = Depends(auth.require_admin)) -> dict[str, Any]:
-    """G11-B7：实体元数据单一来源（key/字段/动作/pk），供前端与工具对齐。
+    """实体元数据单一来源（key/标签/域/动作/pk），供前端运行时与工具对齐。
 
-    前端仍保留本地 ENTITY_UI 以支持列渲染配置，但 key/actions/pk 以本端点为准，
-    由 test_g11_b0_write_parity 持续校验两者一致，防止双注册表漂移。
+    前端 ENTITY_UI 只保留列与筛选展示配置；actions/pk 必须从本端点读取，
+    不再在前端维护第二份注册表。
     """
     from services import entity_registry as ER
 
     return {
         "ok": True,
+        "domains": ER.DOMAINS,
         "entities": {
             key: {
                 "label": meta.get("label", ""),
                 "domain": meta.get("domain", ""),
+                "domain_label": ER.DOMAINS.get(meta.get("domain", ""), meta.get("domain", "")),
                 "pk": meta.get("pk", ""),
                 "actions": list(meta.get("actions", [])),
             }

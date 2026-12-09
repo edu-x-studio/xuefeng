@@ -20,9 +20,10 @@ export function useEntities() {
 
   async function loadEntityList() {
     try {
-      const data = await api('/api/admin/entities');
-      entities.value = data.entities || [];
+      // 运行时真源：actions/pk 只认后端元数据，前端 ENTITY_UI 不再重复声明。
+      const data = await api('/api/admin/entities/_meta');
       domains.value = data.domains || {};
+      entities.value = Object.entries(data.entities || {}).map(([key, meta]) => ({ key, ...meta }));
     } catch (e) { /* 静默 */ }
   }
 

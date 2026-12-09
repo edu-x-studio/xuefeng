@@ -37,7 +37,7 @@ export const EntityEditor = defineComponent({
     const E = useEntities();
 
     const selected = ref(props.entityKey || 'university');
-    const ui = computed(() => ENTITY_UI[selected.value] || { columns: [], filters: [], actions: [] });
+    const ui = computed(() => ENTITY_UI[selected.value] || { columns: [], filters: [] });
     const detailVisible = ref(false);
     const editVisible = ref(false);
     const editReason = ref('');
@@ -50,7 +50,7 @@ export const EntityEditor = defineComponent({
     const rowDialog = ref({ visible: false, title: '', items: [] });
     const D = useDrafts();              // B7：草稿核验
 
-    const ui_actions = computed(() => ui.value.actions || []);
+    const ui_actions = computed(() => E.entityMeta(selected.value)?.actions || []);
     function can(action) { return ui_actions.value.includes(action); }
 
     const entityLabel = computed(() => {

@@ -720,7 +720,7 @@
                 <template #default="s">
                   <el-button link type="primary" @click="validateYear(s.row.year)">校验</el-button>
                   <el-button link type="success" v-if="!s.row.is_active"
-                             @click="publishYear(s.row.year)">提交复核发布</el-button>
+                             @click="publishYear(s.row.year)">{{ isAdmin ? '确认发布' : '提交复核发布' }}</el-button>
                   <el-button link type="warning" v-if="!s.row.is_active"
                              @click="rollbackYear(s.row.year)">提交复核回滚</el-button>
                 </template>
@@ -835,9 +835,9 @@
             <template #footer>
               <el-button @click="checkDialog = false">关闭</el-button>
               <el-button type="danger" v-if="checkResult && !checkResult.ok"
-                         @click="checkDialog = false; publishYear(checkResult.year, true)">提交强制发布复核</el-button>
+                         @click="checkDialog = false; publishYear(checkResult.year, true)">{{ isAdmin ? '确认强制发布' : '提交强制发布复核' }}</el-button>
               <el-button type="primary" v-if="checkResult && checkResult.ok"
-                         @click="checkDialog = false; publishYear(checkResult.year)">提交发布复核</el-button>
+                         @click="checkDialog = false; publishYear(checkResult.year)">{{ isAdmin ? '确认发布' : '提交发布复核' }}</el-button>
             </template>
           </el-dialog>
         </section>

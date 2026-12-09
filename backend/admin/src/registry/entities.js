@@ -1,6 +1,6 @@
-// 实体 UI 配置（跟代码版本管理，不入库）。
-// 与后端 services/entity_registry.py 的 ENTITIES 一一对应。
-// 加一个可管理实体 = 这里加一段配置 + 后端注册表加一条，不写新页面。
+// 实体展示配置（跟代码版本管理，不入库）：只负责列与筛选，不声明 actions/pk。
+// 动作与主键运行时来自后端 /api/admin/entities/_meta，避免第二份真源。
+// 加一个可管理实体 = 后端注册表加一条 + 这里补展示配置，不写新页面。
 
 export const ENTITY_UI = {
   university: {
@@ -17,7 +17,6 @@ export const ENTITY_UI = {
       { field: 'q', label: '搜索校名', type: 'input' },
       { field: 'province', label: '省份', type: 'select', options: 'provinces' },
     ],
-    actions: ['view', 'trace'],
   },
   major: {
     columns: [
@@ -29,7 +28,6 @@ export const ENTITY_UI = {
     filters: [
       { field: 'q', label: '搜索专业', type: 'input' },
     ],
-    actions: ['view', 'edit', 'verify', 'trace'],
   },
   school_line: {
     columns: [
@@ -39,7 +37,6 @@ export const ENTITY_UI = {
       { field: 'data_source', label: '来源', width: 110, renderer: 'provenance' },
     ],
     filters: [],
-    actions: ['view', 'trace'],
   },
   control_line: {
     columns: [
@@ -55,7 +52,6 @@ export const ENTITY_UI = {
       { field: 'q', label: '搜索', type: 'input' },
       { field: 'year', label: '年份', type: 'input' },
     ],
-    actions: ['view', 'trace'],
   },
   military_claim: {
     columns: [
@@ -70,7 +66,6 @@ export const ENTITY_UI = {
       { field: 'q', label: '搜索', type: 'input' },
       { field: 'code', label: '军校代码', type: 'input' },
     ],
-    actions: ['view', 'edit', 'trace'],
   },
   // ---- B2 新增 14 个对象：配置驱动，不写新页面 ----
   opinion: {
@@ -83,7 +78,6 @@ export const ENTITY_UI = {
       { field: 'expires_at', label: '到期', width: 100 },
     ],
     filters: [{ field: 'q', label: '搜索专业', type: 'input' }, { field: 'cat', label: '大类', type: 'input' }],
-    actions: ['view', 'edit', 'verify', 'trace'],
     tabs: [{ key: 'base', label: '观点正文' }, { key: 'evd', label: '证据来源' }, { key: 'log', label: '复核历史' }],
   },
   diagnose: {
@@ -94,7 +88,6 @@ export const ENTITY_UI = {
       { field: 'options', label: '选项', minWidth: 160, renderer: 'list' },
     ],
     filters: [{ field: 'q', label: '搜索题目', type: 'input' }],
-    actions: ['view', 'edit', 'trace'],
     tabs: [{ key: 'base', label: '题目配置' }, { key: 'opt', label: '选项与结果' }, { key: 'log', label: '版本历史' }],
   },
   resource: {
@@ -105,7 +98,6 @@ export const ENTITY_UI = {
       { field: 'desc', label: '描述', minWidth: 220 },
     ],
     filters: [{ field: 'q', label: '搜索资源', type: 'input' }],
-    actions: ['view', 'edit', 'trace'],
     tabs: [{ key: 'base', label: '基本信息' }, { key: 'link', label: '外链核验' }, { key: 'log', label: '变更历史' }],
   },
   content_source: {
@@ -115,7 +107,6 @@ export const ENTITY_UI = {
       { field: 'data_source', label: '来源', width: 100, renderer: 'provenance' },
     ],
     filters: [],
-    actions: ['view', 'edit', 'trace'],
     tabs: [{ key: 'base', label: '治理字段' }, { key: 'log', label: '版本历史' }],
   },
   police: {
@@ -127,7 +118,6 @@ export const ENTITY_UI = {
       { field: 'level', label: '层次', width: 90 },
     ],
     filters: [{ field: 'q', label: '搜索院校', type: 'input' }, { field: 'type', label: '类别', type: 'input' }],
-    actions: ['view', 'trace'],
     tabs: [{ key: 'base', label: '基本信息' }, { key: 'field', label: '核心字段' }, { key: 'log', label: '变更历史' }],
   },
   employment: {
@@ -138,7 +128,6 @@ export const ENTITY_UI = {
       { field: 'data_source', label: '来源', width: 110, renderer: 'provenance' },
     ],
     filters: [{ field: 'q', label: '搜索专业', type: 'input' }],
-    actions: ['view', 'trace'],
     tabs: [{ key: 'base', label: '基本信息' }, { key: 'job', label: '岗位映射' }, { key: 'log', label: '变更历史' }],
   },
   civil: {
@@ -150,7 +139,6 @@ export const ENTITY_UI = {
       { field: 'data_source', label: '来源', width: 100, renderer: 'provenance' },
     ],
     filters: [{ field: 'q', label: '搜索', type: 'input' }],
-    actions: ['view', 'trace'],
     tabs: [{ key: 'base', label: '基本信息' }, { key: 'rank', label: '易考排行' }, { key: 'log', label: '变更历史' }],
   },
   exam_authority: {
@@ -161,7 +149,6 @@ export const ENTITY_UI = {
       { field: 'data_source', label: '来源', width: 100, renderer: 'provenance' },
     ],
     filters: [{ field: 'q', label: '搜索省份/机构', type: 'input' }],
-    actions: ['view', 'edit', 'trace'],
     tabs: [{ key: 'base', label: '基本信息' }, { key: 'cap', label: '可采能力' }, { key: 'log', label: '核验记录' }],
   },
   volunteer: {
@@ -173,7 +160,6 @@ export const ENTITY_UI = {
       { field: 'data_source', label: '来源', width: 100, renderer: 'provenance' },
     ],
     filters: [{ field: 'q', label: '搜索省份', type: 'input' }],
-    actions: ['view', 'edit', 'trace'],
     tabs: [{ key: 'base', label: '基本信息' }, { key: 'suggest', label: '冲稳保建议' }, { key: 'log', label: '变更历史' }],
   },
   major_group: {
@@ -184,7 +170,6 @@ export const ENTITY_UI = {
       { field: 'data_source', label: '来源', width: 100, renderer: 'provenance' },
     ],
     filters: [{ field: 'q', label: '搜索省份', type: 'input' }],
-    actions: ['view', 'trace'],
     tabs: [{ key: 'base', label: '规则口径' }, { key: 'groups', label: '专业组明细' }, { key: 'log', label: '变更历史' }],
   },
   equiv: {
@@ -194,7 +179,6 @@ export const ENTITY_UI = {
       { field: 'data_source', label: '口径', width: 110, renderer: 'provenance' },
     ],
     filters: [{ field: 'q', label: '搜索省份', type: 'input' }],
-    actions: ['view', 'trace'],
     tabs: [{ key: 'base', label: '规则口径' }, { key: 'curve', label: '换算曲线' }, { key: 'log', label: '变更历史' }],
   },
   glossary: {
@@ -205,7 +189,6 @@ export const ENTITY_UI = {
       { field: 'definition', label: '释义', minWidth: 260 },
     ],
     filters: [{ field: 'q', label: '搜索术语', type: 'input' }],
-    actions: ['view', 'trace'],
     tabs: [{ key: 'base', label: '节点信息' }, { key: 'edge', label: '关联边' }, { key: 'log', label: '变更历史' }],
   },
   school_graph: {
@@ -216,7 +199,6 @@ export const ENTITY_UI = {
       { field: 'data_source', label: '性质', width: 110, renderer: 'provenance' },
     ],
     filters: [{ field: 'q', label: '搜索口径', type: 'input' }],
-    actions: ['view', 'trace'],
     tabs: [{ key: 'base', label: '口径信息' }, { key: 'tier', label: '分层明细' }, { key: 'log', label: '变更历史' }],
   },
   rank: {
@@ -226,7 +208,6 @@ export const ENTITY_UI = {
       { field: 'data_source', label: '来源', width: 110, renderer: 'provenance' },
     ],
     filters: [{ field: 'q', label: '搜索年份', type: 'input' }],
-    actions: ['view', 'trace'],
     tabs: [{ key: 'base', label: '基本信息' }, { key: 'segs', label: '分段明细' }, { key: 'log', label: '同步记录' }],
   },
 };

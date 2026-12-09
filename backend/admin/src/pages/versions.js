@@ -1,9 +1,11 @@
 // 数据版本
-import { ref, reactive, ElMessage, ElMessageBox } from "../vue.js";
+import { ref, reactive, computed, ElMessage, ElMessageBox } from "../vue.js";
 import { api } from "../api.js";
+import { user } from "../state.js";
 
 export function useVersions() {
   const vState = reactive({ active_year: null, versions: [], pending: { total: 0, provinces: [] } });
+  const isAdmin = computed(() => user.value?.role === 'admin');
   const changes = ref([]);
   const checkResult = ref(null);
   const checkDialog = ref(false);
@@ -71,23 +73,34 @@ export function useVersions() {
     }
   }
 
-  // UI-2D：发布/回滚改为「提交复核」。直连端点仍在（脚本与兼容用），但界面不再提供——
-  // 界面留个直接发布按钮，双人复核就成了装饰。
+  // 发布：管理员弹框确认后直发；其他角色提交复核。旧 /publish 端点已封死。
   async function publishYear(year, force = false) {
     try {
       await ElMessageBox.confirm(
-        force
-          ? `校验未通过，仍要提交 ${year} 年强制发布复核？需第二人在「复核审批」通过后才生效。`
-          : `提交 ${year} 年发布复核？需第二人在「复核审批」通过后才生效。`,
-        "提交复核", { type: force ? "warning" : "info" });
+        isAdmin.value
+          ? (force
+            ? `校验未通过，仍要强制发布 ${year} 年？发布后该版本立即生效，请确认已核对影响范围。`
+            : `确认发布 ${year} 年？发布后该版本立即生效，当前生效版本会被归档。`)
+          : (force
+            ? `校验未通过，仍要提交 ${year} 年强制发布复核？需第二人在「复核审批」通过后才生效。`
+            : `提交 ${year} 年发布复核？需第二人在「复核审批」通过后才生效。`),
+        isAdmin.value ? "确认发布" : "提交复核", { type: force ? "warning" : "info" });
     } catch (_) { return; }
     vOperating.value = true;
     try {
-      const res = await api("/api/admin/approvals/prepare", {
-        method: "POST",
-        body: JSON.stringify({ action: "publish", year: Number(year), dataset: "admission", force }),
-      });
-      ElMessage.success(`已提交复核（单号 ${res.id}），请让第二人到「复核审批」确认`);
+      if (isAdmin.value) {
+        await api(`/api/admin/versions/${year}/publish-direct`, {
+          method: "POST",
+          body: JSON.stringify({ dataset: "admission", force }),
+        });
+        ElMessage.success(`已发布 ${year} 年，当前生效版本已切换`);
+      } else {
+        const res = await api("/api/admin/approvals/prepare", {
+          method: "POST",
+          body: JSON.stringify({ action: "publish", year: Number(year), dataset: "admission", force }),
+        });
+        ElMessage.success(`已提交复核（单号 ${res.id}），请让第二人到「复核审批」确认`);
+      }
       await loadVersions();
     } catch (e) {
       if (/阻塞|校验未通过/.test(e.message) && !force) {
@@ -148,7 +161,7 @@ export function useVersions() {
   async function loadOverviewSafe() { if (_loadOverview) await _loadOverview(); }
 
   return {
-    vState, changes, checkResult, checkDialog, newYearDialog, newYearForm, vOperating,
+    vState, changes, checkResult, checkDialog, newYearDialog, newYearForm, vOperating, isAdmin,
     loadVersions, loadPending, loadChanges, openNewYear, cloneYear, validateYear,
     publishYear, rollbackYear, undoChange, statusTag, statusLabel, actionLabel, bindOverview,
   };

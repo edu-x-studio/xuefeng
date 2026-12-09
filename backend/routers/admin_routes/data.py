@@ -131,6 +131,27 @@ def publish_version(
     req: PublishRequest | None = None,
     admin: dict = Depends(require_action("publish", ready=True)),
 ) -> dict[str, Any]:
+    """旧直连发布入口已封死。
+
+    非管理员必须走 /approvals/prepare；管理员使用 /publish-direct，
+    由界面弹框明确确认后执行。保留路由是为了让旧脚本收到可操作的 410，
+    而不是静默改变生效版本。
+    """
+    raise HTTPException(
+        status_code=410,
+        detail="直连发布已封死：请使用复核审批，或由管理员在版本页确认后直接发布",
+    )
+
+
+@router.post("/versions/{year}/publish-direct")
+def publish_version_direct(
+    year: int,
+    req: PublishRequest | None = None,
+    admin: dict = Depends(require_action("publish", ready=True)),
+) -> dict[str, Any]:
+    """管理员确认后直接发布；仅 admin 角色可用，数据员仍必须走复核。"""
+    if admin.get("role") != "admin":
+        raise HTTPException(status_code=403, detail="直接发布仅限管理员；其他角色请提交复核")
     req = req or PublishRequest()
     result = DV.publish_year(year, dataset=req.dataset, operator=admin["username"], force=req.force)
     if not result.get("ok"):
@@ -144,11 +165,11 @@ def rollback_version(
     req: RollbackRequest | None = None,
     admin: dict = Depends(require_action("publish", ready=True)),
 ) -> dict[str, Any]:
-    req = req or RollbackRequest()
-    result = DV.rollback(req.dataset, year, operator=admin["username"], reason=req.reason)
-    if not result.get("ok"):
-        raise HTTPException(status_code=400, detail=result.get("error"))
-    return result
+    """旧直连回滚入口已封死；回滚统一走复核审批。"""
+    raise HTTPException(
+        status_code=410,
+        detail="直连回滚已封死：请在复核审批页提交回滚",
+    )
 
 
 @router.get("/versions/{year}/pending")

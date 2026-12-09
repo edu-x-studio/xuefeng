@@ -33,6 +33,15 @@ L2 服务层 serving/   SQLite/PostgreSQL：admission_baselines（按 year 分�
 - **L1 是唯一需要 code review 的数据**：JSON 里必须带 `meta.year / meta.sources / meta.coverage`；
 - **L2 不再手工改**：一切变更走「补丁 / 发布 / 回滚」API 或 CLI，自动留痕。
 
+**播种目标清单**（`db/seeds/_common.py::TARGETS`）：`authoritative` → `universities` → `admission`
+→ **`school_lines`** → `content` → `employment` → `civil_service` → `admin` → `identity` →
+`major_catalog` → `military` → `military_scores` → `foundation_kv` → `rank_segments` →
+`questions` → `content_source` → `school_graph` → `glossary`。
+
+> `school_lines` 自 2026-12-09 起纳入：切库/新库必须把 14019 行做市校线一起落库，
+> 否则「切换成功、校线全空」，页面表现为查不到任何投档线。official 行仍只由运营
+> 上传考试院原表落库（缺 `source_url` 一律拒收），不在自动播种范围内。
+
 ## 3. 年份的两个语义
 
 同一行数据有两个年份，必须分开存：

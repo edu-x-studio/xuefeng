@@ -109,6 +109,37 @@ docker compose --profile postgres up --build
 环境变量与配置文件见 `backend/.env.example`；SQLite 数据卷 `./backend/data` 与
 PostgreSQL 卷 `pgdata` 均持久化，重建容器不丢数据。
 
+### C0. 数据库切换（SQLite ⇄ PostgreSQL）
+
+两条路径，**部署态只走环境变量**：
+
+| 场景 | 做法 | 为什么 |
+| --- | --- | --- |
+| 生产 / 多实例 / 容器 | 设 `XUEFENG_DATABASE_URL` 后重启 | 页面配置只改「当前进程」的连接串；多 worker/多副本时其余进程不会跟着切，会出现一半读旧库、一半读新库 |
+| 单机自用 / 迁移前试跑 | 管理端「系统设置 → 数据库配置」保存并初始化 | 有回滚保护，能在页面上看到落库行数 |
+
+页面切换的语义（`services/db_config.apply_config`）：
+
+1. **先试连**，连不上直接拒绝，不落盘；
+2. **建表 + 迁移**，失败回滚到原库；
+3. **播种**（院校 2893 · 校线 14019 · 一分一段 101492 · 基线 280 …），失败同样回滚；
+   播种后若院校数仍为 0 也判失败——**空库上线比报错更难查**；
+4. 全部成功才写 `backend/data/db_config.json`，并在成功后失效进程内所有缓存。
+   失败**不落盘**，重启不会回到空库。
+
+耗时约 30 秒（10 万行一分一段是大头），页面会提示不要关闭。若环境里设了
+`XUEFENG_DATABASE_URL`，页面切换会被明确拒绝（`stage=env_locked`）——请改环境变量。
+
+驱动随镜像发布：`requirements.txt` 里已含 `psycopg[binary]`（自带 libpq，slim 镜像无需装系统包）。
+MySQL/MariaDB 需自行加 `pymysql`，SQL Server 需 `pyodbc` + 系统 ODBC Driver 18。
+
+切换后自检：
+
+```bash
+curl -s localhost:8000/api/health/ready | python -m json.tool   # universities=2893, degraded=false
+curl -s "localhost:8000/api/universities?limit=1" | python -m json.tool  # total=2893
+```
+
 ### C1. 健康检查与指标（G9）
 
 分层探针，供容器编排/网关/监控使用：

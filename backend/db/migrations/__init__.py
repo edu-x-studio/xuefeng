@@ -23,6 +23,7 @@ from . import (
     m008_admin_active,
     m009_todo_tasks,
     m010_approvals,
+    m011_string_widths,
 )
 from ._common import (
     META_TABLE,
@@ -44,6 +45,7 @@ STEPS = [
     (m008_admin_active.VERSION, m008_admin_active.NAME, m008_admin_active.apply),
     (m009_todo_tasks.VERSION, m009_todo_tasks.NAME, m009_todo_tasks.apply),
     (m010_approvals.VERSION, m010_approvals.NAME, m010_approvals.apply),
+    (m011_string_widths.VERSION, m011_string_widths.NAME, m011_string_widths.apply),
 ]
 
 

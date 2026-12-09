@@ -100,6 +100,15 @@ def apply(engine, actions: list[str], reseed: list[str]) -> None:
             )
         )
         conn.execute(text("DROP TABLE admission_baselines_legacy"))
+        # 显式带 id 搬数据后，PG 的自增序列仍停在 1：下一次 INSERT 会撞主键。
+        # SQLite 的 rowid 会自动取 MAX+1，MySQL 建表即按 MAX(id)+1 续号，都不需要这一步。
+        if engine.dialect.name == "postgresql":
+            conn.execute(
+                text(
+                    "SELECT setval(pg_get_serial_sequence('admission_baselines','id'), "
+                    "GREATEST(COALESCE((SELECT MAX(id) FROM admission_baselines), 1), 1))"
+                )
+            )
         # seed 签名失效解耦到 RESEED_HINTS，由编排层统一处理
     actions.append(
         f"admission_baselines 已重建为按年份共存结构（版本年份 {fallback_year}，"

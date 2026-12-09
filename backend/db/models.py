@@ -287,7 +287,10 @@ class CivilServiceStat(Base):
     applicants: Mapped[int] = mapped_column(Integer, default=0)
     ratio: Mapped[int] = mapped_column(Integer, default=0)  # 报录比（倍）
     ease: Mapped[str] = mapped_column(String(16), default="")
-    data_source: Mapped[str] = mapped_column(String(16), default="official")
+    # 标签宽度必须装得下实际取值（"third_party_transcribed" 23 字符）。
+    # SQLite 不校验 VARCHAR 长度，PG/MySQL 校验：写窄了只有切库时才炸，
+    # 而那时是整批播种回滚 + 空库（见 tests/test_dialect_portability.py）。
+    data_source: Mapped[str] = mapped_column(String(32), default="official")
     source_year: Mapped[int] = mapped_column(Integer, default=0)
     source_url: Mapped[str] = mapped_column(String(512), default="")
     note: Mapped[str] = mapped_column(Text, default="")
@@ -532,7 +535,9 @@ class MilitarySource(Base):
     role: Mapped[str] = mapped_column(String(16), default="", index=True)
     org: Mapped[str] = mapped_column(String(128), default="")
     url: Mapped[str] = mapped_column(String(512), default="")
-    source_tier: Mapped[str] = mapped_column(String(16), default="")
+    source_tier: Mapped[str] = mapped_column(
+        String(32), default=""
+    )  # "official_transcribed" 20 字符
     artifact_sha256: Mapped[str] = mapped_column(String(64), default="")
     observed_date: Mapped[str] = mapped_column(String(32), default="")
     status: Mapped[str] = mapped_column(String(16), default="active")
@@ -735,7 +740,8 @@ class GlossaryEdge(Base):
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     source: Mapped[str] = mapped_column(String(64), index=True)
     target: Mapped[str] = mapped_column(String(64), index=True)
-    relation: Mapped[str] = mapped_column(String(32), default="")
+    # 既作短标签（"影响"）也作整句说明（"校线带 official/estimated_real/estimated 标记"）
+    relation: Mapped[str] = mapped_column(String(128), default="")
     sort_order: Mapped[int] = mapped_column(Integer, default=0)  # 种子原始顺序
     __table_args__ = (UniqueConstraint("source", "target", "relation", name="uq_glossary_edge"),)
 

@@ -315,7 +315,7 @@
     {
      "name": "data_source",
      "nullable": false,
-     "type": "VARCHAR(16)"
+     "type": "VARCHAR(32)"
     },
     {
      "name": "ease",
@@ -1132,7 +1132,7 @@
     {
      "name": "relation",
      "nullable": false,
-     "type": "VARCHAR(32)"
+     "type": "VARCHAR(128)"
     },
     {
      "name": "sort_order",
@@ -1685,7 +1685,7 @@
     {
      "name": "source_tier",
      "nullable": false,
-     "type": "VARCHAR(16)"
+     "type": "VARCHAR(32)"
     },
     {
      "name": "status",

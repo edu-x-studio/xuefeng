@@ -17,8 +17,12 @@ pydantic-settings>=2.4,<3
 pdfplumber>=0.11,<1
 # Prometheus 指标（G10-B6）：/metrics 用官方客户端输出直方图，避免手写文本格式。
 prometheus-client>=0.20,<1
+# PostgreSQL 驱动（G12）：管理端把 PG 列为推荐生产库，镜像必须自带驱动——
+# 容器/托管环境没有「进容器 pip install」的机会，缺驱动时页面只能报错，
+# 用户看到的就是「数据库切换无法完成」。tests/test_dialect_portability.py 会锁这条。
+# binary 形态自带 libpq：python:3.12-slim 里没有系统 libpq。
+psycopg[binary]>=3.1,<4
 # 可选：在「系统设置 → 数据库配置」里切到别的数据库时才需要对应驱动（页面会提示安装命令）
-#   PostgreSQL : pip install "psycopg[binary]"    （或 psycopg2-binary）
 #   MySQL      : pip install pymysql              （或 mysqlclient）
 #   MariaDB    : pip install pymysql              （或 mariadb）
 #   SQL Server : pip install pyodbc               （另需系统 ODBC Driver 18）

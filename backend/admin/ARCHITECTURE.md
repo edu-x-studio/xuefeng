@@ -310,9 +310,8 @@ G11 用「804 个测试通过」验收，测试全绿但运营点不到——**�
 3. 审计表「时间」列直接渲染 ISO 原文（带 6 位微秒）、「对象」列打印内部 `todo_key`（`website_queue`）；
    数据源列表打印本机绝对路径。均改为 `fmtTime` / `auditEntityLabel` / `baseName`（路径进 title）。
 
-**双人复核的边界（写在界面里，不藏着）**：只有一个账号时没人能复核，发布会被卡住。
-直连端点 `POST /versions/{y}/publish|rollback` 仍存在（脚本与既有测试在用），
-界面已不提供入口；要彻底封死需后端加开关，属破坏性变更，单独立项。
+**双人复核的边界（UI-2 当时状态）**：只有一个账号时没人能复核，发布会被卡住。
+该问题已在 UI-4 按产品决策修正，见下文。
 
 ### 看得懂的单条记录（G11-UI3）
 
@@ -362,3 +361,24 @@ G11 用「804 个测试通过」验收，测试全绿但运营点不到——**�
 `admin/src/**/*.js` 里的内联模板从来没过编译器——这次把组件模板也纳进编译（30 → 32 项），
 当场抓到一个 `v-for` 里的复合表达式在字符串模板下编译不过（已改为 `relCols(rel)` 方法调用）。
 
+
+### 发布边界收口与实体元数据单一真源（G11-UI4）
+
+产品决策：旧直连发布/回滚封死；管理员在版本页弹框确认后直接发布，无需复核；
+其他角色仍走双人复核。实体动作不再由前端维护第二份配置。
+
+- `POST /versions/{year}/publish|rollback` 保留路由但统一返回 `410 Gone`，
+  目的是让旧脚本得到明确错误，而不是静默绕过治理。
+- 新增 `POST /versions/{year}/publish-direct`，仅 `admin` 角色可用；
+  `data_officer` 虽有 `publish` 权限点也会收到 `403`。
+- `pages/versions.js` 按 `user.role` 分流：管理员弹框后直发，其他角色提交
+  `/approvals/prepare`。回滚仍统一走复核。
+- `registry/entities.js` 删除全部 `actions`；`useEntities` 运行时加载
+  `/entities/_meta`，`EntityEditor` 用后端 `actions` 决定按钮是否显示。
+- `/entities/_meta` 补充 `domains` / `domain_label`，前端实体发现只依赖该端点。
+
+门禁：`test_g11_ui2_wiring.py` 锁定“管理员直发分支存在、旧端点不出现在界面”；
+`test_g11_b0_permission_boundary.py` 锁定数据员不能直发；
+`test_g11_b0_write_parity.py` 锁定前端不得再声明 actions，且必须运行时消费 `_meta`。
+三项均做了负向变异验证（删角色守卫 / 把直发分支改为死代码 / 重新加入前端 actions），
+各自变红后还原。

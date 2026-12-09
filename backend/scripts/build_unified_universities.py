@@ -183,7 +183,9 @@ def build() -> dict:
                 "in_elite_list": True,
                 "is_military": False,
                 "identity_type": kind,
-                "in_general_pool": True,
+                # S13-D2：聚合条目（中国地质大学/中国石油大学）只是检索入口，
+                # 与其北京/武汉、北京/华东分校并列会重复，故不进通用池。
+                "in_general_pool": kind != "virtual_group",
                 "supervisor_category": DC.supervisor_category(e.get("belong", "")),
                 "is_police": False,
                 "police_type": "",

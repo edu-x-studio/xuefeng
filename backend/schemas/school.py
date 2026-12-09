@@ -11,9 +11,13 @@ from pydantic import BaseModel
 
 
 class UniversityOut(BaseModel):
-    """单所院校：数据库路径多一个 id，JSON 兜底路径没有。"""
+    """单所院校。
 
-    id: int | None = None
+    S13-D4：``id`` 改为院校 ``code``（教育部标识码 / MIL_*），
+    与身份视图一致；旧接口是整型自增，故保留 ``int`` 以兼容历史调用方。
+    """
+
+    id: str | int | None = None
     name: str
     province: str = ""
     city: str = ""

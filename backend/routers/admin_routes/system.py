@@ -175,7 +175,9 @@ def overview(admin: dict = Depends(auth.require_admin)) -> dict[str, Any]:
         {
             "key": "elite",
             "label": "985/211 权威清单",
-            "status": "ok" if stats["is_985"] > 0 and stats["is_211"] >= stats["is_985"] else "warn",
+            "status": "ok"
+            if stats["is_985"] > 0 and stats["is_211"] >= stats["is_985"]
+            else "warn",
             "detail": (
                 f"985 {stats['is_985']} 所 · 211 {stats['is_211']} 所"
                 f"（含 985；已排除聚合条目重复计数）"

@@ -267,27 +267,23 @@ def _pool_filter(
     nature: str | None,
     tier: str | None,
 ) -> list[dict]:
-    """统一院校池的通用筛选：关键词/省份/层次/性质/院校层次。
+    """统一院校池的通用筛选（薄封装，实现在 ``services.university_pool``）。
 
     B11：身份视图全部改走统一池后，所有分支共用这一套筛选，保证
-    「同一实体源、同一套筛选语义」。tier 取值 985/211/dfc 对应池内标志位。
+    「同一实体源、同一套筛选语义」。tier 取值 985/211/dfc 对应池内标志位；
+    作业类入口沿用旧口径，把 985/211 名单也算入 dfc 候选。
     """
-    if q:
-        kw = q.strip()
-        rows = [u for u in rows if kw in u.get("name", "") or kw in " ".join(u.get("aliases", []))]
-    if province:
-        rows = [u for u in rows if u.get("province") == province]
-    if level:
-        rows = [u for u in rows if u.get("level") == level]
-    if nature:
-        rows = [u for u in rows if u.get("nature") == nature]
-    if tier == "985":
-        rows = [u for u in rows if u.get("is_985")]
-    elif tier == "211":
-        rows = [u for u in rows if u.get("is_211")]
-    elif tier == "dfc":
-        rows = [u for u in rows if u.get("is_dfc") or u.get("in_elite_list")]
-    return rows
+    from services import university_pool as UP
+
+    return UP.filter_rows(
+        rows,
+        q=q,
+        province=province,
+        level=level,
+        nature=nature,
+        tier=tier,
+        dfc_include_elite=True,
+    )
 
 
 def _parse_official_upload(raw: bytes, filename: str) -> tuple[list[dict], dict]:

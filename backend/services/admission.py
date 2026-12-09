@@ -352,27 +352,33 @@ def universities(
     limit: int | None = 500,
     offset: int = 0,
     nature: str | None = None,
+    pool_only: bool = False,
 ) -> dict:
-    """按条件筛选全国普通高等学校静态总表（教育部官方名单，2868 所）。
+    """全国院校检索：统一院校池优先，身份文档不可用时回落静态快照。
 
-    数据库优先；不可用时回落到 JSON。``limit=None`` 表示取全量（供推荐侧构建完整院校池）。
+    S13：唯一实现移到 ``services.university_pool``。``limit=None`` 表示取全量
+    （推荐侧构池用）；``pool_only=True`` 排除军校/聚合条目，池规模等于教育部名单。
     """
-    repo = _db()
-    if repo:
-        try:
-            return repo.universities(
-                province=province,
-                tier=tier,
-                category=category,
-                level=level,
-                q=q,
-                nature=nature,
-                limit=limit,
-                offset=offset,
-            )
-        except Exception:
-            pass
+    try:
+        from services import university_pool as UP
 
+        res = UP.query(
+            q=q,
+            province=province,
+            level=level,
+            nature=nature,
+            tier=tier,
+            category=category,
+            pool_only=pool_only,
+            limit=limit,
+            offset=offset,
+        )
+        if res.get("ok"):
+            return res
+    except Exception:  # noqa: BLE001 - 降级到静态快照，不让检索整体失败
+        pass
+
+    # 降级路径：身份文档尚未播种时读构建期快照（2868 所教育部名单）。
     data = _load_national()
     items = data["universities"]
     if province:

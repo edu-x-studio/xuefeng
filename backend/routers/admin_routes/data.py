@@ -309,179 +309,28 @@ def list_universities(
     page_size: int = 20,
     admin: dict = Depends(auth.require_admin),
 ) -> dict[str, Any]:
+    """院校列表（管理端）。
+
+    S13：军校 / 985211 / 全部 / 公安司法四个分支此前各写一遍 item 构造与计数，
+    其中两处把 ``count_benke`` 直接等于 total、``count_zhuanke`` 恒为 0。
+    现统一走 ``services.university_pool``：与公开接口同一实现、同一套过滤与计数。
+    """
     page = max(1, page)
     page_size = max(1, min(page_size, 200))
-    # 军校维度：军校不在教育部普通高校库（DB University 表），走统一院校服务。
-    if identity == "military":
-        from services import unified_universities as UU
+    from services import university_pool as UP
 
-        rows = _pool_filter(UU.military(), q, province, level, nature, tier)
-        total = len(rows)
-        chunk = rows[(page - 1) * page_size : page * page_size]
-        items = [
-            {
-                "id": u.get("code", ""),
-                "name": u.get("name", ""),
-                "province": u.get("province", ""),
-                "city": u.get("city", ""),
-                "level": u.get("level", ""),
-                "nature": u.get("nature", ""),
-                "supervisor": u.get("belong", ""),
-                "code": u.get("code", ""),
-                "category": u.get("category", ""),
-                "is_985": u.get("is_985", False),
-                "is_211": u.get("is_211", False),
-                "is_dfc": False,
-                "website": u.get("website", ""),
-                "identity_type": "military",
-                "supervisor_category": u.get("supervisor_category", "军校"),
-                "is_police": False,
-                "police_type": "",
-                "aliases": u.get("aliases", []),
-                "source_url": u.get("source_url", ""),
-            }
-            for u in chunk
-        ]
-        return {
-            "ok": True,
-            "count": len(items),
-            "total_matched": total,
-            "offset": (page - 1) * page_size,
-            "limit": page_size,
-            "total": total,
-            "count_benke": total,
-            "count_zhuanke": 0,
-            "count_985": sum(1 for u in rows if u.get("is_985")),
-            "count_211": sum(1 for u in rows if u.get("is_211")),
-            "universities": items,
-            "data_source": "unified_universities/military",
-            "page": page,
-            "page_size": page_size,
-            "pages": max(1, (total + page_size - 1) // page_size),
-        }
-    # 985/211 身份视图：统一院校池按 in_elite_list 过滤（与 UU.elite() 同口径）。
-    if identity == "elite":
-        from services import unified_universities as UU
-
-        rows = _pool_filter(UU.elite(), q, province, level, nature, tier)
-        total = len(rows)
-        chunk = rows[(page - 1) * page_size : page * page_size]
-        items = [
-            {
-                "id": u.get("code", ""),
-                "name": u.get("name", ""),
-                "province": u.get("province", ""),
-                "city": u.get("city", ""),
-                "level": u.get("level", ""),
-                "nature": u.get("nature", ""),
-                "supervisor": u.get("belong", ""),
-                "code": u.get("code", ""),
-                "category": u.get("category", ""),
-                "is_985": u.get("is_985", False),
-                "is_211": u.get("is_211", False),
-                "is_dfc": u.get("is_dfc", False),
-                "website": u.get("website", ""),
-                "identity_type": u.get("identity_type", "national"),
-                "supervisor_category": u.get("supervisor_category", ""),
-                "is_police": bool(u.get("is_police")),
-                "police_type": u.get("police_type", ""),
-                "aliases": u.get("aliases", []),
-                "source_url": u.get("source_url", ""),
-            }
-            for u in chunk
-        ]
-        return {
-            "ok": True,
-            "count": len(items),
-            "total_matched": total,
-            "total": total,
-            "universities": items,
-            "data_source": "unified_universities/elite",
-            "page": page,
-            "page_size": page_size,
-            "pages": max(1, (total + page_size - 1) // page_size),
-        }
-
-    # B11：全部/公安/司法（含主管类别筛选）一律走统一院校池——
-    # 同一实体源、同一套筛选；「全部」= 2893 行（含军校/公安），不再只显示 DB 名单 2868。
-    if identity in ("", None, "police", "justice") or supervisor:
-        from services import unified_universities as UU
-
-        rows = UU.all()
-        if identity == "police":
-            rows = [u for u in rows if u.get("is_police")]
-        elif identity == "justice":
-            rows = [u for u in rows if u.get("police_type") == "司法"]
-        if supervisor:
-            rows = [u for u in rows if u.get("supervisor_category") == supervisor]
-        rows = _pool_filter(rows, q, province, level, nature, tier)
-        total = len(rows)
-        chunk = rows[(page - 1) * page_size : page * page_size]
-        items = [
-            {
-                "id": u.get("code", ""),
-                "name": u.get("name", ""),
-                "province": u.get("province", ""),
-                "city": u.get("city", ""),
-                "level": u.get("level", ""),
-                "nature": u.get("nature", ""),
-                "supervisor": u.get("belong", ""),
-                "code": u.get("code", ""),
-                "category": u.get("category", ""),
-                "is_985": u.get("is_985", False),
-                "is_211": u.get("is_211", False),
-                "is_dfc": u.get("is_dfc", False),
-                "website": u.get("website", ""),
-                "identity_type": u.get("identity_type", "national"),
-                "supervisor_category": u.get("supervisor_category", ""),
-                "is_police": bool(u.get("is_police")),
-                "police_type": u.get("police_type", ""),
-                "aliases": u.get("aliases", []),
-                "source_url": u.get("source_url", ""),
-            }
-            for u in chunk
-        ]
-        return {
-            "ok": True,
-            "count": len(items),
-            "total_matched": total,
-            "total": total,
-            "count_benke": total,
-            "count_zhuanke": 0,
-            "universities": items,
-            "data_source": "unified_universities/core-fields",
-            "page": page,
-            "page_size": page_size,
-            "pages": max(1, (total + page_size - 1) // page_size),
-        }
-
-    result = repo.universities(
+    return UP.query(
+        q=q,
         province=province,
+        level=level,
+        nature=nature,
         tier=tier,
         category=category,
-        level=level,
-        q=q,
-        nature=nature,
+        identity=identity,
+        supervisor=supervisor,
         limit=page_size,
         offset=(page - 1) * page_size,
     )
-    # B1：普通分支按 code join 统一池，补官网/主管类别/公安身份；DB 空值不覆盖统一池已核实值。
-    from services import unified_universities as UU
-
-    for item in result.get("universities", []):
-        u = UU.by_code(item.get("code", "")) or {}
-        if u.get("website"):
-            item["website"] = u["website"]
-        item["supervisor_category"] = u.get("supervisor_category", "")
-        item["is_police"] = bool(u.get("is_police"))
-        item["police_type"] = u.get("police_type", "")
-        item["identity_type"] = u.get("identity_type", "national")
-    return {
-        **result,
-        "page": page,
-        "page_size": page_size,
-        "pages": max(1, (result["total_matched"] + page_size - 1) // page_size),
-    }
 
 
 @router.get("/universities/identity-counts")

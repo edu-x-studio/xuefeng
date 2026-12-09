@@ -243,21 +243,21 @@ def test_official_unsupported_province_falls_back():
 
 
 def test_universities_full_list():
-    # 全国普通高等学校静态总表：2868 所（本科 1308 + 专科 1560）
+    # S13：改走统一院校池——2893 所（教育部名单 2868 + 军校 22 + 聚合条目 2 + 合并别名 1）
     r = c.get("/api/universities")
     assert r.status_code == 200
     j = r.json()
     assert j["ok"] is True
-    assert j["total"] == 2868
-    assert j["count_benke"] == 1308 and j["count_zhuanke"] == 1560
-    # 985 计 38（教育部普通高校名单不含国防科技大学等军校）、211 计 112
-    assert j["count_985"] == 38 and j["count_211"] == 112
+    assert j["total"] == 2893
+    assert j["count_benke"] == 1333 and j["count_zhuanke"] == 1560
+    # 985 计 39（含国防科技大学）；211 计 115（已排除聚合条目重复）
+    assert j["count_985"] == 39 and j["count_211"] == 115
     # 全部 211（含 985）
     r2 = c.get("/api/universities", params={"tier": "211"})
-    assert r2.json()["total_matched"] == 112
+    assert r2.json()["total_matched"] == 115
     # 仅 985
     r3 = c.get("/api/universities", params={"tier": "985"})
-    assert r3.json()["total_matched"] == 38
+    assert r3.json()["total_matched"] == 39
     # 校名模糊搜索
     r4 = c.get("/api/universities", params={"q": "清华"})
     assert any(u["name"] == "清华大学" for u in r4.json()["universities"])
@@ -269,9 +269,9 @@ def test_universities_full_list():
     # 拆分校区继承 211 标记
     r7 = c.get("/api/universities", params={"q": "中国石油大学"})
     assert all(u["is_211"] for u in r7.json()["universities"]) and r7.json()["total_matched"] >= 2
-    # 分页：offset=2800 应只返回剩余 68 条
+    # 分页：offset=2800 应只返回剩余 93 条
     r8 = c.get("/api/universities", params={"offset": 2800, "limit": 100})
-    assert r8.json()["count"] == 68 and r8.json()["total_matched"] == 2868
+    assert r8.json()["count"] == 93 and r8.json()["total_matched"] == 2893
 
 
 def test_verify_includes_reachable_schools():

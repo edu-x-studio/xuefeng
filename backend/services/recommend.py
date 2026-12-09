@@ -61,7 +61,7 @@ def _load_unis(
     1308 所本科 / 1560 所专科被截断：``pool_total`` 偏小，且按省份排序靠后的
     院校（云南/西藏/甘肃等）永远不会出现在推荐里。
     """
-    res = A.universities(nature=nature, category=category, q=q, limit=None)
+    res = A.universities(nature=nature, category=category, q=q, limit=None, pool_only=True)
     if not res.get("ok"):
         return []
     return res.get("universities") or []

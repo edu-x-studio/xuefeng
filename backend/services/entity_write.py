@@ -21,6 +21,34 @@ from db.models import ContentSource, Major, Question, Resource
 
 from . import audit
 
+# 每个实体允许在线写的字段（payload 键）。UI-3：前端 admin/src/registry/fields.js
+# 的 EDIT_SPEC 必须与此完全一致——多一个就是假控件，少一个就是能力没露出来。
+# tests/test_g11_ui3_fields.py 双向校验。
+WRITABLE_FIELDS: dict[str, tuple[str, ...]] = {
+    "major": ("codes", "mapping_type", "needs_verification"),
+    "military_claim": ("url", "role", "add_link", "winner_source_id"),
+    "volunteer": ("mode", "undergrad", "junior"),
+    "exam_authority": ("authority", "home"),
+    "opinion": (
+        "cat",
+        "view",
+        "reason",
+        "bias",
+        "verify",
+        "source_year",
+        "source_note",
+        "view_source",
+        "evidence_grade",
+        "source_url",
+        "reviewed_at",
+        "expires_at",
+        "tags",
+    ),
+    "diagnose": ("label", "type", "hint", "options"),
+    "resource": ("cat", "lic", "meta", "desc", "links"),
+    "content_source": ("value",),
+}
+
 
 def _invalidate_caches() -> None:
     """提交成功后清理缓存：content 重载 + 全部服务缓存。"""
@@ -183,20 +211,7 @@ def _apply_row_write(
         row = s.query(Major).filter(Major.name == entity_id).first()
         if row is None:
             return None
-        for name in (
-            "cat",
-            "view",
-            "reason",
-            "bias",
-            "verify",
-            "source_year",
-            "source_note",
-            "view_source",
-            "evidence_grade",
-            "source_url",
-            "reviewed_at",
-            "expires_at",
-        ):
+        for name in [f for f in WRITABLE_FIELDS["opinion"] if f != "tags"]:
             if name in payload:
                 old_value += f"{name}={getattr(row, name, '')};"
                 setattr(row, name, payload[name])
@@ -209,7 +224,7 @@ def _apply_row_write(
         row = s.get(Question, entity_id)
         if row is None:
             return None
-        for name in ("label", "type", "hint"):
+        for name in [f for f in WRITABLE_FIELDS["diagnose"] if f != "options"]:
             if name in payload:
                 setattr(row, name, payload[name])
                 field = name
@@ -221,7 +236,7 @@ def _apply_row_write(
         row = s.query(Resource).filter(Resource.name == entity_id).first()
         if row is None:
             return None
-        for name in ("cat", "lic", "meta", "desc"):
+        for name in [f for f in WRITABLE_FIELDS["resource"] if f != "links"]:
             if name in payload:
                 setattr(row, name, payload[name])
                 field = name

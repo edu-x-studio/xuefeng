@@ -52,17 +52,29 @@ def _sha(text: str) -> str:
     return hashlib.sha256(text.encode("utf-8")).hexdigest()
 
 
-def doc(namespace: str) -> dict | None:
-    """运行时读取：从 DB 权威表取完整文档。DB 是唯一权威源，不回退 JSON 文件。"""
-    from db.database import session_scope
+def doc(namespace: str, session=None) -> dict | None:
+    """运行时读取：从 DB 权威表取完整文档。DB 是唯一权威源，不回退 JSON 文件。
+
+    ``session`` 用于**同一事务内**读取（批量播种时必需）：种子在一个事务里先灌
+    authoritative 再灌业务表，此时另开连接看不到未提交数据，会退化成「每行一次
+    空查询 + 一次提交」——14019 行校线因此慢了 60 秒（2026-12-09 切库实测）。
+    """
+    import json as _json
+
     from db.models import AuthoritativeDoc
+
+    if session is not None:
+        row = session.get(AuthoritativeDoc, namespace)
+        return _json.loads(row.payload) if row is not None else None
+
+    from db.database import session_scope
 
     try:
         with session_scope() as s:
             row = s.get(AuthoritativeDoc, namespace)
             if row is None:
                 return None
-            return json.loads(row.payload)
+            return _json.loads(row.payload)
     except Exception:  # noqa: BLE001 - 无库/建表前返回 None，由调用方给空结构
         return None
 

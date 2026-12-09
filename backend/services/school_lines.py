@@ -1667,41 +1667,78 @@ def import_official(
     return report
 
 
-def _upsert(records: list[dict], operator: str, report: dict) -> None:
-    """按 (年, 省, 科类, 院校, 专业组/层次) 幂等写库，统计写进 ``report``。"""
+def _row_key(year, province, subject, university, group_code) -> tuple:
+    return (year, province, subject, university, group_code or "")
+
+
+def _upsert(records: list[dict], operator: str, report: dict, session=None) -> None:
+    """按 (年, 省, 科类, 院校, 专业组/层次) 幂等写库，统计写进 ``report``。
+
+    性能纪律（2026-12-09 切库实测）：历史实现是「一行一次 SELECT」，14019 行在
+    PostgreSQL 上要 65 秒——而且每行的 SELECT 都会触发一次 autoflush，等于
+    一行一个来回。这里改成「一次预取 + executemany 批量插」，把切库播种从分钟级
+    压到秒级，否则切换请求会先被网关超时掐断。
+    """
+    if not records:
+        return
     now = datetime.now(UTC)
-    with session_scope() as s:
+
+    def _work(s) -> None:
+        years = {rec["year"] for rec in records}
+        existing: dict[tuple, SchoolLine] = {}
+        for row in s.scalars(select(SchoolLine).where(SchoolLine.year.in_(years))).all():
+            existing[
+                _row_key(row.year, row.province, row.subject, row.university, row.group_code)
+            ] = row
+
+        # 校名 → code 一次建表：逐行查权威表会让 14019 行多跑 14019 次空查询
+        codes: dict[str, str] = {}
+        try:
+            from services import unified_universities as U
+
+            codes = U.code_map(session=s)
+        except Exception:  # noqa: BLE001 - 主数据不可用时退化为不补 code，不阻断导入
+            codes = {}
+
+        def _code_of(name: str) -> str:
+            # 查不到映射就留空（与 code_of 的「不臆造」一致）；不再逐行回查主数据
+            if not codes:
+                return ""
+            from services import unified_universities as U
+
+            return codes.get(name) or codes.get(U.normalize_name(name)) or ""
+
+        pending: list[dict] = []
         for rec in records:
-            row = s.scalar(
-                select(SchoolLine).where(
-                    SchoolLine.year == rec["year"],
-                    SchoolLine.province == rec["province"],
-                    SchoolLine.subject == rec["subject"],
-                    SchoolLine.university == rec["university"],
-                    SchoolLine.group_code == rec["group_code"],
-                )
+            key = _row_key(
+                rec["year"],
+                rec["province"],
+                rec["subject"],
+                rec["university"],
+                rec.get("group_code", ""),
             )
+            row = existing.get(key)
             if row is None:
-                s.add(
-                    SchoolLine(
-                        year=rec["year"],
-                        province=rec["province"],
-                        subject=rec["subject"],
-                        batch=rec.get("batch", ""),
-                        university=rec["university"],
-                        university_code=rec.get("university_code")
-                        or _university_code(rec["university"]),
-                        university_input=rec.get("university_input", ""),
-                        group_code=rec.get("group_code", ""),
-                        min_score=rec["min_score"],
-                        min_rank=rec["min_rank"],
-                        data_source=rec["data_source"],
-                        match_method=rec.get("match_method", "exact"),
-                        source_url=rec.get("source_url", ""),
-                        note=rec.get("note", ""),
-                        operator=operator,
-                        updated_at=now,
-                    )
+                pending.append(
+                    {
+                        "year": rec["year"],
+                        "province": rec["province"],
+                        "subject": rec["subject"],
+                        "batch": rec.get("batch", ""),
+                        "university": rec["university"],
+                        "university_code": rec.get("university_code")
+                        or _code_of(rec["university"]),
+                        "university_input": rec.get("university_input", ""),
+                        "group_code": rec.get("group_code", ""),
+                        "min_score": rec["min_score"],
+                        "min_rank": rec["min_rank"],
+                        "data_source": rec["data_source"],
+                        "match_method": rec.get("match_method", "exact"),
+                        "source_url": rec.get("source_url", ""),
+                        "note": rec.get("note", ""),
+                        "operator": operator,
+                        "updated_at": now,
+                    }
                 )
                 report["inserted"] += 1
                 continue
@@ -1730,7 +1767,7 @@ def _upsert(records: list[dict], operator: str, report: dict) -> None:
             row.min_rank = rec["min_rank"]
             row.batch = rec.get("batch", "") or row.batch
             row.university_input = rec.get("university_input", "")
-            code = rec.get("university_code") or _university_code(rec["university"])
+            code = rec.get("university_code") or _code_of(rec["university"])
             if code:
                 row.university_code = code
             row.match_method = rec.get("match_method", row.match_method)
@@ -1739,6 +1776,35 @@ def _upsert(records: list[dict], operator: str, report: dict) -> None:
             row.note = rec.get("note", "") or row.note
             row.operator = operator
             report["updated"] += 1
+
+        # 批量插入：单条多值 INSERT（executemany 在 psycopg 上是一行一个来回）
+        from db.database import bulk_insert_rows
+
+        bulk_insert_rows(s, SchoolLine, pending)
+
+    if session is None:
+        with session_scope() as s:
+            _work(s)
+    else:
+        _work(session)
+
+
+def seed_into(session) -> dict:
+    """把仓库自带的 estimated 种子写进 ``school_lines``（供统一播种编排调用）。
+
+    只灌 estimated：official 行必须由运营上传考试院原表落库（缺 source_url 一律拒收），
+    不在自动播种范围内——与 ``import_seed`` 的默认 include 区分开。
+    """
+    stat: dict[str, Any] = {"total": 0, "inserted": 0, "updated": 0, "skipped": 0}
+    path = _resolve_seed()
+    if not os.path.exists(path):
+        stat["note"] = "种子文件缺失，已跳过"
+        return stat
+    records = read_seed(path).get("rows") or []
+    stat["total"] = len(records)
+    _upsert(records, "system", stat, session=session)
+    stat["skipped"] = max(0, stat["total"] - stat["inserted"] - stat["updated"])
+    return stat
 
 
 def seed_status() -> dict:

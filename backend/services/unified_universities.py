@@ -87,6 +87,32 @@ def code_of(name: str) -> str:
     return u["code"] if u else ""
 
 
+def code_map(session=None) -> dict[str, str]:
+    """一次性构建「校名/别名 → code」映射，供批量导入逐行 O(1) 查表。
+
+    批量场景不要逐行调 ``code_of``：那会逐行开 session 读权威表（同一事务里还读
+    不到未提交数据，白跑一趟）。这里一次读完，把精确名、归一化名、别名都铺进字典。
+    """
+    if session is None:
+        doc = _load()
+    else:
+        from services import authoritative as AUTH
+
+        doc = AUTH.doc("unified_universities", session=session) or {}
+    out: dict[str, str] = {}
+    for u in doc.get("universities") or []:
+        code = u.get("code") or ""
+        if not code:
+            continue
+        name = u.get("name") or ""
+        out[name] = code
+        out[normalize_name(name)] = code
+        for alias in u.get("aliases") or []:
+            out[alias] = code
+            out[normalize_name(alias)] = code
+    return out
+
+
 def canonical_military_name(name: str) -> str:
     """军校现役名或旧名别名 → 现役规范名；非军校返回空串。
 

@@ -8,12 +8,14 @@ def sync_rank_segments(session) -> dict:
     stat = _empty_stat()
     import glob as _glob
 
+    from ..database import bulk_insert_rows as _bulk_insert
     from ..migrate import _default_year  # noqa: F401  保持口径一致
 
     existing = {
         (r.year, r.province, r.subject, r.score): r
         for r in session.scalars(select(RankSegment)).all()
     }
+    pending: list[dict] = []
     for path in sorted(_glob.glob(os.path.join(DATA_DIR, "rank_tables", "*", "*.json"))):
         try:
             doc = _read_json(path)
@@ -40,10 +42,16 @@ def sync_rank_segments(session) -> dict:
                 }
                 ex = existing.get(key)
                 if ex is None:
-                    session.add(
-                        RankSegment(
-                            year=year, province=province, subject=subject, score=score, **payload
-                        )
+                    # 批量插入（2026-12-09）：逐条 session.add 在 PostgreSQL 上
+                    # 101492 行要 45 秒，切库请求会被网关掐断；改成 executemany 后是秒级。
+                    pending.append(
+                        {
+                            "year": year,
+                            "province": province,
+                            "subject": subject,
+                            "score": score,
+                            **payload,
+                        }
                     )
                     stat["inserted"] += 1
                 else:
@@ -55,6 +63,9 @@ def sync_rank_segments(session) -> dict:
                     else:
                         stat["skipped"] += 1
                 stat["total"] += 1
+        if pending:
+            _bulk_insert(session, RankSegment, pending)
+            pending.clear()
         session.flush()  # 分批 flush，避免大表全量驻留内存
     return stat
 

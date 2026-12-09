@@ -26,7 +26,7 @@
           <text class="xf-h3">输入你的条件</text>
           <view class="xf-chip">
             <app-icon name="layers" color="muted" :size="22"></app-icon>
-            <text>教育部 2868 所</text>
+            <text>教育部 {{ uniStats.national_count }} 所</text>
           </view>
         </view>
 
@@ -173,8 +173,10 @@ import { PROFILE_OPTIONS } from "@/constants";
 import { PLAN_KEY, mergePlanDraft } from "@/utils/plan";
 import { themeVars, credMeta, levelColor, levelIcon } from "@/utils/theme";
 import { applyProfile, saveFromForm } from "@/utils/profile";
+import { useUniversityStats } from "@/utils/universityStats";
 
 const toast = useToast();
+const { stats: uniStats } = useUniversityStats();
 
 const provinces = PROFILE_OPTIONS.provinces;
 const subjects = PROFILE_OPTIONS.subjects;

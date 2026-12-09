@@ -68,6 +68,8 @@ export const api = {
   isDemo,
   setDemo,
   health: () => request("GET", "/api/health"),
+  // S13：院校规模（唯一统计出口的公开投影），页面禁用硬编码
+  universityStats: () => request("GET", "/api/stats/universities"),
   // 内容聚合端点：一次返回 ensureContent() 所需全部字段（替代前端 3 个 JSON）
   bundle: () => request("GET", "/api/content/bundle"),
   search: (province: string, subject: string, user_rank: number, limit = 20) =>

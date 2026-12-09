@@ -2,7 +2,7 @@
   <view class="section">
     <view class="section-head">
       <text class="h3">输入你的条件</text>
-      <wd-tag type="primary" plain>31 省 · 2868 所院校</wd-tag>
+      <wd-tag type="primary" plain>{{ uniStats.province_count }} 省 · {{ uniStats.national_count }} 所院校</wd-tag>
     </view>
 
     <wd-cell-group border>
@@ -188,6 +188,7 @@ import { computed, ref } from "vue";
 import { useToast } from "wot-design-uni";
 import { api } from "@/utils/api";
 import { PROFILE_OPTIONS } from "@/constants";
+import { useUniversityStats } from "@/utils/universityStats";
 
 const props = defineProps<{
   p: { province: string; subject: string; user_rank: string | number; major_name: string };
@@ -196,6 +197,7 @@ const props = defineProps<{
 }>();
 const emit = defineEmits<{ importCanvas: []; goRecommend: [] }>();
 const toast = useToast();
+const { stats: uniStats } = useUniversityStats();
 
 const provinces = PROFILE_OPTIONS.provinces;
 const subjects = PROFILE_OPTIONS.subjects;

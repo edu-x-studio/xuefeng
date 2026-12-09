@@ -16,7 +16,7 @@
       <view class="section">
         <view class="section-head">
           <text class="h3">选院校</text>
-          <text class="bk-sub">教育部 2868 所</text>
+          <text class="bk-sub">教育部 {{ uniStats.national_count }} 所</text>
         </view>
         <view class="search-row">
           <input class="search-input" v-model="q" placeholder="输入院校名，如 北京大学" @confirm="search" />
@@ -72,8 +72,10 @@ import { useToast } from "wot-design-uni";
 import { api } from "@/utils/api";
 import { getProfile } from "@/utils/profile";
 import { themeVars } from "@/utils/theme";
+import { useUniversityStats } from "@/utils/universityStats";
 
 const toast = useToast();
+const { stats: uniStats } = useUniversityStats();
 
 const subjects = ["物理类", "历史类", "综合/未改革"];
 const subject = ref("物理类");

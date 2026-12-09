@@ -1,6 +1,8 @@
 // 演示模式离线数据：无后端时也能跑通「我能上哪 → 院校池 → 志愿表 → 历年省控线」全流程。
 // 数据为按位次生成的示意值，仅用于体验界面，不代表真实录取信息。
 
+import { UNIVERSITY_STATS_FALLBACK } from "../constants/stats.ts";
+
 interface DemoSchool {
   name: string;
   province: string;
@@ -523,6 +525,10 @@ export function resolveDemo(method: string, path: string, data?: unknown): unkno
   }
   if (method === "GET" && path === "/api/health") {
     return { ok: true, demo: true, version: "demo", app: "懂分帝 · 演示模式" };
+  }
+  if (method === "GET" && path === "/api/stats/universities") {
+    // 演示模式：规模走同一份兜底常量，避免页面另写一套数字。
+    return { ok: true, ...UNIVERSITY_STATS_FALLBACK, degraded: false, source: "demo" };
   }
   if (method === "GET" && path === "/api/admission/search") {
     return { ok: true, province: d.province, subject: d.subject, user_rank: d.user_rank,

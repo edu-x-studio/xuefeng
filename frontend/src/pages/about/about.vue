@@ -205,7 +205,7 @@
               <text class="p kv">前端 · uni-app (Vue3)，H5 / 小程序 / App</text>
               <text class="p kv">后端 · Python FastAPI</text>
               <text class="p kv">数据 · SQLite + SQLAlchemy</text>
-              <text class="p kv">规模 · 2868 所院校 · {{ majorCount }} 专业 · {{ schoolCount }} 所入图谱</text>
+              <text class="p kv">{{ scaleText }}</text>
               <text class="p kv">管理端 · {{ adminPath }}</text>
             </wd-collapse-item>
             <wd-collapse-item title="五个方向的落地方式" name="five">
@@ -289,6 +289,18 @@ import { themeVars, THEMES, setTheme } from "@/utils/theme";
 import { api } from "@/api";
 import { PROFILE_OPTIONS, getProfile, setProfile } from "@/utils/profile";
 import { STORAGE_KEYS } from "@/utils/storage";
+import { useUniversityStats } from "@/utils/universityStats";
+
+const { stats: uniStats, online: uniStatsOnline } = useUniversityStats();
+
+// 规模文案：口径来自 /api/stats/universities，断网时标注「离线估算」，
+// 不再把 2868 写死在模板里。
+const scaleText = computed(() => {
+  const base = `${uniStats.value.national_count} 所普通高校`;
+  const military = uniStats.value.military ? `（另含 ${uniStats.value.military} 所军校）` : "";
+  const offline = uniStatsOnline.value ? "" : " · 离线估算";
+  return `规模 · ${base}${military} · ${majorCount.value} 专业 · ${schoolCount.value} 所入图谱${offline}`;
+});
 
 const version = ref("");
 const date = ref("");

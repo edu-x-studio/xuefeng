@@ -137,6 +137,23 @@ const usesStorageKeys = files.some((f) => {
 });
 eq(usesStorageKeys, true, '业务源码通过 STORAGE_KEYS 常量引用存储键');
 
+console.log('\n▎院校规模不得写死在页面（S13）');
+// 背景：推荐页/核验页/关于页/专业组页曾各自写死「教育部 2868 所」，
+// 后端统一院校池是 2893（含军校）。规模必须来自 /api/stats/universities，
+// 离线兜底只允许出现在 constants/stats.ts 一处。
+const STATS_FALLBACK = path.join(SRC, 'constants', 'stats.ts');
+const numericHits = [];
+for (const f of files) {
+  if (path.resolve(f) === path.resolve(STATS_FALLBACK)) continue;
+  const code = stripComments(fs.readFileSync(f, 'utf8'));
+  if (/2868/.test(code)) numericHits.push(path.relative(ROOT, f));
+}
+eq(numericHits.length, 0,
+  numericHits.length === 0
+    ? '页面无 2868 硬编码（统一走 /api/stats/universities）'
+    : `仍有硬编码院校规模：\n    - ${numericHits.join('\n    - ')}`);
+eq(fs.existsSync(STATS_FALLBACK), true, '离线兜底常量集中在 src/constants/stats.ts');
+
 console.log('\n=====================');
 console.log(`结果：${pass} 通过 / ${fail} 失败`);
 console.log('=====================');

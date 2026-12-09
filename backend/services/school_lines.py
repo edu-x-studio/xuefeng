@@ -36,39 +36,8 @@ from db.models import DataChange, SchoolLine
 MAX_SCORE = 750
 MAX_RANK = 2_000_000
 
-PROVINCES = [
-    "北京",
-    "天津",
-    "河北",
-    "山西",
-    "内蒙古",
-    "辽宁",
-    "吉林",
-    "黑龙江",
-    "上海",
-    "江苏",
-    "浙江",
-    "安徽",
-    "福建",
-    "江西",
-    "山东",
-    "河南",
-    "湖北",
-    "湖南",
-    "广东",
-    "广西",
-    "海南",
-    "重庆",
-    "四川",
-    "贵州",
-    "云南",
-    "西藏",
-    "陕西",
-    "甘肃",
-    "青海",
-    "宁夏",
-    "新疆",
-]
+# S13：省份目录 Single Source —— 定义在 services/options.py，此处只引用。
+from services.options import PROVINCES  # noqa: E402
 
 # 表头别名：越多越省事，匹配时统一小写去空格
 HEADER_ALIASES = {

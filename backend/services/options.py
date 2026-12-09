@@ -1,0 +1,105 @@
+"""S13：静态资源目录（省份/层次/批次/科类/年份）。
+
+为什么要有这一层：省份此前在 `school_lines`、`acquisition`、`data_lineage` 各存
+一份手写列表，值虽然一致，但加省/改名时要改三处，而且没有任何门禁拦得住漂移。
+现在只在这里定义一次，其余模块引用；`test_s13_options.py` 用 AST 扫描锁死这一点。
+
+年份要分两个概念（施工图 P1）：
+
+- ``data_years``：库里真实存在的数据版本年（来自版本表）；
+- ``ingest_years``：允许接入的年份区间（客户端同步参数校验用）。
+
+二者混成一个常量，就会出现「界面能选 2030，但库里没有 2030 版本」的假选项。
+"""
+
+from __future__ import annotations
+
+from typing import Any
+
+# 31 个省级行政区（不含港澳台）：顺序即前端选择器展示顺序。
+PROVINCES: list[str] = [
+    "北京",
+    "天津",
+    "河北",
+    "山西",
+    "内蒙古",
+    "辽宁",
+    "吉林",
+    "黑龙江",
+    "上海",
+    "江苏",
+    "浙江",
+    "安徽",
+    "福建",
+    "江西",
+    "山东",
+    "河南",
+    "湖北",
+    "湖南",
+    "广东",
+    "广西",
+    "海南",
+    "重庆",
+    "四川",
+    "贵州",
+    "云南",
+    "西藏",
+    "陕西",
+    "甘肃",
+    "青海",
+    "宁夏",
+    "新疆",
+]
+
+LEVELS: tuple[str, ...] = ("本科", "专科")
+INGEST_YEARS: tuple[int, int] = (2015, 2030)
+
+
+def provinces() -> list[str]:
+    return list(PROVINCES)
+
+
+def levels() -> list[str]:
+    return list(LEVELS)
+
+
+def subjects() -> list[str]:
+    """内容口径科类标签（含未改革省份的「综合/未改革」）。"""
+    from services import subject_registry as SR
+
+    return [*SR.CANONICAL[:2], "综合/未改革"]
+
+
+def batches() -> list[str]:
+    """官方批次类型（来自 batch_taxonomy 权威文档，不再另抄一份）。"""
+    from services import batch_taxonomy as BT
+
+    doc = BT._load() or {}
+    return list((doc.get("official_batch_types") or {}).keys())
+
+
+def years() -> dict[str, Any]:
+    """数据版本年与允许接入区间分开给，避免把两者当成同一个常量。"""
+    try:
+        from services import data_versions as DV
+
+        data_years = sorted({int(v["year"]) for v in DV.list_versions()})
+    except Exception:  # noqa: BLE001 - 版本表不可用时不阻断目录
+        data_years = []
+    start, stop = INGEST_YEARS
+    return {
+        "data_years": data_years,
+        "ingest_years": list(range(start, stop + 1)),
+    }
+
+
+def catalog() -> dict[str, Any]:
+    """一次返回全部静态选项，供前端与管理端下拉统一取数。"""
+    return {
+        "provinces": provinces(),
+        "levels": levels(),
+        "subjects": subjects(),
+        "batches": batches(),
+        "years": years(),
+        "source": "options",
+    }

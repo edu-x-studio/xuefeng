@@ -6,6 +6,7 @@ from fastapi import APIRouter, Query, Response
 
 from services import data_lineage as DL
 from services import exam_authorities as EA
+from services import options as OPT
 from services import university_stats as US
 
 from ._common import (  # noqa: F401
@@ -44,6 +45,17 @@ def data_coverage() -> dict[str, Any]:
 def exam_authorities() -> dict[str, Any]:
     """G0 地基：31 省考试院权威源注册概况（官方域名合法性 + 第三方镜像标注）。"""
     return EA.coverage()
+
+
+@router.get("/api/meta/options")
+def meta_options() -> dict[str, Any]:
+    """静态资源目录（S13）：省份 / 层次 / 科类 / 批次 / 年份。
+
+    管理端与前端下拉统一从这里取，避免各页再抄一份省份列表。
+    年份分成 ``data_years``（库里真实版本年）与 ``ingest_years``（允许接入区间）。
+    """
+    catalog = OPT.catalog()
+    return {"ok": True, **catalog}
 
 
 @router.get("/api/stats/universities")

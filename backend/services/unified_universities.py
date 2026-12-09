@@ -54,6 +54,15 @@ def invalidate_cache() -> None:
     _ALIAS = {}
 
 
+def revision() -> int:
+    """当前文档对象标识，供下游缓存判断是否需要重算。
+
+    ``invalidate_cache()`` 会把 ``_CACHE`` 置空，下次 ``_load()`` 重建新对象，
+    标识随之变化，因此不需要额外的版本号字段。
+    """
+    return id(_load())
+
+
 def normalize_name(name: str) -> str:
     return "".join(unicodedata.normalize("NFKC", str(name or "")).split())
 

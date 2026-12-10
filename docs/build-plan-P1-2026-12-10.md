@@ -210,6 +210,13 @@ SELECT year, province, COUNT(*), COUNT(DISTINCT university) FROM school_lines GR
 **验收**：14019 行种子重播 → 冲突 0（实测无重复键，见 §2）；
 补充：这份种子 `group_code` 无空值、`batch` 有 8 种取值，是天然的回归样本。
 
+**实施状态（2026-12-10：已完成）**
+
+- `SL.precheck_conflicts(records)` 按唯一键分组，返回 `conflicts`（同键跨批次）、`duplicates`（同键同批重复）与 `summary`；`import_official` / `import_pdf_table` 的 dry-run 报告直接带这些字段。
+- 正式导入按 `services/options.py::BATCH_PRIORITY` 每键保留一条，被丢弃行写 `data_changes`（`old_value` 含被丢批次与分数，`new_value` 含保留值），同时解决同批重复导致的唯一约束 500。
+- 冲突键超过 `SCHOOL_LINE_CONFLICT_LIMIT`（默认 50）整份拒绝并返回清单。
+- 门禁 `tests/test_school_line_conflicts.py` 4 条；负向变异关掉冲突分支后，预检立刻报 0 冲突并变红。
+
 ---
 
 ### W4 · 公考「报录比」口径：算得出，但要标清是估算

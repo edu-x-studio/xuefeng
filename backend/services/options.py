@@ -54,6 +54,31 @@ PROVINCES: list[str] = [
 LEVELS: tuple[str, ...] = ("本科", "专科")
 INGEST_YEARS: tuple[int, int] = (2015, 2030)
 
+# 校线同键跨批次的保留顺序：越靠前越优先（提前批/一批优先，空批次最后）。
+BATCH_PRIORITY: tuple[str, ...] = (
+    "本科提前批",
+    "本科一批",
+    "特殊类型招生控制线",
+    "本科批",
+    "普通类一段线",
+    "本科二批",
+    "普通类二段线",
+    "专科批",
+)
+# 冲突键超过该数量时整份拒绝导入，要求人工确认后再落库。
+SCHOOL_LINE_CONFLICT_LIMIT = 50
+
+
+def batch_priority(batch: str) -> int:
+    """批次优先级：越小越优先；未登记批次与空值排最后。"""
+    value = str(batch or "").strip()
+    if not value:
+        return len(BATCH_PRIORITY) + 1
+    try:
+        return BATCH_PRIORITY.index(value)
+    except ValueError:
+        return len(BATCH_PRIORITY)
+
 
 def provinces() -> list[str]:
     return list(PROVINCES)

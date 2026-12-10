@@ -38,6 +38,7 @@ MAX_RANK = 2_000_000
 
 # S13：省份目录 Single Source —— 定义在 services/options.py，此处只引用。
 from services import coverage as COV  # noqa: E402
+from services import options as OPT  # noqa: E402
 from services.options import PROVINCES  # noqa: E402
 
 # 表头别名：越多越省事，匹配时统一小写去空格
@@ -1657,9 +1658,43 @@ def import_official(
             "samples": cross["warnings"][:20],
         },
     }
+    pre = precheck_conflicts(res["accepted"])
+    report["conflicts"] = pre["conflicts"][:20]
+    report["duplicates"] = pre["duplicates"][:20]
+    report["conflict_summary"] = pre["summary"]
+    if pre["summary"]["conflicted"] > OPT.SCHOOL_LINE_CONFLICT_LIMIT:
+        report["ok"] = False
+        report["error"] = (
+            f"同键跨批次冲突 {pre['summary']['conflicted']} 处，超过阈值 "
+            f"{OPT.SCHOOL_LINE_CONFLICT_LIMIT}，已拒绝导入；请先核对冲突清单"
+        )
+        return report
     if dry_run or not res["accepted"]:
         return report
-    _upsert(res["accepted"], operator, report)
+
+    records = res["accepted"]
+    dropped: list[dict] = []
+    if pre["summary"]["conflicted"] or pre["summary"]["duplicates"]:
+        records, dropped, kept_by_key = _resolve_conflicts(records)
+        report["conflict_resolved"] = len(dropped)
+        report["dropped_samples"] = [
+            {
+                "university": rec.get("university", ""),
+                "group_code": rec.get("group_code", ""),
+                "batch": rec.get("batch", ""),
+                "kept_batch": kept_by_key[
+                    _row_key(
+                        rec.get("year"),
+                        rec.get("province"),
+                        rec.get("subject"),
+                        rec.get("university"),
+                        rec.get("group_code", ""),
+                    )
+                ].get("batch", ""),
+            }
+            for rec in dropped[:20]
+        ]
+    _upsert(records, operator, report, dropped=dropped)
     invalidate_cache()
     return report
 
@@ -1668,7 +1703,106 @@ def _row_key(year, province, subject, university, group_code) -> tuple:
     return (year, province, subject, university, group_code or "")
 
 
-def _upsert(records: list[dict], operator: str, report: dict, session=None) -> None:
+def _conflict_key_dict(key: tuple) -> dict:
+    return {
+        "year": key[0],
+        "province": key[1],
+        "subject": key[2],
+        "university": key[3],
+        "group_code": key[4],
+    }
+
+
+def precheck_conflicts(records: list[dict]) -> dict:
+    """按落库唯一键分组，找出「同键不同批次」与「同键同批重复」。
+
+    唯一键不含 ``batch``，所以同一专业组若在多个批次出现，直接 upsert 会互相覆盖；
+    同一批内重复则会撞唯一约束 500。这里先给出可读清单，不写库。
+    """
+    groups: dict[tuple, list[tuple[int, dict]]] = {}
+    for index, rec in enumerate(records or []):
+        key = _row_key(
+            rec.get("year"),
+            rec.get("province"),
+            rec.get("subject"),
+            rec.get("university"),
+            rec.get("group_code", ""),
+        )
+        groups.setdefault(key, []).append((index, rec))
+
+    conflicts: list[dict] = []
+    duplicates: list[dict] = []
+    for key, items in groups.items():
+        batches = sorted({str(rec.get("batch") or "") for _, rec in items})
+        payload = {
+            "key": _conflict_key_dict(key),
+            "batches": batches,
+            "rows": [
+                {
+                    "index": index,
+                    "batch": str(rec.get("batch") or ""),
+                    "min_score": rec.get("min_score"),
+                    "min_rank": rec.get("min_rank"),
+                    "source_url": rec.get("source_url", ""),
+                }
+                for index, rec in items
+            ],
+            "sources": sorted(
+                {str(rec.get("source_url") or "") for _, rec in items if rec.get("source_url")}
+            ),
+        }
+        if len(batches) > 1:
+            conflicts.append(payload)
+        elif len(items) > 1:
+            duplicates.append(payload)
+
+    return {
+        "conflicts": conflicts,
+        "duplicates": duplicates,
+        "summary": {
+            "total": len(records or []),
+            "unique_keys": len(groups),
+            "conflicted": len(conflicts),
+            "duplicates": len(duplicates),
+        },
+    }
+
+
+def _resolve_conflicts(records: list[dict]) -> tuple[list[dict], list[dict], dict]:
+    """按 ``BATCH_PRIORITY`` 每个唯一键保留一条；返回 (保留, 丢弃, 保留映射)。"""
+    best: dict[tuple, tuple[int, dict]] = {}
+    dropped: list[dict] = []
+    for index, rec in enumerate(records):
+        key = _row_key(
+            rec.get("year"),
+            rec.get("province"),
+            rec.get("subject"),
+            rec.get("university"),
+            rec.get("group_code", ""),
+        )
+        prev = best.get(key)
+        if prev is None:
+            best[key] = (index, rec)
+            continue
+        prev_rank = OPT.batch_priority(prev[1].get("batch", ""))
+        curr_rank = OPT.batch_priority(rec.get("batch", ""))
+        if curr_rank < prev_rank or (curr_rank == prev_rank and index > prev[0]):
+            dropped.append(prev[1])
+            best[key] = (index, rec)
+        else:
+            dropped.append(rec)
+    kept = [rec for _, rec in best.values()]
+    kept_by_key = {key: rec for key, (_, rec) in best.items()}
+    return kept, dropped, kept_by_key
+
+
+def _upsert(
+    records: list[dict],
+    operator: str,
+    report: dict,
+    session=None,
+    dropped: list[dict] | None = None,
+) -> None:
     """按 (年, 省, 科类, 院校, 专业组/层次) 幂等写库，统计写进 ``report``。
 
     性能纪律（2026-12-09 切库实测）：历史实现是「一行一次 SELECT」，14019 行在
@@ -1681,6 +1815,41 @@ def _upsert(records: list[dict], operator: str, report: dict, session=None) -> N
     now = datetime.now(UTC)
 
     def _work(s) -> None:
+        kept_by_key = {
+            _row_key(
+                rec["year"],
+                rec["province"],
+                rec["subject"],
+                rec["university"],
+                rec.get("group_code", ""),
+            ): rec
+            for rec in records
+        }
+        for rec in dropped or []:
+            key = _row_key(
+                rec.get("year"),
+                rec.get("province"),
+                rec.get("subject"),
+                rec.get("university"),
+                rec.get("group_code", ""),
+            )
+            kept = kept_by_key.get(key)
+            if kept is None:
+                continue
+            s.add(
+                DataChange(
+                    dataset="school_lines",
+                    year=int(rec.get("year") or 0),
+                    action="import",
+                    entity=f"{rec.get('province', '')}/{rec.get('subject', '')}/{rec.get('university', '')}",
+                    field="batch/min_score/min_rank",
+                    old_value=f"{rec.get('batch', '')}:{rec.get('min_score')}/{rec.get('min_rank')}",
+                    new_value=f"{kept.get('batch', '')}:{kept.get('min_score')}/{kept.get('min_rank')}",
+                    reason="同键跨批次冲突：按批次优先级保留",
+                    operator=operator,
+                )
+            )
+
         years = {rec["year"] for rec in records}
         existing: dict[tuple, SchoolLine] = {}
         for row in s.scalars(select(SchoolLine).where(SchoolLine.year.in_(years))).all():

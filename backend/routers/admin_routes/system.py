@@ -111,16 +111,15 @@ def db_config_apply(
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     if not result.get("ok"):
         # 连通性/初始化/播种失败都以 400 返回；把 hint 拼进 detail，
-        # 前端 catch 只读 message，放在 header 里用户根本看不到。
+        # 前端 catch 只读 message。
+        # 不再另塞 X-Db-Hint：HTTP header 只允许 US-ASCII，中文提示写进去会让
+        # Starlette 在构造响应时抛 UnicodeEncodeError，错误响应自身变成 500
+        # （2026-12-10 事故，门禁见 tests/test_error_header_encoding.py）。
         hint = result.get("hint") or ""
         detail = result.get("error") or "配置失败"
         if hint:
             detail = f"{detail}（{hint}）"
-        raise HTTPException(
-            status_code=400,
-            detail=detail,
-            headers={"X-Db-Hint": hint[:200]},
-        )
+        raise HTTPException(status_code=400, detail=detail)
     return {"ok": True, "message": "数据库已切换并完成初始化播种", **result}
 
 

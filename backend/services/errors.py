@@ -24,6 +24,7 @@ from __future__ import annotations
 
 import logging
 from typing import Any
+from urllib.parse import quote
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
@@ -49,6 +50,30 @@ _STATUS_CODE: dict[int, str] = {
 
 def code_for(status: int) -> str:
     return _STATUS_CODE.get(status, "ERROR")
+
+
+def safe_headers(headers: dict[str, str] | None) -> dict[str, str] | None:
+    """把 header 值收敛到 latin-1：不可编码的按 RFC 3986 percent-encode。
+
+    HTTP header 字段按 RFC 7230 只允许 US-ASCII，Starlette 用 latin-1 编码，
+    遇到中文直接抛 ``UnicodeEncodeError``——**在异常处理器里抛异常**，结果是
+    「错误响应自身崩掉」，前端拿到 500 和空 body，真正的失败原因被彻底掩盖
+    （2026-12-10 切库事故就是这么来的：hint 中文写进 ``X-Db-Hint``）。
+
+    转义而非丢弃：信息不丢，调用方 ``unquote`` 即可还原；纯 ASCII 值原样透传。
+    """
+    if not headers:
+        return headers
+    out: dict[str, str] = {}
+    for key, value in headers.items():
+        text = str(value)
+        try:
+            text.encode("latin-1")
+        except UnicodeEncodeError:
+            _LOGGER.warning("header %s 含非 ASCII 字符，已 percent-encode", key)
+            text = quote(text, safe="")
+        out[key] = text
+    return out
 
 
 class AppError(HTTPException):
@@ -125,7 +150,7 @@ def install(app: FastAPI) -> None:
         return JSONResponse(
             status_code=exc.status_code,
             content=_payload(exc.detail, exc.status_code, exc.code, exc.extra),
-            headers=getattr(exc, "headers", None),
+            headers=safe_headers(getattr(exc, "headers", None)),
         )
 
     @app.exception_handler(HTTPException)
@@ -134,7 +159,7 @@ def install(app: FastAPI) -> None:
         return JSONResponse(
             status_code=exc.status_code,
             content=_payload(exc.detail, exc.status_code, code),
-            headers=exc.headers,
+            headers=safe_headers(exc.headers),
         )
 
     # G10：兜底 500 也要守契约。
@@ -160,7 +185,7 @@ def install(app: FastAPI) -> None:
                 "INTERNAL",
                 {"request_id": rid},
             ),
-            headers={"X-Request-ID": rid},
+            headers=safe_headers({"X-Request-ID": rid}),
         )
 
     # 历史注释曾写「不注册兜底 handler，否则会吞异常」——吞异常的前提是 handler 里

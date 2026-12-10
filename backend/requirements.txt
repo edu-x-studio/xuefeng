@@ -22,9 +22,10 @@ prometheus-client>=0.20,<1
 # 用户看到的就是「数据库切换无法完成」。tests/test_dialect_portability.py 会锁这条。
 # binary 形态自带 libpq：python:3.12-slim 里没有系统 libpq。
 psycopg[binary]>=3.1,<4
+# MySQL / MariaDB 驱动（同一行服务两种方言）：管理端把 MySQL 也列为可选库，
+# 同理必须随镜像发。纯 Python，无编译依赖。
+PyMySQL>=1.1,<2
 # 可选：在「系统设置 → 数据库配置」里切到别的数据库时才需要对应驱动（页面会提示安装命令）
-#   MySQL      : pip install pymysql              （或 mysqlclient）
-#   MariaDB    : pip install pymysql              （或 mariadb）
 #   SQL Server : pip install pyodbc               （另需系统 ODBC Driver 18）
 # 可选：一分一段表抓取/解析（rank_sync）。看板等只读接口不依赖这些；只有执行
 # 「按省同步」时才需要，缺失时接口会给出下面的安装提示。

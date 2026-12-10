@@ -19,6 +19,7 @@ from typing import Any
 from services import admission as A
 from services import content as C
 from services import control_lines as CL
+from services import coverage as COV
 from services import data_contract as DC
 from services import data_quality as DQ
 from services import freshness as FR
@@ -143,38 +144,14 @@ def lineage(province: str = "", subject: str = "", year: int | None = None) -> d
 # ---------------------------------------------------------------------------
 
 
-def _gap_reason(prov: str, year: int, rank_entry: dict) -> str:
-    """缺口原因分类——不臆造、不含糊，让用户知道「为什么没有」。"""
-    if prov == "西藏":
-        return "official_not_published"  # 西藏官方从不发布一分一段表
-    known = (rank_entry.get("known_gaps") or {}).get(str(year)) or (
-        rank_entry.get("known_gaps") or {}
-    ).get(year)
-    if known:
-        text = str(known)
-        if "图片" in text or "OCR" in text or "JPG" in text:
-            return "image_only_no_ocr"
-        if "HTTPS" in text or "沙箱" in text or "不通" in text:
-            return "site_unreachable"
-        return "third_party_unavailable"
-    if rank_entry.get("status") == "blocked":
-        return "blocked"
-    return "source_not_published"  # 源站当年未发布 / 适配器未配
-
-
 def coverage() -> dict:
     """数据覆盖矩阵：逐年 × 逐省的覆盖状态 + 缺口原因分类。
 
-    只读，复用 rank_sync.overview / control_lines.available_years 现成事实，
-    不触发任何抓取。所有缺口都给出诚实原因，绝不显示为「同步即可得」。
+    只读，一分一段覆盖以数据库为唯一真源（services.coverage），省控线复用
+    control_lines.available_years；不触发任何抓取。所有缺口都给出诚实原因，
+    绝不显示为「同步即可得」。
     """
-    try:
-        from rank_sync import overview as rank_overview
-
-        ov = rank_overview()
-        rank_by_prov = {r["province"]: r for r in ov.get("provinces", [])}
-    except Exception:
-        rank_by_prov = {}
+    rank_rows = COV.rank_coverage()
 
     try:
         cl = CL.available_years()
@@ -182,44 +159,21 @@ def coverage() -> dict:
     except Exception:
         cl_by_year = {}
 
-    years = sorted(set(list(cl_by_year.keys()) + [2022, 2023, 2024, 2025, 2026]), reverse=True)
+    years = sorted(set(COV.years()) | set(cl_by_year.keys()), reverse=True)
     matrix = []
     for year in years:
         row: dict[str, Any] = {"year": year, "provinces": {}}
         for prov in _ALL_PROVINCES:
-            re = rank_by_prov.get(prov, {})
-            rank_cov = year in (re.get("covered_years") or [])
+            rank_cov = rank_rows.get((year, prov), 0) > 0
             cl_cov = prov in cl_by_year.get(year, set())
             cell: dict[str, Any] = {
                 "rank_table": rank_cov,
                 "control_line": cl_cov,
             }
             if not rank_cov:
-                cell["rank_gap_reason"] = _gap_reason(prov, year, re)
+                cell["rank_gap_reason"] = COV.gap_reason("rank_segments", prov, year)
                 # 缺口格也带可点开的考试院链接，人工可直接进去操作（缺口不是死路）
-                try:
-                    from rank_sync.provinces import REGISTRY as _REG
-                    from services import exam_authorities as EA
-                    from services.source_archive import _links_for_year
-
-                    mod = _REG.get(prov)
-                    if mod:
-                        notice, attachment = _links_for_year(mod, year)
-                        raw = notice or attachment or getattr(mod, "SITE", "")
-                        # G0：缺口格链接必须官方优先，第三方源站降级为镜像留痕
-                        resolved = EA.resolving(prov, raw)
-                        cell["source_url"] = resolved["source_url"]
-                        cell["source_is_official"] = resolved["is_official"]
-                        if resolved.get("mirror_url"):
-                            cell["source_mirror_url"] = resolved["mirror_url"]
-                    else:
-                        # 无适配器但注册中心有官方入口的省，仍给可点官网
-                        official = EA.official_url(prov)
-                        if official:
-                            cell["source_url"] = official
-                            cell["source_is_official"] = EA.is_official(official)
-                except Exception:
-                    pass
+                cell.update(COV.gap_source("rank_segments", prov, year))
             row["provinces"][prov] = cell
         matrix.append(row)
 
@@ -227,6 +181,17 @@ def coverage() -> dict:
     rank_total = sum(1 for r in matrix for c in r["provinces"].values() if c["rank_table"])
     cl_total = sum(1 for r in matrix for c in r["provinces"].values() if c["control_line"])
     slots = len(matrix) * len(_ALL_PROVINCES)
+    dataset_summary = COV.summary()
+    dataset_years = COV.years()
+    datasets = {
+        name: {
+            "years": dataset_years,
+            "provinces": _ALL_PROVINCES,
+            "matrix": COV.matrix(name),
+            "summary": dataset_summary[name],
+        }
+        for name in COV.DATASETS
+    }
     return {
         "ok": True,
         "data_date": C.DATA_DATE,
@@ -235,6 +200,8 @@ def coverage() -> dict:
         "years": years,
         "provinces": _ALL_PROVINCES,
         "matrix": matrix,
+        "datasets": datasets,
+        "deprecated": ["matrix"],
         "summary": {
             "slots": slots,
             "rank_table_covered": rank_total,

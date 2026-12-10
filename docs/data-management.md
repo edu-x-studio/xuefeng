@@ -42,6 +42,13 @@ L2 服务层 serving/   SQLite/PostgreSQL：admission_baselines（按 year 分�
 > 否则「切换成功、校线全空」，页面表现为查不到任何投档线。official 行仍只由运营
 > 上传考试院原表落库（缺 `source_url` 一律拒收），不在自动播种范围内。
 
+### 2.1 覆盖矩阵的唯一真源
+
+- `services/coverage.py` 是 `rank_segments` / `school_lines` / `admission_baselines` 三个板块覆盖事实的唯一出口，全部用 SQL 聚合，不把整表读进内存。
+- **数据库有行才算覆盖**。`data/rank_tables/` 磁盘文件只用于管理端 `GET /api/admin/data-coverage/debug` 的 `collected_on_disk` 辅助字段，不能反向证明已落库。
+- `GET /api/data-coverage` 新增 `datasets.{rank_segments,school_lines,admission_baselines}`，每格包含 `rows` / `subjects` / `batches` / `official_rows` / `official_pct` / `status` / `gap_reason`；旧 `matrix` 保留一个版本并在 `deprecated` 中登记，供前端渐进迁移。
+- 槽位口径：`slots = len(years) × 31`，且每个板块严格满足 `covered + missing = slots`；年份取库中真实年份与 2022–2026 采集窗口的并集，空库也必须保留 2026 的零覆盖事实。
+
 ## 3. 年份的两个语义
 
 同一行数据有两个年份，必须分开存：

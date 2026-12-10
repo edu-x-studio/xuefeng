@@ -124,3 +124,11 @@ def admin_rank_sync_status(admin: dict = Depends(auth.require_admin)) -> dict[st
     import rank_sync
 
     return {"ok": True, **rank_sync.status()}
+
+
+@router.get("/data-coverage/debug")
+def admin_data_coverage_debug(admin: dict = Depends(auth.require_admin)) -> dict[str, Any]:
+    """覆盖调试：数据库覆盖事实 + 磁盘采集辅助；磁盘存在不代表已落库。"""
+    from services import coverage as COV
+
+    return COV.debug()

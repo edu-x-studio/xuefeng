@@ -137,6 +137,13 @@ SELECT year, province, COUNT(*), COUNT(DISTINCT university) FROM school_lines GR
 **验收**：真实 PG 上 `school_lines` 显示「2025 覆盖 30/31 省、2026 覆盖 0」；
 一分一段显示 93 个「年×省」，与 `SELECT COUNT(*) FROM (SELECT DISTINCT year, province ...)` 一致。
 
+**实施状态（2026-12-10：已完成）**
+
+- 新增 `services/coverage.py`，三个板块统一 SQL 聚合；`data_lineage.coverage()` 旧 `matrix` 保留并标进 `deprecated`，新增 `datasets`。
+- 新增受鉴权 `GET /api/admin/data-coverage/debug`，只有它返回 `collected_on_disk`；公开接口不含磁盘辅助字段。
+- 门禁 `tests/test_coverage_truth.py` 6 条 + 旧覆盖回归 6 条全绿；负向变异把 `rank_coverage()` 改回 `_covered()` 后，「库有行、磁盘为空」用例确实变红，恢复后转绿。
+- 真实 PG16 验收：一分一段 `93/155` 槽、`101492` 行；校线 `2025=30/31`、`2026=0`、`14019` 行；基线 `31/155` 槽、`280` 行（官方 `183`）。
+
 ---
 
 ### W2 · 四档来源占比（每板块可见）

@@ -130,8 +130,25 @@ PostgreSQL 卷 `pgdata` 均持久化，重建容器不丢数据。
 耗时约 30 秒（10 万行一分一段是大头），页面会提示不要关闭。若环境里设了
 `XUEFENG_DATABASE_URL`，页面切换会被明确拒绝（`stage=env_locked`）——请改环境变量。
 
-驱动随镜像发布：`requirements.txt` 里已含 `psycopg[binary]`（自带 libpq，slim 镜像无需装系统包）。
-MySQL/MariaDB 需自行加 `pymysql`，SQL Server 需 `pyodbc` + 系统 ODBC Driver 18。
+驱动随镜像发布：`requirements.txt` 里已含 `psycopg[binary]`（自带 libpq，slim 镜像无需装系统包）
+与 `PyMySQL`（纯 Python，同时服务 MySQL 与 MariaDB）。SQL Server 需 `pyodbc` + 系统 ODBC Driver 18，
+镜像层面另有依赖，故不在默认清单里，页面会提示安装命令。
+
+MySQL 的索引键上限是 3072 字节（utf8mb4）：`source_artifacts` 的唯一键曾因为
+「512 字符 URL + 255 字符文件名」算成 3332 字节，`CREATE TABLE` 直接 1071。
+现在唯一键改成 `(year, province, category, dedupe_key)`，`dedupe_key` 是
+`sha256(attachment_url + file_name)` 的定长十六进制（64 字符），键长与列宽解耦。
+`tests/test_dialect_portability.py::test_mysql_index_keys_fit_innodb_limit` 会锁住这条。
+
+MySQL 兼容性清单（下面几条都曾让切库整批失败，全部有门禁）：
+
+| 约束 | 反例 | 现在怎么做 |
+|---|---|---|
+| 索引键 ≤ 3072 字节 | 唯一键含 512+255 字符列 | 宽列换成定长哈希列 |
+| TEXT/BLOB 不能带 DEFAULT | `name TEXT NOT NULL DEFAULT ''` | 台账表由 Table 生成；手写 DDL 一律不带 |
+| 无 `ON CONFLICT` | 迁移台账 upsert | 改「先查后写」，三种方言同一语句 |
+| 无 `CREATE ... IF NOT EXISTS` | 建索引 | 先 `inspect()` 探测再建 |
+| 保留字要加引号 | `DELETE FROM settings WHERE key IN (...)` | 用 Core 表构造，标识符按方言引用 |
 
 切换后自检：
 

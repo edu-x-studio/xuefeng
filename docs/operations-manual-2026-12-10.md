@@ -204,7 +204,22 @@ SQLite 不校验列宽，PG/MySQL 校验。这是**列声明宽度小于真实�
 4. 跑 `python scripts/dump_schema.py` 更新快照；
 5. 重跑切库。
 
-### 8.5 主键冲突 `duplicate key value violates unique constraint`
+### 8.5 MySQL 报 `1071 Specified key was too long; max key length is 3072 bytes`
+
+MySQL 的索引键上限是 3072 字节（InnoDB DYNAMIC/COMPRESSED 行格式，utf8mb4 每字符 4 字节）。
+SQLite 没有键长上限、PG 的 btree 也放得下同样的组合，**所以这个缺陷只会在切 MySQL 时暴露**，
+表现为建表整批失败、切库回滚。
+
+处置顺序：
+
+1. 先算清楚是哪个键超限：`monthly: 列宽 × 4` 求和（数值列按 8 字节）；
+   `tests/test_dialect_portability.py::test_mysql_index_keys_fit_innodb_limit` 会直接报出来；
+2. **优先把宽列换成定长哈希**（如 `source_artifacts.dedupe_key = sha256(url + name)`），
+   而不是缩小列宽——缩列宽等于给未来埋一次数据截断；
+3. 迁移里改用 `CREATE UNIQUE INDEX ... (..., dedupe_key)`，并回填历史行；
+4. 重跑切库。
+
+### 8.6 主键冲突 `duplicate key value violates unique constraint`
 
 历史数据搬迁时显式带 `id` 插入过，序列停在 1：
 
@@ -213,15 +228,20 @@ SELECT setval(pg_get_serial_sequence('<table>','id'),
               GREATEST(COALESCE((SELECT MAX(id) FROM <table>), 1), 1));
 ```
 
-### 8.6 切库后页面仍是旧数据
+### 8.7 切库后页面仍是旧数据
 
 - 单进程：切换成功会自动失效缓存，刷新即可；
 - 多进程 / 多副本：只有收到请求的那台切换了，必须重启全部副本（或用环境变量统一改）。
 
-### 8.7 500 与日志
+### 8.8 500 与日志
 
 后端日志按请求打印；`/metrics` 有请求计数与耗时。
 管理端操作失败会在页面顶部 alert 显示 `detail`（含阶段与 hint），先读它再去翻日志。
+
+**若看到 500 且 body 为空、日志里是 `UnicodeEncodeError: 'latin-1' codec can't encode...`**：
+那是错误响应自身崩了，不是业务失败（历史 bug：中文提示写进了 HTTP header，而 header 只允许
+US-ASCII）。本版已修（`services/errors.py::safe_headers` 会 percent-encode），
+门禁 `tests/test_error_header_encoding.py`。旧版本遇到时，升级后重试即可看到真正原因。
 
 ---
 

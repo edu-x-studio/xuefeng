@@ -28,6 +28,9 @@ v2 在 v1 纯前端 PWA 基础上做了三件事：
 zhiyuan-app-v2/
 ├── docs/
 │   ├── data-management.md     # 后端数据管理方案（数据分层 / 年度更新 SOP / 校验规则）
+│   ├── data-lifecycle-plan-2026-12-09.md   # 逐板块数据全生命周期：真源→校验→落库→计算→出口
+│   ├── build-plan-P1-2026-12-10.md         # P1 施工图：覆盖矩阵真源化 / 四档占比 / 导入冲突
+│   ├── operations-manual-2026-12-10.md     # 操作手册：切库 / 播种 / 备份 / 故障排查
 │   ├── deployment.md          # 部署（Docker / Render / GitHub Pages）
 │   └── regression-audit-2026-10-20.md  # 全量回归审计：问题清单、证据与修复记录
 ├── shared/

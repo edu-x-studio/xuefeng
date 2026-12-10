@@ -12,6 +12,7 @@ import sys
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
 import pytest
+from sqlalchemy import select
 
 from db.database import session_scope
 from db.models import SourceArtifact
@@ -106,3 +107,77 @@ def test_scan_gaps_produces_clickable_links(clean_artifacts):
     # 幂等：再扫一遍不新增
     r2 = SA.scan_gaps()
     assert r2["created"] == 0
+
+
+# ---------------------------------------------------------------- 幂等键（MySQL 键长上限）
+
+
+def test_dedupe_key_is_filled_automatically_and_is_stable(clean_artifacts):
+    """写入时自动算 sha256 幂等键：调用方不需要（也不可能）手工传。"""
+    from db.models import artifact_dedupe_key
+
+    r = SA.upsert(
+        year=2025,
+        province="浙江",
+        category="rank_table",
+        source_url="https://www.zjzs.net/n.html",
+        attachment_url="https://www.zjzs.net/a/一分一段表.pdf",
+        file_name="一分一段表.pdf",
+    )
+    with session_scope() as s:
+        row = s.get(SourceArtifact, r["id"])
+        assert len(row.dedupe_key) == 64 and row.dedupe_key.isalnum()
+        assert row.dedupe_key == artifact_dedupe_key(row.attachment_url, row.file_name)
+
+
+def test_dedupe_key_follows_updates(clean_artifacts):
+    """行内改了 file_name / attachment_url，键必须跟着重算，否则唯一键会锁死旧身份。
+
+    ``upsert`` 的查找键本身就是这五个字段，所以「改附件」在服务层表现为新增行；
+    真正会改这两列的是人工回填（拿到文件后补 file_name / 直链）。用 ORM 直接改
+    来验证 before_update 监听器：少了它，键会停留在旧值，去重判断全部错位。
+    """
+    from db.models import artifact_dedupe_key
+
+    r = SA.upsert(
+        year=2025,
+        province="浙江",
+        source_url="https://www.zjzs.net/n.html",
+    )
+    with session_scope() as s:
+        before = s.get(SourceArtifact, r["id"]).dedupe_key
+    with session_scope() as s:
+        row = s.get(SourceArtifact, r["id"])
+        row.attachment_url = "https://www.zjzs.net/b.pdf"
+        row.file_name = "b.pdf"
+    with session_scope() as s:
+        row = s.get(SourceArtifact, r["id"])
+        assert row.dedupe_key != before, "改了附件与文件名，幂等键没重算"
+        assert row.dedupe_key == artifact_dedupe_key("https://www.zjzs.net/b.pdf", "b.pdf")
+
+
+def test_unique_key_actually_bites(clean_artifacts):
+    """唯一键必须真生效：同附件同文件名插两次 → IntegrityError。
+
+    这条防的是「幂等键恒为空串」这类假实现：那样唯一键形同虚设，
+    去重只能靠上层的 SELECT，并发时仍会写重复行。
+    """
+    from sqlalchemy.exc import IntegrityError
+
+    SA.upsert(
+        year=2025,
+        province="浙江",
+        source_url="https://www.zjzs.net/n.html",
+        attachment_url="https://www.zjzs.net/a.pdf",
+        file_name="a.pdf",
+    )
+    with pytest.raises(IntegrityError), session_scope() as s:
+        s.add(
+            SourceArtifact(
+                year=2025,
+                province="浙江",
+                category="rank_table",
+                attachment_url="https://www.zjzs.net/a.pdf",
+                file_name="a.pdf",
+            )
+        )

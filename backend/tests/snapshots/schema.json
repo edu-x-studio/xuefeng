@@ -2271,6 +2271,11 @@
      "type": "DATETIME"
     },
     {
+     "name": "dedupe_key",
+     "nullable": false,
+     "type": "VARCHAR(64)"
+    },
+    {
      "name": "fetched_at",
      "nullable": false,
      "type": "VARCHAR(32)"
@@ -2406,10 +2411,9 @@
       "year",
       "province",
       "category",
-      "attachment_url",
-      "file_name"
+      "dedupe_key"
      ],
-     "name": "uq_source_artifact"
+     "name": "uq_source_artifact_key"
     }
    ]
   },

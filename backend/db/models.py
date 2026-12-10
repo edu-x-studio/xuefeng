@@ -1,8 +1,9 @@
 """ORM 模型：院校、录取基线、精英院校、内容、运营数据。"""
 
+import hashlib
 from datetime import UTC, datetime
 
-from sqlalchemy import Boolean, DateTime, Index, Integer, String, Text, UniqueConstraint
+from sqlalchemy import Boolean, DateTime, Index, Integer, String, Text, UniqueConstraint, event
 from sqlalchemy.orm import Mapped, mapped_column
 
 from .database import Base
@@ -400,6 +401,20 @@ class Setting(Base):
     )
 
 
+def artifact_dedupe_key(attachment_url: str, file_name: str) -> str:
+    """源文件存证的幂等键：``sha256(附件直链 + 文件名)`` 的十六进制。
+
+    为什么不直接拿 ``(attachment_url, file_name)`` 做唯一键：utf8mb4 下
+    512+255 字符 ≈ 3068 字节，加上 year/province/category 就是 3332 字节，
+    超过 InnoDB 的 3072 字节上限，MySQL 建表直接 1071（SQLite 与 PG 都不报，
+    所以只会在「切到 MySQL」那一刻整批失败）。换成定长哈希列后，键长与业务
+    字段宽度解耦，语义仍然是「同一附件 + 同一文件名 = 同一行」。
+    """
+
+    raw = f"{attachment_url or ''}\x1f{file_name or ''}".encode()
+    return hashlib.sha256(raw).hexdigest()
+
+
 class SourceArtifact(Base):
     """源文件存证 + 人工处理队列（数据权威性兑现期·缺口兜底）。
 
@@ -428,6 +443,9 @@ class SourceArtifact(Base):
     attachment_url: Mapped[str] = mapped_column(String(512), default="")
     # 落盘文件（抓到才有；只有链接时为空）
     file_name: Mapped[str] = mapped_column(String(255), default="")
+    # 幂等键：sha256(attachment_url + file_name)，由 before_insert/before_update 自动维护。
+    # 唯一键用它而不是那两个宽列，避免 MySQL 的 3072 字节键长上限（见 artifact_dedupe_key）。
+    dedupe_key: Mapped[str] = mapped_column(String(64), default="")
     rel_path: Mapped[str] = mapped_column(String(512), default="")
     file_type: Mapped[str] = mapped_column(String(16), default="")
     size_bytes: Mapped[int] = mapped_column(Integer, default=0)
@@ -446,10 +464,17 @@ class SourceArtifact(Base):
 
     __table_args__ = (
         UniqueConstraint(
-            "year", "province", "category", "attachment_url", "file_name", name="uq_source_artifact"
+            "year", "province", "category", "dedupe_key", name="uq_source_artifact_key"
         ),
         Index("ix_source_artifact_scope", "year", "province", "status"),
     )
+
+
+@event.listens_for(SourceArtifact, "before_insert")
+@event.listens_for(SourceArtifact, "before_update")
+def _sync_artifact_dedupe_key(_mapper, _conn, target: SourceArtifact) -> None:
+    """写库前重算幂等键：更新路径也会改 file_name / attachment_url，不能只在插入时算。"""
+    target.dedupe_key = artifact_dedupe_key(target.attachment_url, target.file_name)
 
 
 class RankSegment(Base):

@@ -136,6 +136,9 @@ def lineage(province: str = "", subject: str = "", year: int | None = None) -> d
             "links": links,
         },
         "health": _health_summary(),
+        # B0：抽屉「各板块规模」读这里。up 到 2026-12-10 只有 coverage() 带 datasets，
+        # 而抽屉调的是按省溯源的本接口 → 真实模式下该区块空白（演示数据把它盖住了）。
+        "datasets": COV.overview(),
         "caveat": (
             "官方发布（可点开原始来源）与真实抓取/公开整理必须分档；"
             "estimated_real 永不标官方。同步只提升数据可用性，不提升权威等级。"

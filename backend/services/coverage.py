@@ -336,6 +336,29 @@ def _row_summary(dataset: str) -> dict:
     }
 
 
+def overview() -> dict[str, dict]:
+    """轻量板块概览：label / domain / mode / 口径语义 + 行数与官方占比。
+
+    ``/api/data-lineage`` 是按「省份 + 科类」的溯视图，用不到 155 格矩阵；
+    但前端抽屉要展示「各板块规模」，所以给一份 12 板块的紧凑统计。
+    只做整表计数（每个板块一次聚合），不构建矩阵——否则每次开抽屉要跑 465 格。
+    """
+    out: dict[str, dict] = {}
+    for declared in SPECS:
+        rows = _row_summary(declared.key)
+        mode = "slots" if declared.coverage == "slots" and declared.model is not None else "rows"
+        if declared.model is None:
+            mode = "none"
+        out[declared.key] = {
+            "label": declared.label,
+            "domain": declared.domain,
+            "mode": mode,
+            "year_semantics": declared.year_semantics,
+            "summary": {**rows, "mode": mode, "label": declared.label},
+        }
+    return out
+
+
 def summary() -> dict:
     out: dict[str, dict] = {}
     for declared in SPECS:

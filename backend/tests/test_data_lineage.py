@@ -24,6 +24,24 @@ def test_lineage_shape():
     assert "official" in sl and "estimated_real" in sl
 
 
+def test_lineage_carries_dataset_overview():
+    """抽屉「各板块规模」读 lineage 的 datasets（B0）。
+
+    回归背景：``datasets`` 最初只加在 ``coverage()`` 上，而抽屉调的是按省溯源的
+    ``lineage()``，真实模式下该区块直接空白——演示数据自带 datasets，把缺口盖住了。
+    这里同时守「字段在」与「12 板块齐全且每块带 summary.rows」。
+    """
+    r = DL.lineage()
+    datasets = r.get("datasets")
+    assert isinstance(datasets, dict) and len(datasets) == 12
+    assert "volunteer_limits" in datasets and "rank_segments" in datasets
+    for key, item in datasets.items():
+        assert item.get("label"), f"{key} 缺 label"
+        assert item.get("mode") in ("slots", "rows", "none"), f"{key} mode 非法"
+        summary = item.get("summary") or {}
+        assert "rows" in summary and "official_pct" in summary, f"{key} summary 不全"
+
+
 def test_lineage_health_is_summary_only():
     """health 摘要不外发 cross_check.samples（避免把全库明细丢给客户端）。"""
     r = DL.lineage()

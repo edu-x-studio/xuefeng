@@ -119,10 +119,17 @@
               <view v-for="y in years" :key="y" class="tag" :class="{ on: rankYear === y }" @click="rankYear = y; doRanking()">{{ y }}</view>
             </view>
           </view>
+          <view class="filter-row">
+            <text class="filter-k">范围</text>
+            <view class="tag-row">
+              <view class="tag" :class="{ on: rankScope === 'major' }" @click="rankScope = 'major'; doRanking()">专业大类</view>
+              <view class="tag" :class="{ on: rankScope === 'position' }" @click="rankScope = 'position'; doRanking()">热门岗位</view>
+            </view>
+          </view>
         </view>
         <view v-if="rankLoading" class="xf-card"><view class="xf-empty"><text class="xf-empty-desc">加载中…</text></view></view>
         <block v-else-if="rankData && rankData.ok">
-          <view class="count">按招录人数排序 · 共 {{ rankData.count }} 个专业大类</view>
+          <view class="count">按招录人数排序 · 共 {{ rankData.count }} 个{{ rankScope === 'position' ? '热门岗位' : '专业大类' }}</view>
           <view v-for="(r, i) in rankData.rows" :key="r.key" class="xf-card rk-card">
             <view class="rk-top">
               <text class="rk-no">{{ i + 1 }}</text>
@@ -132,6 +139,7 @@
             <view class="rk-bar"><view class="rk-bar-fill" :style="{ width: barWidth(r.recruits) }"></view></view>
             <view class="rk-foot">
               <text class="rk-num">招录 {{ fmtNum(r.recruits) }} 人</text>
+              <text v-if="r.ratio_derived" class="rk-num">竞争比（估算）{{ r.ratio_derived }}:1</text>
               <text v-if="r.source_url" class="foot-link" @click="open(r.source_url)">来源 ›</text>
             </view>
           </view>
@@ -190,6 +198,7 @@ const majorData = ref<any>(null);
 const majorLoading = ref(false);
 const majorErr = ref("");
 const rankYear = ref(2026);
+const rankScope = ref<"major" | "position">("major");
 const rankData = ref<any>(null);
 const rankLoading = ref(false);
 const rankErr = ref("");
@@ -254,7 +263,7 @@ async function doRanking() {
   rankData.value = null;
   rankLoading.value = true;
   try {
-    const r = await api.civilRanking({ scope: "major", year: rankYear.value, limit: 15 });
+    const r = await api.civilRanking({ scope: rankScope.value, year: rankYear.value, limit: 15 });
     if (r && (r as any).ok) rankData.value = r as any;
     else rankErr.value = ((r as any) && (r as any).error) || "暂无排行数据";
   } catch (e) {

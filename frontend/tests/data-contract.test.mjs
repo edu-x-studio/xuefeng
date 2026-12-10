@@ -109,6 +109,17 @@ console.log('\n▎数据对应与结构契约（P0/P1/P2）');
   eq(/breakdown\.pct/.test(drawer), true, '抽屉展示占比，不只展示行数');
 }
 
+// #10 公考逐岗估算竞争比：后端只给 ratio_derived 时页面才显示「竞争比（估算）」。
+{
+  const demo = read('frontend/src/utils/demoData.ts');
+  const fn = demo.slice(demo.indexOf('function demoCivilRanking'), demo.indexOf('// ---- 演示专用：查专业核验'));
+  eq(/ratio_derived\s*:/.test(fn), true, 'demo 岗位排行带 ratio_derived');
+  eq(/_derived_fields\s*:/.test(fn), true, 'demo 岗位排行标注派生字段');
+  const page = read('frontend/src/subpackages/civilService/civilService.vue');
+  eq(/r\.ratio_derived/.test(page), true, '页面按 ratio_derived 决定是否显示竞争比');
+  eq(/竞争比（估算）/.test(page), true, '文案写明「竞争比（估算）」，不冒充官方报录比');
+}
+
 // #8 演示推荐来源：demo recommend 必须带 official_hits/source_url（真实后端有）。
 {
   const demo = read('frontend/src/utils/demoData.ts');

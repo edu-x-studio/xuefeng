@@ -345,7 +345,20 @@ function demoCivilByMajor(major: any) {
   };
 }
 
-function demoCivilRanking() {
+function demoCivilRanking(scope: string = "major") {
+  if (scope === "position") {
+    const posts = [
+      ["国家移民管理局瑞丽遣返中心·执行队一级警长及以下（十三）", 1, 6470],
+      ["中国残联教育就业部·教育处一级主任科员及以下", 1, 4861],
+      ["国家金融监督管理总局山西监管局榆社监管支局·监管部门一级主任科员及以下", 2, 817],
+    ].map(([key, recruits, applicants]) => ({
+      key, recruits, applicants, ratio: 0, ratio_derived: Math.round(Number(applicants) / Number(recruits)),
+      year: 2026, scope: "position", data_source: "official", source_year: 2026,
+      source_url: "https://www.scs.gov.cn/", note: "演示：竞争比为报名/招录人数估算",
+      _derived_fields: ["ratio_derived"], _derived_note: "赛道估算，非官方报录比。",
+    }));
+    return { ok: true, scope: "position", year: 2026, count: posts.length, rows: posts, note: "演示数据：竞争比为估算，非官方报录比。" };
+  }
   const rows = [
     ["财政学类", 12905, "岗位充裕"], ["经济学类", 11972, "岗位充裕"],
     ["金融学类", 9367, "较易"], ["财会审计类", 8799, "较易"],
@@ -507,7 +520,7 @@ export function resolveDemo(method: string, path: string, data?: unknown): unkno
     return demoCivilByMajor(d.major);
   }
   if (method === "GET" && path === "/api/civil-service/ranking") {
-    return demoCivilRanking();
+    return demoCivilRanking(d.scope);
   }
   if (method === "GET" && path === "/api/military/graph") {
     return demoMilitaryGraph();

@@ -97,6 +97,17 @@ def test_ranking_invalid_scope_and_empty_year():
     assert CS.ranking(scope="major", year=1999)["ok"] is False
 
 
+def test_position_ranking_exposes_derived_ratio():
+    """逐岗官方 ratio 仍为 0，但 applicants/recruits 可算出估算竞争比并必须打标。"""
+    r = CS.ranking(scope="position", year=2026, limit=10)
+    assert r["ok"] and r["count"] == 3
+    for row in r["rows"]:
+        assert row["ratio"] == 0
+        assert row["ratio_derived"] == round(row["applicants"] / row["recruits"])
+        assert "ratio_derived" in row["_derived_fields"]
+        assert "非官方报录比" in row["_derived_note"]
+
+
 def test_api_overview_and_by_major():
     resp = c.get("/api/civil-service/overview")
     assert resp.status_code == 200 and resp.json()["ok"]

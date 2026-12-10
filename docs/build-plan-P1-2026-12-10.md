@@ -243,6 +243,12 @@ SELECT year, province, COUNT(*), COUNT(DISTINCT university) FROM school_lines GR
 **验收**：`/api/civil-service/ranking?scope=position` 3 行都带 `ratio_derived`，
 页面显示「6470:1（估算）」，不再出现裸「报录比」。
 
+**实施状态（2026-12-10：已完成）**
+
+- `_row()` 对 `scope=position` 且 `applicants>0 && recruits>0` 输出 `ratio_derived`，与 `ease` 一起进 `_derived_fields`，备注明确「非官方报录比」；官方 `ratio` 原样保留。
+- 考公「易考排行」新增「专业大类 / 热门岗位」切换；只有 `ratio_derived` 存在时显示「竞争比（估算）6470:1」，总览官方数字仍称「报录比」。
+- 门禁：后端 1 条 + 前端 4 条；负向变异删掉派生标记后，`_derived_fields` 断言立即红。
+
 ---
 
 ### W5 · 口径同源 + 新鲜度门禁

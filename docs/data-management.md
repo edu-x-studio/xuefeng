@@ -52,6 +52,12 @@ L2 服务层 serving/   SQLite/PostgreSQL：admission_baselines（按 year 分�
 - `GET /api/data-lineage` 同时给 `school_lines.breakdown` 与顶层 `breakdowns`（三板块）；`SL.source_counts()` 走同一聚合，不再把整表读进内存。
 - 校线导入先过 `precheck_conflicts`：同键不同批次进 `conflicts`，同键同批重复进 `duplicates`；正式导入按 `options.BATCH_PRIORITY` 保留一条并写 `data_changes`，冲突键超过 50 整份拒绝。
 
+### 2.2 公考报录比口径
+
+- 数据库 `civil_service_stats.ratio` 只表示**官方公布**的报录比；逐岗官方通常不公布，仍存 0。
+- 服务层对 `scope=position` 且 `applicants>0 && recruits>0` 的行输出 `ratio_derived`，并写入 `_derived_fields`，备注「按报名/招录人数估算，非官方报录比」。
+- 前端只在 `ratio_derived` 存在时显示「竞争比（估算）」，不得把估算值写成「报录比」。
+
 ## 3. 年份的两个语义
 
 同一行数据有两个年份，必须分开存：

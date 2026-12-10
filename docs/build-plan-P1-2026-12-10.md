@@ -270,6 +270,12 @@ SELECT year, province, COUNT(*), COUNT(DISTINCT university) FROM school_lines GR
 **验收**：`python -m pytest tests/test_metric_single_source.py tests/test_freshness.py -q` 绿，
 且两条门禁在故意改坏时都红过。
 
+**实施状态（2026-12-10：已完成）**
+
+- `tests/test_metric_single_source.py`：AST 扫 `services/` / `routers/`，2868/2893 任何数值常量即失败；112/115 仅在 elite/985/211/身份语境下拦截；前端扫 `.ts`/`.vue`，白名单仅 `university_stats.py` / `options.py` / `constants/stats.ts`，并带扫描器自检（注释与志愿数不误伤）。
+- `tests/test_freshness.py`：动态发现所有带 `source_year` 的模型，必须进 4 个受管板块或带原因的豁免表；每个板块 `MAX(source_year) >= 当前年 - 1`。
+- 负向变异：公开路由写死 `== 2868` → 口径门禁红；测试库把录取基线 `source_year` 全改 2023 → 新鲜度红（用例输出 `2023 < 2025`）。两处均已恢复。
+
 ---
 
 ## 4. 顺序与依赖

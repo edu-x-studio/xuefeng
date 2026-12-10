@@ -28,14 +28,16 @@ def _row(r: CivilServiceStat) -> dict:
     # P0：data_source 经契约归一（third_party_transcribed → estimated），
     # 前端 credGrade 对 estimated 恒不标官方；ease 是派生代理指标，恒标 derived。
     source = r.data_source or "official"
+    recruits = int(r.recruits or 0)
+    applicants = int(r.applicants or 0)
     out = {
         "exam": r.exam,
         "year": int(r.year or 0),
         "scope": r.scope,
         "key": r.key,
         "positions": int(r.positions or 0),
-        "recruits": int(r.recruits or 0),
-        "applicants": int(r.applicants or 0),
+        "recruits": recruits,
+        "applicants": applicants,
         "ratio": int(r.ratio or 0),
         "ease": r.ease or "",
         "data_source": DC.normalize(source),
@@ -50,8 +52,8 @@ def _row(r: CivilServiceStat) -> dict:
     derived = ["ease"]
     notes = ["易考度为岗位充裕度代理指标，非真实录取概率"]
     # W4：逐岗官方 ratio 多为 0（官方未公布报录比），但报名/招录人数可算估算竞争比。
-    if out["scope"] == "position" and out["applicants"] > 0 and out["recruits"] > 0:
-        out["ratio_derived"] = round(out["applicants"] / out["recruits"])
+    if out["scope"] == "position" and applicants > 0 and recruits > 0:
+        out["ratio_derived"] = round(applicants / recruits)
         derived.append("ratio_derived")
         notes.append("竞争比为按报名/招录人数估算，非官方报录比")
     return DC.mark_field_derived(out, derived, note="；".join(notes) + "。")

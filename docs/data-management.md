@@ -58,6 +58,11 @@ L2 服务层 serving/   SQLite/PostgreSQL：admission_baselines（按 year 分�
 - 服务层对 `scope=position` 且 `applicants>0 && recruits>0` 的行输出 `ratio_derived`，并写入 `_derived_fields`，备注「按报名/招录人数估算，非官方报录比」。
 - 前端只在 `ratio_derived` 存在时显示「竞争比（估算）」，不得把估算值写成「报录比」。
 
+### 2.3 口径同源与新鲜度
+
+- 院校规模/精英数只从 `services/university_stats.py` 与 `services/options.py` 取；前端只从 `constants/stats.ts` 取。业务代码里出现 2868/2893 数值常量即门禁失败；112/115 仅在精英语境下拦截。
+- 所有带 `source_year` 的表必须纳入新鲜度门禁：`MAX(source_year) >= 当前年 - 1`。设计性留空的军校分数表、历史年份省控线表必须写原因豁免，不能静默跳过。
+
 ## 3. 年份的两个语义
 
 同一行数据有两个年份，必须分开存：

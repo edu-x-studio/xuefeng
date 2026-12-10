@@ -18,7 +18,7 @@ DATASETS = ("rank_segments", "school_lines", "admission_baselines")
 DEFAULT_YEARS = (2022, 2023, 2024, 2025, 2026)
 BREAKDOWN_TIERS = ("official", "estimated_real", "third_party_transcribed", "estimated", "unknown")
 
-_MODELS = {
+_MODELS: dict[str, Any] = {
     "rank_segments": RankSegment,
     "school_lines": SchoolLine,
     "admission_baselines": AdmissionBaseline,

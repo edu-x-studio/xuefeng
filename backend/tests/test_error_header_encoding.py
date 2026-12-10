@@ -115,6 +115,39 @@ def test_db_config_apply_failure_reaches_client_with_reason(monkeypatch):
     assert HINT in body["detail"], "修复提示要拼进 detail（前端 catch 只读 message）"
 
 
+def test_missing_driver_reports_install_command_not_500(monkeypatch):
+    """缺驱动（最可能的切库失败原因）必须回 400 + 安装命令。
+
+    这条提示原文是中文，正是事故里被打死的那条；守卫若失效，用户只会看到
+    「500 空 body」，永远不知道要 pip install。
+    """
+    import main
+    from services import db_config as DBC
+    from tests.helpers import ready_headers
+
+    monkeypatch.setattr(DBC, "_module_installed", lambda _module: False)
+    client = TestClient(main.app, raise_server_exceptions=False)
+    headers = ready_headers(client)
+    r = client.post(
+        "/api/admin/db-config/apply",
+        headers=headers,
+        json={
+            "dialect": "postgresql",
+            "mode": "form",
+            "host": "127.0.0.1",
+            "port": 5432,
+            "database": "x",
+            "username": "u",
+            "password": "p",
+        },
+    )
+    assert r.status_code == 400, (
+        f"缺驱动不该是 500（错误响应自身崩了）：{r.status_code} {r.text[:200]}"
+    )
+    detail = r.json()["detail"]
+    assert "驱动" in detail and "install" in detail.lower(), f"必须给出安装命令：{detail}"
+
+
 # ---------------------------------------------------------------- 3. 静态门禁
 
 _ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))

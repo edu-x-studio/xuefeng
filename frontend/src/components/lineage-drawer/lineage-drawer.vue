@@ -23,6 +23,14 @@
           </view>
 
           <view class="ld-sec">
+            <text class="ld-h3">各板块规模</text>
+            <view class="ld-kv" v-for="d in datasetRows" :key="d.key">
+              <text class="ld-k">{{ d.label }}</text>
+              <text class="ld-v">{{ d.rows }} 行<text v-if="d.pct"> · 官方 {{ d.pct }}%</text></text>
+            </view>
+          </view>
+
+          <view class="ld-sec">
             <text class="ld-h3">官方省控线覆盖</text>
             <text class="ld-p">{{ data.official_provinces.length }} 省已接入官方省控线（2022–2026，逐年可溯源）。</text>
             <text v-if="province" class="ld-p">{{ province }}：{{ data.province_scope.official_control_line ? '已覆盖官方省控线' : '未覆盖官方省控线' }}。</text>
@@ -80,25 +88,48 @@ const err = ref("");
 
 function sourceLabel(k: string | number) {
   const key = String(k);
-  return ({ official: "官方发布", estimated_real: "真实抓取·公开整理",
-           third_party_transcribed: "第三方文本转录", estimated: "模型估算",
-           real: "真实抓取", demo: "演示数据", unknown: "未登记来源（需排查）" } as any)[key] || key;
+  return ({ official: "官方发布", official_transcribed: "官方原件转录",
+           estimated_real: "真实抓取·公开整理", third_party_transcribed: "第三方文本转录",
+           estimated: "模型估算", derived: "算法派生", demo: "演示数据",
+           real: "真实抓取", unknown: "未登记来源（需排查）" } as any)[key] || key;
 }
 
 // 固定四档 + unknown：即使某档为 0 也显示，避免「官方 0 行」被静默隐藏。
+const ALWAYS_SHOW = ["official", "estimated", "unknown"];
 const breakdownTiers = computed(() => {
   const breakdown = data.value?.school_lines?.breakdown;
   if (breakdown && breakdown.tiers) {
-    return Object.keys(breakdown.tiers).map((key) => ({
-      key,
-      label: sourceLabel(key),
-      rows: breakdown.tiers[key] || 0,
-      pct: breakdown.pct && breakdown.pct[key] != null ? breakdown.pct[key] : 0,
-    }));
+    return Object.keys(breakdown.tiers)
+      .map((key) => ({
+        key,
+        label: sourceLabel(key),
+        rows: breakdown.tiers[key] || 0,
+        pct: breakdown.pct && breakdown.pct[key] != null ? breakdown.pct[key] : 0,
+      }))
+      // 8 档全渲染会让 0 行档位占屏；但 official 0 行必须可见（不能静默隐藏）
+      .filter((t) => t.rows > 0 || ALWAYS_SHOW.includes(t.key));
   }
   return Object.entries(data.value?.school_lines?.by_source || {}).map(([key, rows]) => ({
     key, label: sourceLabel(key), rows: rows as number, pct: 0,
   }));
+});
+
+// B0：板块清单来自 /api/data-lineage 的 datasets（注册表派生），前端不再写死
+const datasetRows = computed(() => {
+  const datasets = data.value?.datasets || {};
+  return Object.keys(datasets)
+    .map((key) => {
+      const d = datasets[key] || {};
+      const sum = d.summary || {};
+      return {
+        key,
+        label: d.label || key,
+        rows: sum.rows || 0,
+        pct: sum.official_pct || 0,
+        mode: d.mode || "rows",
+      };
+    })
+    .filter((d) => d.rows > 0);
 });
 
 async function load() {

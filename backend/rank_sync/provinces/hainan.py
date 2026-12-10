@@ -7,7 +7,7 @@ eol 2023 / 2025 有标准 ``<tr><td>`` 文本表，可解析。
 ``SUBJECTS = ["综合"]``。另注意海南用**标准分**（满分 900，非 750），
 位次与分数都不可与其它省直接横比。
 
-数据治理：``data_source=third_party_text``（绝不冒充 official），带 ``source_url``；
+数据治理：``data_source=third_party_transcribed``（绝不冒充 official），带 ``source_url``；
 仅作学习参考，正式填报以海南省考试局官方发布为准。
 """
 from __future__ import annotations
@@ -19,7 +19,7 @@ SITE = "https://gaokao.eol.cn"
 SCHEME = "3+3"
 SUBJECTS = ["综合"]
 STATUS = "ready"
-DATA_SOURCE = "third_party_text"
+DATA_SOURCE = "third_party_transcribed"
 
 NOTE = ("第三方文本转录（gaokao.eol.cn）；海南 2022/2024 页无表格层，不 OCR；"
         "3+3 综合=全体考生；且为标准分（满分 900，非 750），"

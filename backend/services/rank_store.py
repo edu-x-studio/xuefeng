@@ -3,13 +3,16 @@
 口径与纪律：
 - 按 (year, province, subject) 整组替换（delete-then-insert），幂等；
 - 缺 ``source_url`` 的 JSON 整份拒收（**任何**来源的行都必须可溯源）；
-- ``data_source`` 只接受 ``official`` 与 ``third_party_text``，并**原样落库**——
+- ``data_source`` 只接受 ``official`` 与 ``third_party_transcribed``，并**原样落库**——
   第三方转录绝不能冒充 official，下游才能按来源区分可信度；
 - 只写 ``rank_segments``，不改 ``admission_baselines`` / ``school_lines``。
 
-``third_party_text`` 的由来：部分省官方一分一段表只以图片/扫描件发布（不 OCR），
+``third_party_transcribed`` 的由来：部分省官方一分一段表只以图片/扫描件发布（不 OCR），
 改用「经核实的第三方文本转录」（gaokao.eol.cn 等）补齐，见 rank_sync/。
 它是真实可核验的文本表，但**不是**省考试院原文，位次仅供参考。
+
+历史拼写 ``third_party_text`` 已在 B2（迁移 014）统一为 ``third_party_transcribed``；
+这里保留它作为**入参别名**（老数据集文件不必重写），落库前归一。
 """
 
 from __future__ import annotations
@@ -19,11 +22,14 @@ from pathlib import Path
 
 from db.database import session_scope
 from db.models import RankSegment
+from services import data_contract as DC
 
 DATA = Path(__file__).resolve().parents[1] / "data" / "rank_tables"
 
-# 允许的来源标签：official=省考试院原文；third_party_text=经核实的第三方文本转录
-ALLOWED_SOURCES = ("official", "third_party_text")
+# 允许的落库来源：official=省考试院原文；third_party_transcribed=经核实的第三方文本转录
+ALLOWED_SOURCES = ("official", "third_party_transcribed")
+
+# 入参拼写归一由契约统一维护（B2 后库内只存 third_party_transcribed）
 
 
 def import_doc(doc: dict, *, source: str = "") -> dict:
@@ -31,7 +37,7 @@ def import_doc(doc: dict, *, source: str = "") -> dict:
     year, prov = meta.get("year"), meta.get("province")
     if not year or not prov:
         raise ValueError(f"{source or '<doc>'}: meta 缺 year/province")
-    data_source = meta.get("data_source") or ""
+    data_source = DC.canonical_source(meta.get("data_source"))
     if data_source not in ALLOWED_SOURCES:
         raise ValueError(
             f"{source or prov}: data_source 必须是 {' / '.join(ALLOWED_SOURCES)}"

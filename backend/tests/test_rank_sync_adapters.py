@@ -4,7 +4,7 @@
 1. 山西双栏表解析（_parse_double_table）——同一分布拆左右两栏印刷，重排后必须
    分数严格降序、累计=前项+本段（common.validate_rows 通过）；
 2. 河南第三方文本解析（parse_html_table）——单栏 <tr><td> 三列，build 出的 doc
-   结构正确、data_source=third_party_text、两科均通过强校验。
+   结构正确、data_source=third_party_transcribed、两科均通过强校验。
 """
 
 from __future__ import annotations
@@ -66,11 +66,11 @@ def test_shanxi_registry_and_years():
         assert shanxi.PAGES[y], y
 
 
-def test_henan_parse_third_party_text():
+def test_henan_parse_third_party_transcribed():
     # 取数在 common.doc_from_html_pages 里，补丁要打在 common 上
     with mock.patch("rank_sync.common.http_get_html", return_value=_HENAN_HTML):
         doc = henan.parse(2024)
-    assert doc["meta"]["data_source"] == "third_party_text"
+    assert doc["meta"]["data_source"] == "third_party_transcribed"
     assert doc["meta"]["province"] == "河南"
     assert set(doc["subjects"]) == {"文科", "理科"}
     for _subj, blk in doc["subjects"].items():
@@ -174,7 +174,7 @@ def test_new_adapters_never_claim_official():
 
     for prov in NEW_PROVS:
         mod = P.REGISTRY[prov]
-        assert mod.DATA_SOURCE == "third_party_text", prov
+        assert mod.DATA_SOURCE == "third_party_transcribed", prov
         for year, pages in mod.PAGES.items():
             assert isinstance(year, int) and 2020 <= year <= 2030
             for _subj, url in pages.items():
@@ -204,7 +204,7 @@ def test_new_adapters_parse_offline():
             with mock.patch("rank_sync.common.http_get_html", return_value=_SYN_TABLE):
                 doc = mod.parse(year)
             assert doc["meta"]["province"] == prov
-            assert doc["meta"]["data_source"] == "third_party_text"
+            assert doc["meta"]["data_source"] == "third_party_transcribed"
             assert set(doc["subjects"]) == set(mod.PAGES[year])
             for subj, blk in doc["subjects"].items():
                 assert blk["source_url"] == mod.PAGES[year][subj]
@@ -261,7 +261,7 @@ def test_xinjiang_splits_subjects_and_filters_year():
     import rank_sync.provinces as P
 
     xj = P.REGISTRY["新疆"]
-    assert xj.DATA_SOURCE == "third_party_text"
+    assert xj.DATA_SOURCE == "third_party_transcribed"
     grouped = xj._parse_gk100_table(_XJ_HTML, 2025)
     assert set(grouped) == {"文科", "理科"}
     # 2024 那行被年份过滤掉，不能算进 2025
@@ -277,7 +277,7 @@ def test_xinjiang_parse_offline():
     xj = P.REGISTRY["新疆"]
     with mock.patch("rank_sync.common.http_get_html", return_value=_XJ_HTML):
         doc = xj.parse(2025)
-    assert doc["meta"]["data_source"] == "third_party_text"
+    assert doc["meta"]["data_source"] == "third_party_transcribed"
     assert set(doc["subjects"]) == {"文科", "理科"}
     for blk in doc["subjects"].values():
         assert blk["source_url"].startswith("https://")

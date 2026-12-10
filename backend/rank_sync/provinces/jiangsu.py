@@ -8,7 +8,7 @@
 （``657&nbsp;``）——两者都会让 ``isdigit()`` 失败，已在 ``common.parse_html_table``
 统一处理（unescape 实体 + 前导整数取分，区间行仍按顶部截断桶处理）。
 
-数据治理：``data_source=third_party_text``（绝不冒充 official），每个科类带
+数据治理：``data_source=third_party_transcribed``（绝不冒充 official），每个科类带
 ``source_url``；仅作学习参考，正式填报以江苏省教育考试院官方发布为准。
 """
 from __future__ import annotations
@@ -20,7 +20,7 @@ SITE = "https://gaokao.eol.cn"
 SCHEME = "3+1+2"
 SUBJECTS = ["物理类", "历史类"]
 STATUS = "ready"
-DATA_SOURCE = "third_party_text"
+DATA_SOURCE = "third_party_transcribed"
 
 NOTE = ("第三方文本转录（gaokao.eol.cn）；江苏官方逐分段统计表只挂 JPG 图片，"
         "2022/2024 eol 亦为图片页，沙箱内不 OCR；正式填报以江苏省教育考试院为准")

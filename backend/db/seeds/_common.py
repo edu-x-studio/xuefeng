@@ -42,6 +42,7 @@ from ..models import (
     Setting,
     University,
     UniversityIdentity,
+    VolunteerLimit,
 )
 
 DATA_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "data"))
@@ -66,6 +67,9 @@ TARGETS = (
     "military_scores",
     "foundation_kv",
     "rank_segments",
+    # B3/B5：官方省控线历史年份、志愿数上限（原仅存 JSON）
+    "control_lines",
+    "volunteer_limits",
     # L2：内容行级表（原前端 shared/*.json 落库，替代 blob）
     "questions",
     "content_source",
@@ -186,6 +190,7 @@ __all__ = [
     "UTC",
     "University",
     "UniversityIdentity",
+    "VolunteerLimit",
     "_SIG_CACHE",
     "_dir_signature",
     "_empty_stat",

@@ -16,7 +16,7 @@ def test_curve_henan_2024_uses_rank_tables():
     """河南 2024 已有真实一分一段（第三方文本转录），应给出密集曲线而非稀疏官方批次线。"""
     cur = E.curve("河南", "物理类", 2024)
     assert cur["ok"]
-    assert cur["data_source"] in ("official_table", "third_party_text")
+    assert cur["data_source"] in ("official_table", "third_party_transcribed")
     assert len(cur["anchors"]) >= 100  # 一分一段表是数百点的密集曲线
     ranks = [a["rank"] for a in cur["anchors"]]
     scores = [a["score"] for a in cur["anchors"]]
@@ -67,7 +67,7 @@ def test_rank_tables_all_provinces_have_curve():
                 cur = E.curve(prov, tgt, y)
                 assert cur["ok"], f"{prov}/{tgt}/{y} 应有可用曲线"
                 assert len(cur["anchors"]) >= 2, f"{prov}/{tgt}/{y} 锚点过少"
-                assert cur["data_source"] in ("official_table", "third_party_text")
+                assert cur["data_source"] in ("official_table", "third_party_transcribed")
                 checked += 1
     assert checked >= 30, f"应覆盖 30 省以上，实际校验 {checked} 条"
 
@@ -78,7 +78,7 @@ def test_subject_normalization_henan_third_party():
         cur_w = E.curve("河南", "历史类", y)
         cur_l = E.curve("河南", "物理类", y)
         assert cur_w["ok"] and cur_l["ok"], f"河南 {y} 旧键应归一化命中"
-        assert cur_w["data_source"] == "third_party_text"
+        assert cur_w["data_source"] == "third_party_transcribed"
         assert len(cur_w["anchors"]) >= 100 and len(cur_l["anchors"]) >= 100
 
 
@@ -131,7 +131,7 @@ def test_api_equiv_curve():
     r = c.get("/api/equiv/curve", params={"province": "河南", "subject": "物理类", "year": 2024})
     assert r.status_code == 200
     ds = r.json()["data_source"]
-    assert ds in ("official_table", "third_party_text")
+    assert ds in ("official_table", "third_party_transcribed")
     assert len(r.json()["anchors"]) >= 100
 
 

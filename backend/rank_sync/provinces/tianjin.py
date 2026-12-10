@@ -6,7 +6,7 @@
 天津为 3+3 综合改革，**不分物理类/历史类**，只有一个全体考生的分布，故
 ``SUBJECTS = ["综合"]``（与山东同口径，勿当物理/历史类用）。
 
-数据治理：``data_source=third_party_text``（绝不冒充 official），带 ``source_url``；
+数据治理：``data_source=third_party_transcribed``（绝不冒充 official），带 ``source_url``；
 仅作学习参考，正式填报以天津市教育招生考试院官方发布为准。
 """
 from __future__ import annotations
@@ -18,7 +18,7 @@ SITE = "https://gaokao.eol.cn"
 SCHEME = "3+3"
 SUBJECTS = ["综合"]
 STATUS = "ready"
-DATA_SOURCE = "third_party_text"
+DATA_SOURCE = "third_party_transcribed"
 
 NOTE = ("第三方文本转录（gaokao.eol.cn）；天津官方站 HTTPS 沙箱不通、"
         "2022/2024/2025 页无表格层，不 OCR；3+3 综合=全体考生，"

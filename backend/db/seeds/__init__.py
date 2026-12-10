@@ -63,6 +63,10 @@ def _run(session, targets: list[str]) -> dict:
         result["military_scores"] = sync_military_scores(session)
     if "foundation_kv" in targets:
         result["foundation_kv"] = sync_foundation_kv(session)
+    if "control_lines" in targets:
+        result["control_lines"] = sync_control_lines_history(session)
+    if "volunteer_limits" in targets:
+        result["volunteer_limits"] = sync_volunteer_limits(session)
     if "rank_segments" in targets:
         result["rank_segments"] = sync_rank_segments(session)
     if "questions" in targets:
@@ -151,6 +155,13 @@ def sync_all(targets: list[str] | None = None, force: bool = False) -> dict:
             elif target == "rank_segments":
                 # 94 个文件的签名：用目录聚合 stamp（文件名+大小+mtime）
                 sig = _dir_signature(os.path.join(DATA_DIR, "rank_tables"))
+            elif target == "control_lines":
+                sig = _signature(
+                    os.path.join(DATA_DIR, "admission_control_lines_2022_2026.json"),
+                    os.path.join(DATA_DIR, "admission_real_baseline.json"),
+                )
+            elif target == "volunteer_limits":
+                sig = _signature(os.path.join(DATA_DIR, "volunteer_limits.json"))
             elif target in ("questions", "content_source"):
                 sig = _signature(os.path.join(SHARED_DIR, "content.json"))
             elif target == "school_graph":

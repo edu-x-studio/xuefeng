@@ -63,13 +63,16 @@ class SchoolLine(Base):
     group_code: Mapped[str] = mapped_column(String(32), default="")  # 院校专业组/专业代码
     min_score: Mapped[int] = mapped_column(Integer, default=0)
     min_rank: Mapped[int] = mapped_column(Integer, default=0)
-    data_source: Mapped[str] = mapped_column(String(16), default="official")
+    data_source: Mapped[str] = mapped_column(String(32), default="official")
     match_method: Mapped[str] = mapped_column(
         String(16), default="exact"
     )  # exact/normalized/contains/fuzzy
     source_url: Mapped[str] = mapped_column(String(512), default="")
     note: Mapped[str] = mapped_column(Text, default="")
     operator: Mapped[str] = mapped_column(String(64), default="system")
+    # 时效四件套（B0）：观测日只有官方原件能给出，未知即 NULL，不臆造
+    observed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), default=None)
+    ingested_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), default=_now)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=_now, onupdate=_now
@@ -120,12 +123,14 @@ class AdmissionBaseline(Base):
     min_score: Mapped[int] = mapped_column(Integer, default=0)
     min_rank: Mapped[int] = mapped_column(Integer, default=0)
     data_source: Mapped[str] = mapped_column(
-        String(16), default="estimated"
+        String(32), default="estimated"
     )  # official / estimated
     line: Mapped[str] = mapped_column(String(64), default="")  # 官方线名称
     school: Mapped[str] = mapped_column(String(128), default="")  # 入门院校（学校层级）
     carried: Mapped[bool] = mapped_column(Boolean, default=False)  # 沿用上一年（待官方更新）
     source_url: Mapped[str] = mapped_column(String(512), default="")
+    observed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), default=None)
+    ingested_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), default=_now)
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=_now, onupdate=_now
     )
@@ -218,6 +223,10 @@ class Major(Base):
     source_url: Mapped[str] = mapped_column(String(255), default="")
     reviewed_at: Mapped[str] = mapped_column(String(32), default="")
     expires_at: Mapped[str] = mapped_column(String(32), default="")
+    # B4：来源档位（专业目录来自教育部官方 → official；扩量观点条目 → estimated）
+    data_source: Mapped[str] = mapped_column(String(32), default="")
+    observed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), default=None)
+    ingested_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), default=_now)
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=_now, onupdate=_now
     )
@@ -234,7 +243,9 @@ class EmploymentPath(Base):
     jobs: Mapped[str] = mapped_column(Text, default="[]")  # JSON 数组
     evidence: Mapped[str] = mapped_column(String(255), default="")
     source_year: Mapped[int] = mapped_column(Integer, default=0)
-    data_source: Mapped[str] = mapped_column(String(16), default="estimated")
+    data_source: Mapped[str] = mapped_column(String(32), default="estimated")
+    observed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), default=None)
+    ingested_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), default=_now)
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=_now, onupdate=_now
     )
@@ -295,6 +306,8 @@ class CivilServiceStat(Base):
     source_year: Mapped[int] = mapped_column(Integer, default=0)
     source_url: Mapped[str] = mapped_column(String(512), default="")
     note: Mapped[str] = mapped_column(Text, default="")
+    observed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), default=None)
+    ingested_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), default=_now)
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=_now, onupdate=_now
     )
@@ -499,6 +512,8 @@ class RankSegment(Base):
     cum_zhuan: Mapped[int] = mapped_column(Integer, default=0)  # 专科档累计人数
     data_source: Mapped[str] = mapped_column(String(32), default="official")
     source_url: Mapped[str] = mapped_column(String(512), default="")
+    observed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), default=None)
+    ingested_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), default=_now)
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=_now, onupdate=_now
     )
@@ -546,6 +561,9 @@ class UniversityIdentity(Base):
     website_sha256: Mapped[str] = mapped_column(String(64), default="")
     website_verified_at: Mapped[str] = mapped_column(String(32), default="")
     source_url: Mapped[str] = mapped_column(String(512), default="")
+    # B1：来源档位与口径年（教育部名单 static_official_moe；军校/公安为官方名录转录）
+    data_source: Mapped[str] = mapped_column(String(32), default="")
+    source_year: Mapped[int] = mapped_column(Integer, default=0)
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=_now, onupdate=_now
     )
@@ -813,3 +831,30 @@ class Approval(Base):
     result: Mapped[str] = mapped_column(Text, default="")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
     confirmed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
+class VolunteerLimit(Base):
+    """各省志愿数上限（政策事实，B5 从 volunteer_limits.json 落表）。
+
+    数字来自各省招生规定汇总，属**第三方整理**（source_url 非考试院原文），
+    因此 data_source 默认 third_party_transcribed，永不标官方；正式填报以本省
+    当年招生规定为准。``undergrad``/``junior`` 是本科批/专科批常规志愿数量
+    （不含提前批、艺术体育类与征集志愿）。
+    """
+
+    __tablename__ = "volunteer_limits"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    year: Mapped[int] = mapped_column(Integer, index=True, default=0)  # 口径年（参考年）
+    province: Mapped[str] = mapped_column(String(32), index=True)
+    mode: Mapped[str] = mapped_column(String(32), default="")  # 专业+院校 / 院校专业组
+    undergrad: Mapped[int] = mapped_column(Integer, default=0)
+    junior: Mapped[int] = mapped_column(Integer, default=0)
+    data_source: Mapped[str] = mapped_column(String(32), default="third_party_transcribed")
+    source_url: Mapped[str] = mapped_column(String(512), default="")
+    note: Mapped[str] = mapped_column(Text, default="")
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=_now, onupdate=_now
+    )
+
+    __table_args__ = (UniqueConstraint("year", "province", name="uq_volunteer_limit"),)

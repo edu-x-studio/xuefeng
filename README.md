@@ -208,6 +208,10 @@ curl -X POST http://localhost:8000/api/verify/batch -H 'Content-Type: applicatio
 录取基线以「年份」为版本：多年数据并存，只有**生效版本**对外提供服务。完整方案见
 [`docs/data-management.md`](docs/data-management.md)。
 
+12 个数据板块统一登记在 `backend/db/datasets.py`（覆盖/版本/同步/新鲜度/导入清单全部由它派生），
+来源档位唯一真源是 `services/data_contract.py::DISPLAY_TIERS`（8 档）；
+地基归一的设计与实测见 [`docs/data-foundation-normalize-plan-2026-12-10.md`](docs/data-foundation-normalize-plan-2026-12-10.md)。
+
 ```bash
 cd backend
 python scripts/manage_data.py status                       # 版本总览

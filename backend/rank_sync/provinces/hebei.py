@@ -4,7 +4,7 @@
 不 OCR；中国教育在线 2023 / 2024 有标准 ``<tr><td>`` 文本表，可解析。
 2022 与 2025 的 eol 页为图片页（0 个 ``<tr>``），登记为 KNOWN_GAPS。
 
-数据治理：``data_source=third_party_text``（绝不冒充 official），每个科类带
+数据治理：``data_source=third_party_transcribed``（绝不冒充 official），每个科类带
 ``source_url``；仅作学习参考，正式填报以河北省教育考试院官方发布为准。
 """
 from __future__ import annotations
@@ -16,7 +16,7 @@ SITE = "https://gaokao.eol.cn"
 SCHEME = "3+1+2"
 SUBJECTS = ["物理类", "历史类"]
 STATUS = "ready"
-DATA_SOURCE = "third_party_text"
+DATA_SOURCE = "third_party_transcribed"
 
 NOTE = ("第三方文本转录（gaokao.eol.cn）；河北官方一分一段表为扫描件 PDF，"
         "2022/2025 eol 页为图片，沙箱内不 OCR；正式填报以河北省教育考试院为准")

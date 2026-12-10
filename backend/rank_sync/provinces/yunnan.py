@@ -5,7 +5,7 @@
 不 OCR。eol 2023 有标准 ``<tr><td>`` 文本表（理科正文 + 文科 ``_1`` 分页），可解析。
 2022 / 2024 / 2025 的 eol 页为图片页，登记为 KNOWN_GAPS。
 
-数据治理：``data_source=third_party_text``（绝不冒充 official），每个科类带
+数据治理：``data_source=third_party_transcribed``（绝不冒充 official），每个科类带
 ``source_url``；仅作学习参考，正式填报以云南省招生考试院官方发布为准。
 """
 from __future__ import annotations
@@ -17,7 +17,7 @@ SITE = "https://gaokao.eol.cn"
 SCHEME = "文理分科"
 SUBJECTS = ["理科", "文科"]
 STATUS = "ready"
-DATA_SOURCE = "third_party_text"
+DATA_SOURCE = "third_party_transcribed"
 
 NOTE = ("第三方文本转录（gaokao.eol.cn）；云南官方分数段统计表为竖长 PNG，"
         "2022/2024/2025 eol 亦为图片页，沙箱内不 OCR；正式填报以云南省招生考试院为准")

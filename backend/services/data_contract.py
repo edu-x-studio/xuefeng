@@ -40,6 +40,7 @@ _ALIASES = {
     "official_overlay": "official",
     "static_official_moe": "official",  # 教育部名单静态官方源
     "moe_official": "official",
+    "moe": "official",  # 历史短拼写（universities.source 默认值）
     # 官方转录（人工从 PDF 转录，合规时算官方）
     "official_transcribed": "official_transcribed",
     "transcribed_official": "official_transcribed",
@@ -85,6 +86,65 @@ def normalize(value: Any) -> str:
     """把任意历史取值归一到规范 tier；未知值降级为 estimated。"""
     key = str(value or "").strip().lower()
     return _ALIASES.get(key, "estimated")
+
+
+# 展示档位：五档之上把 estimated 细分为两种「真实但非官方」，并保留 unknown。
+# 覆盖矩阵/来源占比用它，判定规则也只有这一份 —— 不允许第二个模块再维护映射表
+# （历史上 coverage 自带一张 _SOURCE_TIER，导致 third_party_text 在一个出口是
+# estimated、在另一个出口是 unknown，17% 的一分一段被显示成「来源未知」）。
+DISPLAY_TIERS = (
+    "official",
+    "official_transcribed",
+    "estimated_real",
+    "third_party_transcribed",
+    "estimated",
+    "derived",
+    "demo",
+    "unknown",
+)
+
+# 真实抓取但非官方（第三方逐校抓取/真实位次），单独成档便于看数据成色
+_ESTIMATED_REAL_ALIASES = frozenset({"estimated_real", "real"})
+
+
+def split_tier(value: Any) -> str:
+    """把原始 ``data_source`` 归一到展示档位（:data:`DISPLAY_TIERS`）。
+
+    与 :func:`normalize` 的关系：先走同一张别名表得到规范 tier，只有
+    ``estimated`` 再按原始值细分（``estimated_real`` / ``third_party_*``）。
+    别名表里**没有**的取值一律 ``unknown``——unknown 的语义是「代码写了一个
+    词表不认识的来源」，必须暴露出来，不能悄悄折进 estimated。
+    """
+    key = str(value or "").strip().lower()
+    aliased = _ALIASES.get(key)
+    if aliased is None:
+        return "unknown"
+    if aliased != "estimated":
+        return aliased
+    if key in _ESTIMATED_REAL_ALIASES:
+        return "estimated_real"
+    if key.startswith("third_party"):
+        return "third_party_transcribed"
+    return "estimated"
+
+
+def official_values() -> tuple[str, ...]:
+    """所有「事实层」原始取值的白名单（SQL ``IN`` 用，避免逐行 Python 判定）。"""
+    return tuple(sorted(k for k, v in _ALIASES.items() if v in FACT_TIERS))
+
+
+# 落库拼写归一：历史数据集文件里写的是 ``third_party_text``（B2 前），
+# 库内统一存 ``third_party_transcribed``。放在契约里而不是各写入方各写一张表，
+# 否则每加一个写入入口就多一份别名。
+STORE_ALIASES = {
+    "third_party_text": "third_party_transcribed",
+}
+
+
+def canonical_source(value: Any) -> str:
+    """把写入方的来源拼写归一到库内规范取值（未登记的原样返回，交由校验拒绝）。"""
+    key = str(value or "").strip().lower()
+    return STORE_ALIASES.get(key, key)
 
 
 def is_fact(value: Any) -> bool:
@@ -162,6 +222,7 @@ def contract() -> dict:
     return {
         "ok": True,
         "tiers": list(SOURCE_TIERS),
+        "display_tiers": list(DISPLAY_TIERS),
         "fact_tiers": sorted(FACT_TIERS),
         "display": dict(_DISPLAY),
         "grade_map": {t: grade(t) for t in SOURCE_TIERS},

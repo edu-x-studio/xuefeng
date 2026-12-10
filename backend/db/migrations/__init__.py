@@ -25,6 +25,8 @@ from . import (
     m010_approvals,
     m011_string_widths,
     m012_artifact_dedupe_key,
+    m013_governance_columns,
+    m014_normalize_source_tier,
 )
 from ._common import (
     META_TABLE,
@@ -51,6 +53,16 @@ STEPS = [
         m012_artifact_dedupe_key.VERSION,
         m012_artifact_dedupe_key.NAME,
         m012_artifact_dedupe_key.apply,
+    ),
+    (
+        m013_governance_columns.VERSION,
+        m013_governance_columns.NAME,
+        m013_governance_columns.apply,
+    ),
+    (
+        m014_normalize_source_tier.VERSION,
+        m014_normalize_source_tier.NAME,
+        m014_normalize_source_tier.apply,
     ),
 ]
 

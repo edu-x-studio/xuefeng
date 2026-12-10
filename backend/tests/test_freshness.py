@@ -73,21 +73,11 @@ def test_data_lineage_exposes_semantics():
 
 
 # ---------------------------------------------------------------------------
-# W5 新鲜度门禁：每个带 source_year 的板块都必须在新近窗口内。
+# W5/B0 新鲜度门禁：带 source_year 的板块要么纳管、要么带原因豁免。
+# 名单来自 db.datasets 注册表（B0 起不再手写两份集合）。
 # ---------------------------------------------------------------------------
 
-FRESHNESS_DATASETS = {
-    "admission_baselines": "录取基线（年度官方/沿用）",
-    "majors": "专业图谱（年度招生口径）",
-    "employment_paths": "就业路径（年度报告）",
-    "civil_service_stats": "公考招录（年度公告）",
-}
-
-# 设计性豁免必须写原因，不能静默跳过。
-FRESHNESS_EXEMPT = {
-    "military_scores": "军校逐校分数表官方多为图片/PDF，未转录不臆造，按待核处理",
-    "control_lines": "省控线是历史年份表，只保留官方已公布年份，不按当前年要求",
-}
+from db.datasets import freshness_exempt, freshness_gated  # noqa: E402
 
 
 def _source_year_models() -> dict:
@@ -101,10 +91,13 @@ def _source_year_models() -> dict:
 
 
 def test_every_source_year_table_is_gated_or_exempt():
+    gated = freshness_gated()
+    exempt = freshness_exempt()
     discovered = set(_source_year_models())
-    unknown = discovered - set(FRESHNESS_DATASETS) - set(FRESHNESS_EXEMPT)
+    unknown = discovered - set(gated) - set(exempt)
     assert not unknown, f"新增 source_year 表未纳入新鲜度门禁：{sorted(unknown)}"
-    assert all(reason for reason in FRESHNESS_EXEMPT.values())
+    assert all(reason for reason in exempt.values()), "豁免必须写原因，不能静默跳过"
+    assert not (set(gated) & set(exempt)), "同一板块不能既纳管又豁免"
 
 
 def test_source_year_is_fresh_for_gated_datasets():
@@ -115,7 +108,7 @@ def test_source_year_is_fresh_for_gated_datasets():
     current_year = datetime.now(UTC).year
     models = _source_year_models()
     stale: list[str] = []
-    for name in FRESHNESS_DATASETS:
+    for name in freshness_gated():
         model = models[name]
         with session_scope() as s:
             max_year = int(s.scalar(select(func.max(model.source_year))) or 0)

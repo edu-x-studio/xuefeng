@@ -25,7 +25,8 @@ def sync_universities(session) -> dict:
             "is_211": bool(it.get("is_211")),
             "is_dfc": bool(it.get("is_dfc")),
             "website": it.get("website") or "",
-            "source": "moe",
+            # 契约取值的规范拼写（别名表里 moe/static_official_moe 都归 official）
+            "source": "static_official_moe",
         }
         if row is None:
             session.add(University(name=it["name"], **payload))
@@ -220,6 +221,81 @@ def sync_admission(session, year: int | None = None) -> dict:
     return stat
 
 
+def sync_control_lines_history(session) -> dict:
+    """官方省控线历史年份落库（B3）：2022–2025 全部官方行，生效年份由 sync_admission 负责。
+
+    历史缺口是实测出来的：``admission_baselines`` 此前只有生效年（2026）的 280 行，
+    覆盖矩阵「31 省 × 5 年」只有 31/155 格 —— 而 ``admission_control_lines_2022_2026.json``
+    里 2022–2025 四年的官方主表一直都在（31 省 × 2 科类），只是从没落库。
+
+    纪律：
+    - **只写 JSON 里有的**，不插值、不补空；
+    - 生效年份（JSON 中最大年）跳过，避免覆盖 sync_admission 的官方 + 估算混合版本；
+    - 省控线主表不含位次，``min_rank`` 留 0（表示「无位次数据」），不臆造排名；
+    - 科类沿用 ``admission_real_baseline.json`` 的 ``tier_baseline`` 口径
+      （合并批次省是「综合」，官方转录里是物理/历史双写，取其一即可）。
+    """
+    control_path = os.path.join(DATA_DIR, "admission_control_lines_2022_2026.json")
+    if not os.path.isfile(control_path):
+        return _empty_stat()
+    control = _read_json(control_path)
+    baseline = _read_json(os.path.join(DATA_DIR, "admission_real_baseline.json"))
+    by_year = control.get("by_year", {})
+    if not by_year:
+        return _empty_stat()
+    active_year = max(int(y) for y in by_year)  # 生效年（2026）交给 sync_admission
+    sources = control.get("meta", {}).get("sources", {})
+    tier_baseline = baseline.get("tier_baseline", {})
+
+    existing = {
+        (r.year, r.province, r.subject, r.tier): r
+        for r in session.scalars(select(AdmissionBaseline)).all()
+    }
+    stat = _empty_stat()
+    for year_text, node in by_year.items():
+        year = int(year_text)
+        if year >= active_year:
+            continue
+        batch_lines = (node or {}).get("batch_lines", {})
+        url = sources.get(year_text, "")
+        for province, subjects in tier_baseline.items():
+            for subject, tiers in subjects.items():
+                for tier in tiers:
+                    ov = _official_ctrl_line(batch_lines, province, subject, tier)
+                    if not ov:
+                        continue
+                    payload = {
+                        "min_score": int(ov.get("score") or 0),
+                        "min_rank": 0,  # 省控线主表无位次，不臆造
+                        "data_source": "official",
+                        "line": ov.get("line") or "",
+                        "school": "",
+                        "source_year": year,
+                        "carried": False,
+                        "source_url": url,
+                    }
+                    key = (year, province, subject, tier)
+                    row = existing.get(key)
+                    if row is None:
+                        session.add(
+                            AdmissionBaseline(
+                                year=year, province=province, subject=subject, tier=tier, **payload
+                            )
+                        )
+                        stat["inserted"] += 1
+                    else:
+                        changed = any(getattr(row, k) != v for k, v in payload.items())
+                        if changed:
+                            for k, v in payload.items():
+                                setattr(row, k, v)
+                            stat["updated"] += 1
+                        else:
+                            stat["skipped"] += 1
+                    stat["total"] += 1
+    session.flush()
+    return stat
+
+
 def register_version(session, dataset: str, year: int, status: str | None = None) -> dict:
     """为 (数据集, 年份) 建立/刷新版本记录，并回写行数、官方行、覆盖率与校验和。"""
     from ..models import DataVersion
@@ -280,6 +356,7 @@ __all__ = [
     "_rows_checksum",
     "register_version",
     "sync_admission",
+    "sync_control_lines_history",
     "sync_elite",
     "sync_universities",
 ]

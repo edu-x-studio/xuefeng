@@ -96,16 +96,63 @@ console.log('\n▎数据对应与结构契约（P0/P1/P2）');
   eq(/summary\s*:/.test(coverage), true, 'demo data-coverage 含 summary 结构');
 }
 
-// #9 四档来源占比：抽屉读 breakdown.tiers/pct，demo 必须同结构（缺字段会渲染 0 行）。
+// #9 来源档位与板块清单：抽屉读 breakdown.tiers/pct，demo 必须与后端注册表**同源**。
+// 旧版只判 `breakdown: {` 字面量，改工厂后即假红；这里改为判赋值形态 + 与后端
+// db/datasets.py、data_contract.DISPLAY_TIERS 逐字比对（两边档位数/板块数漂移都会红）。
 {
   const demo = read('frontend/src/utils/demoData.ts');
   const lineage = demo.slice(demo.indexOf('"/api/data-lineage"'), demo.indexOf('"/api/data-coverage"'));
-  eq(/breakdown\s*:\s*\{/.test(lineage), true, 'demo data-lineage 含 school_lines.breakdown');
-  eq(/third_party_transcribed\s*:/.test(lineage), true, 'demo breakdown 含第三方转录档');
-  eq(/unknown\s*:/.test(lineage), true, 'demo breakdown 含 unknown 信号档');
-  eq(/breakdowns\s*:\s*\{/.test(lineage), true, 'demo data-lineage 含其它板块 breakdowns');
+
+  eq(/breakdown\s*:\s*demoBreakdown\(\s*["']school_lines["']\s*\)/.test(lineage), true,
+    'demo data-lineage 的 breakdown 由 demoBreakdown 工厂生成并指定 school_lines');
+  eq(/breakdowns\s*:\s*demoBreakdowns\(\)/.test(lineage), true,
+    'demo data-lineage 的 breakdowns 由板块注册表派生，不手写固定几个板块');
+  eq(/datasets\s*:\s*demoDatasets\(\)/.test(lineage), true,
+    'demo data-lineage 带各板块规模（datasets）');
+
+  const factory = demo.slice(demo.indexOf('const demoBreakdown'), demo.indexOf('const DEMO_DATASETS'));
+  eq(/tiers\s*:\s*zeroTiers\(\)/.test(factory), true, 'breakdown 带 tiers 全档位零值');
+  eq(/pct\s*:\s*zeroTiers\(\)/.test(factory), true, 'breakdown 带 pct 全档位零值');
+  eq(/unknown_values\s*:/.test(factory), true,
+    'breakdown 带 unknown_values（未登记取值要暴露，不静默吞掉）');
+
+  // 档位清单：前端 DEMO_TIERS 必须与后端 DISPLAY_TIERS 同序同值（一边 4 档一边 8 档即红）
+  const py = read('backend/services/data_contract.py');
+  const pyBlock = py.match(/DISPLAY_TIERS\s*=\s*\(([\s\S]*?)\n\)/);
+  const pyTiers = (pyBlock ? pyBlock[1].match(/"([^"]+)"/g) || [] : []).map((x) => x.slice(1, -1));
+  const feBlock = demo.match(/const DEMO_TIERS\s*=\s*\[([\s\S]*?)\]/);
+  const feTiers = (feBlock ? feBlock[1].match(/"([^"]+)"/g) || [] : []).map((x) => x.slice(1, -1));
+  eq(pyTiers.length, 8, '后端 DISPLAY_TIERS 为 8 档');
+  eq(JSON.stringify(feTiers), JSON.stringify(pyTiers), '前端 DEMO_TIERS 与后端 DISPLAY_TIERS 同序同值');
+  eq(feTiers.includes('third_party_transcribed') && feTiers.includes('unknown'), true,
+    '第三方转录与 unknown 两档都在列');
+
+  // 板块清单：demo 的 DEMO_DATASETS 必须与 db/datasets.py 的 SPECS 同序同键
+  const ds = read('backend/db/datasets.py');
+  const pyKeys = [...ds.matchAll(/DatasetSpec\(\s*\n\s*key="([^"]+)"/g)].map((x) => x[1]);
+  const feBlockDs = demo.slice(demo.indexOf('const DEMO_DATASETS'), demo.indexOf('const demoDatasets'));
+  const feKeys = [...feBlockDs.matchAll(/\{\s*key:\s*"([^"]+)",\s*label:/g)].map((x) => x[1]);
+  eq(pyKeys.length > 0, true, '后端注册表可读出板块 key');
+  eq(JSON.stringify(feKeys), JSON.stringify(pyKeys), 'demo 板块清单与 db/datasets.py 同序同值');
+
+  // 档位占比板块：后端 breakdown_keys() 的规则是「该板块有 source_field」。
+  // demo 必须用同一条规则派生，多一个板块会渲染空区块，少一个板块真实档位无处展示。
+  const dsBlock = ds.slice(ds.indexOf('SPECS: tuple[DatasetSpec, ...]'));
+  const pySpecs = [...dsBlock.matchAll(/DatasetSpec\(\s*\n\s*key="([^"]+)",([\s\S]*?)\n    \),/g)]
+    .map((m) => ({ key: m[1], body: m[2] }));
+  const pyBreak = pySpecs.filter((s) => /source_field="[^"]+"/.test(s.body)).map((s) => s.key);
+  eq(pyBreak.length > 0, true, '后端注册表可读出档位占比板块');
+  eq(/d\.source_field/.test(demo.slice(demo.indexOf('const demoBreakdowns'))), true,
+    'demo 档位占比按 source_field 过滤（不手写板块名）');
+  const feBreak = [...feBlockDs.matchAll(/\{\s*key:\s*"([^"]+)",[^}]*source_field:\s*"([^"]*)"/g)]
+    .filter((m) => m[2]).map((m) => m[1]);
+  eq(JSON.stringify(feBreak), JSON.stringify(pyBreak),
+    'demo 档位占比板块与后端 breakdown_keys() 同序同值');
+  eq(pyBreak.includes('school_graph_nodes') || pyBreak.includes('military_scores'), false,
+    '无独立来源档位的板块（学校图谱/军校分数）不进档位占比');
+
   const drawer = read('frontend/src/components/lineage-drawer/lineage-drawer.vue');
-  eq(/breakdown\.tiers/.test(drawer), true, '抽屉按固定四档渲染，不只遍历 by_source');
+  eq(/breakdown\.tiers/.test(drawer), true, '抽屉按固定档位渲染，不只遍历 by_source');
   eq(/breakdown\.pct/.test(drawer), true, '抽屉展示占比，不只展示行数');
 }
 

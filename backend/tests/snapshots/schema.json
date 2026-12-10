@@ -87,12 +87,17 @@
     {
      "name": "data_source",
      "nullable": false,
-     "type": "VARCHAR(16)"
+     "type": "VARCHAR(32)"
     },
     {
      "name": "id",
      "nullable": false,
      "type": "INTEGER"
+    },
+    {
+     "name": "ingested_at",
+     "nullable": true,
+     "type": "DATETIME"
     },
     {
      "name": "line",
@@ -108,6 +113,11 @@
      "name": "min_score",
      "nullable": false,
      "type": "INTEGER"
+    },
+    {
+     "name": "observed_at",
+     "nullable": true,
+     "type": "DATETIME"
     },
     {
      "name": "province",
@@ -333,6 +343,11 @@
      "type": "INTEGER"
     },
     {
+     "name": "ingested_at",
+     "nullable": true,
+     "type": "DATETIME"
+    },
+    {
      "name": "key",
      "nullable": false,
      "type": "VARCHAR(64)"
@@ -341,6 +356,11 @@
      "name": "note",
      "nullable": false,
      "type": "TEXT"
+    },
+    {
+     "name": "observed_at",
+     "nullable": true,
+     "type": "DATETIME"
     },
     {
      "name": "positions",
@@ -878,7 +898,7 @@
     {
      "name": "data_source",
      "nullable": false,
-     "type": "VARCHAR(16)"
+     "type": "VARCHAR(32)"
     },
     {
      "name": "evidence",
@@ -896,6 +916,11 @@
      "type": "INTEGER"
     },
     {
+     "name": "ingested_at",
+     "nullable": true,
+     "type": "DATETIME"
+    },
+    {
      "name": "jobs",
      "nullable": false,
      "type": "TEXT"
@@ -904,6 +929,11 @@
      "name": "major",
      "nullable": false,
      "type": "VARCHAR(64)"
+    },
+    {
+     "name": "observed_at",
+     "nullable": true,
+     "type": "DATETIME"
     },
     {
      "name": "source_year",
@@ -1330,6 +1360,11 @@
      "type": "TEXT"
     },
     {
+     "name": "data_source",
+     "nullable": false,
+     "type": "VARCHAR(32)"
+    },
+    {
      "name": "evidence_grade",
      "nullable": false,
      "type": "VARCHAR(8)"
@@ -1345,6 +1380,11 @@
      "type": "INTEGER"
     },
     {
+     "name": "ingested_at",
+     "nullable": true,
+     "type": "DATETIME"
+    },
+    {
      "name": "mapping_type",
      "nullable": false,
      "type": "VARCHAR(16)"
@@ -1358,6 +1398,11 @@
      "name": "needs_verification",
      "nullable": false,
      "type": "BOOLEAN"
+    },
+    {
+     "name": "observed_at",
+     "nullable": true,
+     "type": "DATETIME"
     },
     {
      "name": "reason",
@@ -1860,6 +1905,16 @@
      "type": "INTEGER"
     },
     {
+     "name": "ingested_at",
+     "nullable": true,
+     "type": "DATETIME"
+    },
+    {
+     "name": "observed_at",
+     "nullable": true,
+     "type": "DATETIME"
+    },
+    {
      "name": "province",
      "nullable": false,
      "type": "VARCHAR(32)"
@@ -2088,7 +2143,7 @@
     {
      "name": "data_source",
      "nullable": false,
-     "type": "VARCHAR(16)"
+     "type": "VARCHAR(32)"
     },
     {
      "name": "group_code",
@@ -2099,6 +2154,11 @@
      "name": "id",
      "nullable": false,
      "type": "INTEGER"
+    },
+    {
+     "name": "ingested_at",
+     "nullable": true,
+     "type": "DATETIME"
     },
     {
      "name": "match_method",
@@ -2119,6 +2179,11 @@
      "name": "note",
      "nullable": false,
      "type": "TEXT"
+    },
+    {
+     "name": "observed_at",
+     "nullable": true,
+     "type": "DATETIME"
     },
     {
      "name": "operator",
@@ -2735,6 +2800,11 @@
      "type": "VARCHAR(32)"
     },
     {
+     "name": "data_source",
+     "nullable": false,
+     "type": "VARCHAR(32)"
+    },
+    {
      "name": "identity_type",
      "nullable": false,
      "type": "VARCHAR(32)"
@@ -2818,6 +2888,11 @@
      "name": "source_url",
      "nullable": false,
      "type": "VARCHAR(512)"
+    },
+    {
+     "name": "source_year",
+     "nullable": false,
+     "type": "INTEGER"
     },
     {
      "name": "supervisor_category",
@@ -2919,6 +2994,88 @@
     "code"
    ],
    "uniques": []
+  },
+  "volunteer_limits": {
+   "columns": [
+    {
+     "name": "data_source",
+     "nullable": false,
+     "type": "VARCHAR(32)"
+    },
+    {
+     "name": "id",
+     "nullable": false,
+     "type": "INTEGER"
+    },
+    {
+     "name": "junior",
+     "nullable": false,
+     "type": "INTEGER"
+    },
+    {
+     "name": "mode",
+     "nullable": false,
+     "type": "VARCHAR(32)"
+    },
+    {
+     "name": "note",
+     "nullable": false,
+     "type": "TEXT"
+    },
+    {
+     "name": "province",
+     "nullable": false,
+     "type": "VARCHAR(32)"
+    },
+    {
+     "name": "source_url",
+     "nullable": false,
+     "type": "VARCHAR(512)"
+    },
+    {
+     "name": "undergrad",
+     "nullable": false,
+     "type": "INTEGER"
+    },
+    {
+     "name": "updated_at",
+     "nullable": false,
+     "type": "DATETIME"
+    },
+    {
+     "name": "year",
+     "nullable": false,
+     "type": "INTEGER"
+    }
+   ],
+   "indexes": [
+    {
+     "columns": [
+      "province"
+     ],
+     "name": "ix_volunteer_limits_province",
+     "unique": false
+    },
+    {
+     "columns": [
+      "year"
+     ],
+     "name": "ix_volunteer_limits_year",
+     "unique": false
+    }
+   ],
+   "primary_key": [
+    "id"
+   ],
+   "uniques": [
+    {
+     "columns": [
+      "year",
+      "province"
+     ],
+     "name": "uq_volunteer_limit"
+    }
+   ]
   }
  }
 }

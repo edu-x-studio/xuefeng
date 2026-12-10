@@ -4,7 +4,7 @@
 无附件）；中国教育在线 2022–2024 同样是图片页（正文 0 个 ``<tr>``、50+ 张图），
 按既定纪律不 OCR、不臆造。2025 起 eol 同时提供标准 ``<tr><td>`` 文本表，可解析。
 
-数据治理：``data_source=third_party_text``（绝不冒充 official），每个科类带
+数据治理：``data_source=third_party_transcribed``（绝不冒充 official），每个科类带
 ``source_url``；仅作学习参考，正式填报以四川省教育考试院官方发布为准。
 """
 from __future__ import annotations
@@ -16,7 +16,7 @@ SITE = "https://gaokao.eol.cn"
 SCHEME = "3+1+2"
 SUBJECTS = ["物理类", "历史类"]
 STATUS = "ready"
-DATA_SOURCE = "third_party_text"
+DATA_SOURCE = "third_party_transcribed"
 
 NOTE = ("第三方文本转录（gaokao.eol.cn）；四川官方一分一段表仅以图片发布，"
         "2022–2024 eol 亦为图片页，沙箱内不 OCR；正式填报以四川省教育考试院为准")

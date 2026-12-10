@@ -9,7 +9,7 @@ eol.cn 的「历年一分一段」hub 完全没有新疆条目。gk100.com 有�
 
 所以 ``common.parse_html_table``（只认 3/5 列）用不了，这里按列切出科类再分组。
 
-数据治理：``data_source=third_party_text``（绝不冒充 official），每行带
+数据治理：``data_source=third_party_transcribed``（绝不冒充 official），每行带
 ``source_url``；仅作学习参考，正式填报以新疆教育考试院官方发布为准。
 """
 from __future__ import annotations
@@ -23,7 +23,7 @@ SITE = "https://www.gk100.com"
 SCHEME = "文理分科"
 SUBJECTS = ["文科", "理科"]
 STATUS = "ready"
-DATA_SOURCE = "third_party_text"
+DATA_SOURCE = "third_party_transcribed"
 
 NOTE = ("第三方文本转录（gk100.com，6 列宽表：分数|本段|累计|科类|省份|年份）；"
         "新疆官方站未挂可解析文本表、eol hub 无新疆条目；"

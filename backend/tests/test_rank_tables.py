@@ -62,9 +62,9 @@ def _landed_docs():
     return out
 
 
-# 允许的来源标签：official=省考试院原文；third_party_text=经核实的第三方文本转录
+# 允许的来源标签：official=省考试院原文；third_party_transcribed=经核实的第三方文本转录
 # （部分省官方只发图片/扫描件，不 OCR，改用 eol.cn 等文本表补齐，见 rank_sync/）
-_LANDED_SOURCES = ("official", "third_party_text")
+_LANDED_SOURCES = ("official", "third_party_transcribed")
 
 # 科类标签白名单。新高考省用 物理类/历史类；老文理省沿用源站标签
 # （文科/理科、文史类/理工类）；山西 2025 起用「历史/物理科目组合」；3+3 省用综合。
@@ -98,7 +98,7 @@ def test_landed_json_structure_and_invariants():
         # 附件型（PDF/XLS）记 attachment_sha256；HTML 直出型记 source_sha256
         assert meta.get("attachment_sha256") or meta.get("source_sha256"), f
         # 第三方转录必须写明来源与「非官方」性质，不能静默混入官方口径
-        if meta["data_source"] == "third_party_text":
+        if meta["data_source"] == "third_party_transcribed":
             assert meta.get("note"), f
         assert meta["year"] == int(f.parent.name), f
         for subj, blk in doc["subjects"].items():

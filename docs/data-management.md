@@ -34,23 +34,79 @@ L2 服务层 serving/   SQLite/PostgreSQL：admission_baselines（按 year 分�
 - **L2 不再手工改**：一切变更走「补丁 / 发布 / 回滚」API 或 CLI，自动留痕。
 
 **播种目标清单**（`db/seeds/_common.py::TARGETS`）：`authoritative` → `universities` → `admission`
-→ **`school_lines`** → `content` → `employment` → `civil_service` → `admin` → `identity` →
-`major_catalog` → `military` → `military_scores` → `foundation_kv` → `rank_segments` →
-`questions` → `content_source` → `school_graph` → `glossary`。
+→ **`school_lines`** → **`control_lines`** → **`volunteer_limits`** → `content` → `employment`
+→ `civil_service` → `admin` → `identity` → `major_catalog` → `military` → `military_scores`
+→ `foundation_kv` → `rank_segments` → `questions` → `content_source` → `school_graph` → `glossary`。
 
 > `school_lines` 自 2026-12-09 起纳入：切库/新库必须把 14019 行做市校线一起落库，
 > 否则「切换成功、校线全空」，页面表现为查不到任何投档线。official 行仍只由运营
 > 上传考试院原表落库（缺 `source_url` 一律拒收），不在自动播种范围内。
+>
+> `control_lines`（2026-12-10）把 `admission_control_lines_2022_2026.json` 的
+> 2022–2025 官方省控线补进 `admission_baselines`：生效年 2026 由版本机制独占，
+> 历史年份只补事实、不设 `min_rank`（不臆造）。播种后基线从 280 行（仅生效年）
+> 变为 715 行（2022=96 / 2023=96 / 2024=82 / 2025=161 / 2026=280）。
+> `admission_baselines` 的覆盖槽位因此达到 `155/155`（100%），不再有历史缺口。
+>
+> `volunteer_limits`（2026-12-10）落 `volunteer_limits` 表（30 行），来源恒为
+> `third_party_transcribed`——志愿数上限来自考试院《填报须知》的转述汇总，
+> 永不标 official。
 
 ### 2.1 覆盖矩阵的唯一真源
 
-- `services/coverage.py` 是 `rank_segments` / `school_lines` / `admission_baselines` 三个板块覆盖事实的唯一出口，全部用 SQL 聚合，不把整表读进内存。
+- `services/coverage.py` 是注册表（`db/datasets.py`）里所有 **slots 形态**板块覆盖事实的唯一出口，全部用 SQL 聚合，不把整表读进内存。
 - **数据库有行才算覆盖**。`data/rank_tables/` 磁盘文件只用于管理端 `GET /api/admin/data-coverage/debug` 的 `collected_on_disk` 辅助字段，不能反向证明已落库。
 - `GET /api/data-coverage` 新增 `datasets.{rank_segments,school_lines,admission_baselines}`，每格包含 `rows` / `subjects` / `batches` / `official_rows` / `official_pct` / `status` / `gap_reason`；旧 `matrix` 保留一个版本并在 `deprecated` 中登记，供前端渐进迁移。
 - 槽位口径：`slots = len(years) × 31`，且每个板块严格满足 `covered + missing = slots`；年份取库中真实年份与 2022–2026 采集窗口的并集，空库也必须保留 2026 的零覆盖事实。
-- 来源占比固定五键：`official` / `estimated_real` / `third_party_transcribed` / `estimated` / `unknown`，按行数算；`unknown` 表示出现了未登记取值（写入点绕过契约），必须单独暴露而不是折进估算。
-- `GET /api/data-lineage` 同时给 `school_lines.breakdown` 与顶层 `breakdowns`（三板块）；`SL.source_counts()` 走同一聚合，不再把整表读进内存。
+- 来源占比档位**唯一真源**是 `services/data_contract.py::DISPLAY_TIERS`（8 档）：
+  `official` / `official_transcribed` / `estimated_real` / `third_party_transcribed` /
+  `estimated` / `derived` / `demo` / `unknown`。`coverage.BREAKDOWN_TIERS` 直接引用它，
+  服务层与前端都不许再写第二张档位表（`tests/test_dataset_registry.py` 用 AST 拦截）。
+- `split_tier()` 的判定链：先过别名表得到规范 tier，只有 `estimated` 再按原始值细分
+  （`estimated_real` / `third_party_*`）；别名表里没有的取值一律 `unknown`——
+  `unknown` 的语义是「代码写了一个词表不认识的来源」，必须暴露，不能悄悄折进 estimated。
+- `GET /api/data-lineage` 同时给 `school_lines.breakdown`、顶层 `breakdowns`（注册表里所有 `coverage` 非 `none` 的板块）与 `datasets`（每个板块的 `label` / `domain` / `mode` / `year_semantics` / `summary`）。
 - 校线导入先过 `precheck_conflicts`：同键不同批次进 `conflicts`，同键同批重复进 `duplicates`；正式导入按 `options.BATCH_PRIORITY` 保留一条并写 `data_changes`，冲突键超过 50 整份拒绝。
+
+### 2.1.1 板块注册表（`db/datasets.py`）
+
+12 个数据板块在**一个冻结 dataclass 清单**里声明，不再各写一份：
+
+```python
+DatasetSpec(key, label, domain, model, namespace, year_field, source_field,
+            coverage=ROWS,      # slots / rows / none
+            versioned=False,    # 是否进 data_versions 状态机
+            importers=(),       # "cli:xxx" / "admin:xxx" / "client:xxx"
+            sync_key="",        # 客户端同步键
+            freshness="",       # "gated" / "exempt:<原因>"
+            year_semantics="", note="")
+```
+
+派生函数是覆盖/版本/同步/新鲜度/管理端导入/CLI 工具清单的**唯一来源**：
+`matrix_keys()` / `breakdown_keys()` / `versioned_keys()` / `freshness_gated()` /
+`freshness_exempt()` / `sync_targets()` / `admin_importable()` / `cli_tools()`。
+
+- 新增数据表必须注册，否则 `test_every_data_table_is_registered` 直接红（`INFRA_TABLES` 只放 `data_versions` / `data_changes` / `sys_config` 等基建表）。
+- `coverage.DATASETS`、`client_sync.TARGETS`、`test_freshness` 里的门禁清单全部改成从注册表读，删掉手写副本——两处漂移曾是「新板块不进覆盖率/不同步/不查新鲜度」的根因。
+
+### 2.1.2 治理字段
+
+| 字段 | 语义 | 落地范围 |
+| --- | --- | --- |
+| `data_source` | 来源档位（存的是 `DISPLAY_TIERS` 的原值） | 全部带来源语义的表，统一 `String(32)` |
+| `observed_at` | 数据**观测**时点（官方发布日期），未知即 `NULL`，不臆造 | rank_segments / school_lines / admission_baselines / majors / employment_paths / civil_service_stats |
+| `ingested_at` | 数据**入库**时点 | 同上 |
+| `source_year` | 口径年（这份数据描述的是哪一年） | 与 `year_field` 分开存，见 §3 |
+
+- 迁移 `m013_governance_columns` 负责加列 + 把 `data_source` 从 `String(16)` 扩到 32
+  （`official_transcribed` / `third_party_transcribed` 装不下 16，MySQL 会直接报 1406）。
+- 迁移 `m014_normalize_source_tier` 把存量 `data_source='third_party_text'`（17649 行）
+  改写为 `third_party_transcribed`，并写一条 `data_changes`（`action=migrate`,
+  `operator=migration:014`）留痕。旧拼写曾让同一份数据在 `data_contract` 判 estimated、
+  在 `coverage` 判 unknown，两边口径分叉。
+- 落库新值必须过 `DC.canonical_source()`（`STORE_ALIASES` 收口旧拼写），
+  不许在各服务里自己维护别名表。
+
 
 ### 2.2 公考报录比口径
 
@@ -61,7 +117,8 @@ L2 服务层 serving/   SQLite/PostgreSQL：admission_baselines（按 year 分�
 ### 2.3 口径同源与新鲜度
 
 - 院校规模/精英数只从 `services/university_stats.py` 与 `services/options.py` 取；前端只从 `constants/stats.ts` 取。业务代码里出现 2868/2893 数值常量即门禁失败；112/115 仅在精英语境下拦截。
-- 所有带 `source_year` 的表必须纳入新鲜度门禁：`MAX(source_year) >= 当前年 - 1`。设计性留空的军校分数表、历史年份省控线表必须写原因豁免，不能静默跳过。
+- 所有带 `source_year` 的表必须纳入新鲜度门禁：`MAX(source_year) >= 当前年 - 1`。设计性留空的军校分数表、静态教育部名单必须写原因豁免，不能静默跳过。
+- 门禁的两份清单由注册表派生：`freshness_gated()`（4 个）与 `freshness_exempt()`（2 个，每条带 `exempt:<原因>`）。新增带口径年的板块只要注册就会自动进检查；要豁免必须显式写原因，不写即红。
 
 ## 3. 年份的两个语义
 
@@ -252,8 +309,13 @@ backend/data/
 
 ## 13. 演进路线
 
-- [ ] 院校总表 / 内容数据集接入同一套版本机制（`dataset` 字段已预留）；
+- [x] 板块注册表（`db/datasets.py`）：12 个数据板块一处声明，覆盖/版本/同步/新鲜度/导入清单全部派生；
+- [x] 口径词表归一：`DISPLAY_TIERS` 8 档唯一真源，`third_party_text` 历史值已迁移；
+- [x] 治理字段补齐：`data_source` / `observed_at` / `ingested_at` / `source_year` 进基表（迁移 m013）；
+- [x] 历史年份省控线补齐：`admission_baselines` 280→715 行，覆盖 155/155 槽；
+- [ ] 院校总表 / 内容数据集接入同一套版本机制（`versioned_keys()` 目前只有 1 个板块）；
 - [ ] `school_lines` 纳入版本状态机（草稿 → 校验 → 发布），与省控线一起按年发布；
+- [ ] 校线 2026 年份数据采集（目前只有 2025，且全部为 `estimated_real`）；
 - [ ] 版本间差异报告：发布前可预览「相对上一年哪些行变了、变了多少」；
 - [ ] 官方数据抓取自动化（先做省控线，投档线仍需人工核对）；
 - [ ] 多人协作：草稿态下支持「提交审核」，审核通过才能发布。

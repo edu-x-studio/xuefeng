@@ -33,6 +33,7 @@ from datetime import UTC, datetime
 
 from fastapi import HTTPException
 
+from db.datasets import sync_targets
 from services.config import settings
 
 # ---- 开关与限流参数（环境变量可覆盖，默认对自部署开源工具友好） ----
@@ -55,12 +56,9 @@ _HITS: dict[str, deque[float]] = defaultdict(deque)
 _SYNC_LOCK = threading.Lock()
 _HITS_LOCK = threading.Lock()
 
-# 允许的同步目标（白名单）：key -> 中文说明
-TARGETS = {
-    "rank_table": "一分一段表",
-    "school_lines": "院校投档线",
-    "admission": "录取数据/省控线",
-}
+# 允许的同步目标（白名单）：key -> 中文说明。由 db.datasets 注册表派生，
+# 新增板块只要在注册表里声明 sync_key 就会自动出现在这里与管理端「同步」页。
+TARGETS = sync_targets()
 
 import json as _json
 

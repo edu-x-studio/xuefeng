@@ -1,7 +1,8 @@
 """覆盖事实的唯一出口：数据库有行才算覆盖，磁盘只用于调试辅助。
 
-三个板块共用一套单元格 schema，聚合全部在 SQL 完成，不把整表读进内存：
-``rank_segments`` / ``school_lines`` / ``admission_baselines``。
+板块清单来自 ``db.datasets`` 注册表（B0）：``rank_segments`` / ``school_lines`` /
+``admission_baselines`` 参与「省 × 年」矩阵，其余板块只报行数与来源成色。
+来源档位统一走 ``data_contract.split_tier``，不再维护第二张映射表。
 """
 
 from __future__ import annotations
@@ -11,12 +12,16 @@ from typing import Any
 from sqlalchemy import case, func, select
 
 from db.database import session_scope
+from db.datasets import SPECS, breakdown_keys, matrix_keys, spec
 from db.models import AdmissionBaseline, RankSegment, SchoolLine
+from services import data_contract as DC
 from services.options import PROVINCES
 
-DATASETS = ("rank_segments", "school_lines", "admission_baselines")
+# 兼容入口：DATASETS 仍是「参与矩阵」的板块；BREAKDOWN_DATASETS 是「有来源字段」的板块
+DATASETS = matrix_keys()
+BREAKDOWN_DATASETS = breakdown_keys()
 DEFAULT_YEARS = (2022, 2023, 2024, 2025, 2026)
-BREAKDOWN_TIERS = ("official", "estimated_real", "third_party_transcribed", "estimated", "unknown")
+BREAKDOWN_TIERS = DC.DISPLAY_TIERS
 
 _MODELS: dict[str, Any] = {
     "rank_segments": RankSegment,
@@ -24,34 +29,17 @@ _MODELS: dict[str, Any] = {
     "admission_baselines": AdmissionBaseline,
 }
 
-# 四档 + unknown：只登记已知取值，未登记值必须落到 unknown 暴露写入绕过契约。
-_SOURCE_TIER = {
-    "official": "official",
-    "official_table": "official",
-    "official_overlay": "official",
-    "official_transcribed": "official",
-    "transcribed_official": "official",
-    "estimated_real": "estimated_real",
-    "real": "estimated_real",
-    "third_party_transcribed": "third_party_transcribed",
-    "third_party_text": "third_party_transcribed",
-    "third_party": "third_party_transcribed",
-    "third_party_snapshot": "third_party_transcribed",
-    "estimated": "estimated",
-    "estimate": "estimated",
-    "derived": "estimated",
-    "db": "estimated",
-    "school_line": "estimated",
-}
-
 
 def source_breakdown(dataset: str) -> dict:
-    """按 ``data_source`` 行数占比；固定四档 + unknown，空表返回 0 不抛除零。"""
-    if dataset not in DATASETS:
+    """按 ``data_source`` 行数占比；固定档位全量返回（无数据即 0），不抛除零。"""
+    if dataset not in BREAKDOWN_DATASETS:
         raise ValueError(f"unknown dataset: {dataset}")
-    model = _MODELS[dataset]
+    declared = spec(dataset)
+    if declared.model is None or not declared.source_field:
+        raise ValueError(f"dataset 未声明来源字段：{dataset}")
+    field = getattr(declared.model, declared.source_field)
     with session_scope() as s:
-        rows = s.execute(select(model.data_source, func.count()).group_by(model.data_source)).all()
+        rows = s.execute(select(field, func.count()).group_by(field)).all()
 
     tiers = dict.fromkeys(BREAKDOWN_TIERS, 0)
     raw: dict[str, int] = {}
@@ -59,7 +47,7 @@ def source_breakdown(dataset: str) -> dict:
     for value, count in rows:
         key = str(value or "").strip().lower()
         raw[key] = raw.get(key, 0) + int(count)
-        tier = _SOURCE_TIER.get(key, "unknown")
+        tier = DC.split_tier(key)
         tiers[tier] += int(count)
         if tier == "unknown":
             unknown_values[key] = unknown_values.get(key, 0) + int(count)
@@ -73,6 +61,7 @@ def source_breakdown(dataset: str) -> dict:
         },
         "raw": raw,
         "unknown_values": unknown_values,
+        "source_field": declared.source_field,
     }
 
 
@@ -85,8 +74,10 @@ def years() -> list[int]:
     return sorted(found, reverse=True)
 
 
-def _official_sum(model) -> Any:
-    return func.coalesce(func.sum(case((model.data_source == "official", 1), else_=0)), 0)
+def _official_sum(model, field_name: str = "data_source") -> Any:
+    """事实层行数（official + 合规官方转录），取值白名单同样来自契约。"""
+    field = getattr(model, field_name)
+    return func.coalesce(func.sum(case((field.in_(DC.official_values()), 1), else_=0)), 0)
 
 
 def _first_source(model) -> Any:
@@ -321,20 +312,50 @@ def matrix(dataset: str) -> list[dict]:
     return cells
 
 
+def _row_summary(dataset: str) -> dict:
+    """非矩阵板块的统计口径：总行数 + 事实层行数（有来源字段才算）。"""
+    declared = spec(dataset)
+    model = declared.model
+    if model is None:
+        return {"mode": "none", "rows": 0, "official_rows": 0, "official_pct": 0.0}
+    with session_scope() as s:
+        stmt = select(func.count()).select_from(model)
+        if declared.source_field:
+            stmt = stmt.add_columns(_official_sum(model, declared.source_field))
+            total, official = s.execute(stmt).one()
+            official = int(official or 0)
+        else:
+            total = s.scalar(stmt) or 0
+            official = 0
+    total = int(total)
+    return {
+        "mode": "rows",
+        "rows": total,
+        "official_rows": official,
+        "official_pct": round(official / total * 100, 1) if total else 0.0,
+    }
+
+
 def summary() -> dict:
     out: dict[str, dict] = {}
-    for dataset in DATASETS:
-        cells = matrix(dataset)
-        slots = len(cells)
-        covered = sum(1 for cell in cells if cell["status"] == "covered")
-        out[dataset] = {
-            "slots": slots,
-            "covered": covered,
-            "missing": slots - covered,
-            "pct": round(covered / slots * 100, 1) if slots else 0.0,
-            "rows": sum(cell["rows"] for cell in cells),
-            "official_rows": sum(cell["official_rows"] for cell in cells),
-        }
+    for declared in SPECS:
+        dataset = declared.key
+        if declared.coverage == "slots":
+            cells = matrix(dataset)
+            slots = len(cells)
+            covered = sum(1 for cell in cells if cell["status"] == "covered")
+            out[dataset] = {
+                "mode": "slots",
+                "label": declared.label,
+                "slots": slots,
+                "covered": covered,
+                "missing": slots - covered,
+                "pct": round(covered / slots * 100, 1) if slots else 0.0,
+                "rows": sum(cell["rows"] for cell in cells),
+                "official_rows": sum(cell["official_rows"] for cell in cells),
+            }
+        else:
+            out[dataset] = {"label": declared.label, **_row_summary(dataset)}
     return out
 
 

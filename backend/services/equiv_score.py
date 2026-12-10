@@ -43,6 +43,7 @@ _SAMPLE = os.path.join(_DATA_DIR, "admission_sample.json")
 
 # 与 admission.SUBJECT_ALIASES 保持一致：内容侧用「综合/未改革」，数据侧用「综合」
 # G3c：科类归一收归 subject_registry 单一真源；保留别名变量向后兼容。
+from services import data_contract as _DC  # noqa: E402
 from services import subject_registry as _SR  # noqa: E402
 
 SUBJECT_ALIASES = {
@@ -59,7 +60,8 @@ _CACHE: dict = {}
 _SOURCE_LABEL = {
     "official": "官方省控线/投档线",
     "official_table": "官方一分一段表",
-    "third_party_text": "第三方文本转录一分一段表",
+    "third_party_transcribed": "第三方文本转录一分一段表",
+    "third_party_text": "第三方文本转录一分一段表",  # 历史拼写（B2 前），仍兼容
     "estimated": "模型估算基线",
     "sample": "参数化样例",
 }
@@ -181,8 +183,9 @@ def _anchors_from_rank_tables(province: str, subject: str, year: int):
             out.append(_anchor(f"{score}分", score, cum, "tmp"))
     if not out:
         return [], None
-    ds = d["meta"].get("data_source", "third_party_text")
-    source = "official_table" if ds == "official" else "third_party_text"
+    ds = d["meta"].get("data_source", "third_party_transcribed")
+    # B2：落盘拼写已统一，曲线标签跟随实际取值；official 用 official_table 展示
+    source = "official_table" if _DC.normalize(ds) == "official" else _DC.canonical_source(ds)
     return out, source
 
 

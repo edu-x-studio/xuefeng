@@ -51,6 +51,12 @@ def sync_identity(session) -> dict:
             "website_sha256": _s(u.get("website_sha256")),
             "website_verified_at": _s(u.get("website_verified_at")),
             "source_url": _s(u.get("source_url")),
+            # B1：来源档位。教育部名单是静态官方源；军校/公安/司法来自官方名录转录，
+            # 同样算事实层（但永不因「看起来像官方」而升级——取值全部走契约别名表）。
+            "data_source": (
+                "static_official_moe" if _bool(u.get("in_national_list", True)) else "official"
+            ),
+            "source_year": 2024,  # 教育部名单截至 2024-06-20
         }
         row = existing.get(code)
         if row is None:

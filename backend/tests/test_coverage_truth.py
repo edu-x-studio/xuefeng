@@ -180,7 +180,7 @@ def test_source_breakdown_tiers_include_unknown_without_crashing():
     from services import coverage as COV
 
     before = COV.source_breakdown("school_lines")
-    tiers = ("official", "estimated_real", "third_party_transcribed", "estimated", "unknown")
+    tiers = COV.BREAKDOWN_TIERS  # B0：档位只有契约一份定义（8 档：五档 + 两个细分 + unknown）
     assert set(before["tiers"]) == set(tiers)
 
     with session_scope() as s:
@@ -202,14 +202,14 @@ def test_source_breakdown_tiers_include_unknown_without_crashing():
 
     after = COV.source_breakdown("school_lines")
     assert after["total"] - before["total"] == 5
-    for tier in tiers[:4]:
+    for tier in ("official", "estimated_real", "third_party_transcribed", "estimated"):
         assert after["tiers"][tier] - before["tiers"][tier] == 1
     assert after["tiers"]["unknown"] - before["tiers"]["unknown"] == 1
     assert after["unknown_values"]["manual"] == 1
     assert sum(after["tiers"].values()) == after["total"]
     assert abs(sum(after["pct"].values()) - 100) <= 0.1
 
-    for dataset in COV.DATASETS:
+    for dataset in COV.BREAKDOWN_DATASETS:
         item = COV.source_breakdown(dataset)
         assert set(item["tiers"]) == set(tiers)
         assert sum(item["tiers"].values()) == item["total"]
@@ -221,14 +221,8 @@ def test_lineage_exposes_school_breakdown_and_other_breakdowns():
 
     result = DL.lineage()
     breakdown = result["school_lines"]["breakdown"]
-    assert set(breakdown["tiers"]) == {
-        "official",
-        "estimated_real",
-        "third_party_transcribed",
-        "estimated",
-        "unknown",
-    }
-    assert set(result["breakdowns"]) == set(COV.DATASETS)
+    assert set(breakdown["tiers"]) == set(COV.BREAKDOWN_TIERS)
+    assert set(result["breakdowns"]) == set(COV.BREAKDOWN_DATASETS)
     assert result["breakdowns"]["rank_segments"]["total"] > 0
 
 
@@ -263,7 +257,12 @@ def test_public_api_adds_datasets_and_debug_requires_admin(monkeypatch, tmp_path
     assert public.status_code == 200
     body = public.json()
     assert "matrix" in body["deprecated"]
-    assert set(body["datasets"]) == {"rank_segments", "school_lines", "admission_baselines"}
+    # B0：板块清单来自注册表，矩阵只对 slots 板块有 matrix 字段
+    from db.datasets import SPEC_BY_KEY
+
+    assert set(body["datasets"]) == set(SPEC_BY_KEY)
+    assert body["datasets"]["school_lines"]["mode"] == "slots"
+    assert body["datasets"]["majors"]["mode"] == "rows"
     assert "collected_on_disk" not in body
 
     assert client.get("/api/admin/data-coverage/debug").status_code == 401

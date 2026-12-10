@@ -8,7 +8,7 @@ eol 2023 / 2025 有标准 ``<tr><td>`` 文本表，可解析。2022 / 2024 的 e
 - 2023（老文理）：``文史类`` / ``理工类``；
 - 2025（3+1+2）：``历史类`` / ``物理类``。
 
-数据治理：``data_source=third_party_text``（绝不冒充 official），每个科类带
+数据治理：``data_source=third_party_transcribed``（绝不冒充 official），每个科类带
 ``source_url``；仅作学习参考，正式填报以甘肃省教育考试院官方发布为准。
 """
 from __future__ import annotations
@@ -20,7 +20,7 @@ SITE = "https://gaokao.eol.cn"
 SCHEME = "文理分科→3+1+2"
 SUBJECTS = ["文史类", "理工类", "历史类", "物理类"]
 STATUS = "ready"
-DATA_SOURCE = "third_party_text"
+DATA_SOURCE = "third_party_transcribed"
 
 NOTE = ("第三方文本转录（gaokao.eol.cn）；甘肃官方站点栏目页沙箱超时，"
         "2022/2024 eol 页为图片，沙箱内不 OCR；2023 为老文理、2025 为 3+1+2，"

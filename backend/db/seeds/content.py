@@ -30,6 +30,7 @@ def sync_content(session) -> dict:
         }
 
     for it in majors:
+        cat_payload = _cat_payload(it["name"])
         payload = {
             "cat": it.get("cat") or "",
             "view": it.get("view") or "recommend",
@@ -45,7 +46,9 @@ def sync_content(session) -> dict:
             "source_url": it.get("source_url") or "",
             "reviewed_at": it.get("reviewed_at") or "",
             "expires_at": it.get("expires_at") or "",
-            **_cat_payload(it["name"]),
+            # B4：有教育部目录代码的算官方口径，未映射的（扩量观点条目）是估算
+            "data_source": "official" if cat_payload["code"] else "estimated",
+            **cat_payload,
         }
         row = existing.get(it["name"])
         if row is None:
@@ -263,6 +266,7 @@ def sync_major_catalog(session) -> dict:
             "codes": json.dumps(codes, ensure_ascii=False),
             "mapping_type": e.get("mapping_type") or "unmapped",
             "needs_verification": bool(e.get("needs_verification")),
+            "data_source": "official" if codes else "estimated",
         }
         row = existing.get(name)
         if row is None:
@@ -281,6 +285,51 @@ def sync_major_catalog(session) -> dict:
     return stat
 
 
+def sync_volunteer_limits(session) -> dict:
+    """志愿数上限落表（B5）：volunteer_limits.json → volunteer_limits 表。
+
+    这些数字是「每个批次能填几个志愿」的政策事实，此前只存在于 JSON，
+    库里没有表，导致它既不进覆盖、也不进版本、更无法被管理端编辑。
+    来源是各省招生规定汇总（第三方整理，source_url 指向汇总页而非考试院原文），
+    因此 ``data_source`` 一律 ``third_party_transcribed``，永不标官方。
+    """
+    stat = _empty_stat()
+    path = os.path.join(DATA_DIR, "volunteer_limits.json")
+    if not os.path.isfile(path):
+        return stat
+    doc = _read_json(path)
+    meta = doc.get("meta", {})
+    year = int(meta.get("reference_year") or 0)
+    url = meta.get("source_url") or ""
+    note = meta.get("note") or ""
+    existing = {(r.year, r.province): r for r in session.scalars(select(VolunteerLimit)).all()}
+    for province, item in (doc.get("provinces") or {}).items():
+        payload = {
+            "mode": item.get("mode") or "",
+            "undergrad": int(item.get("undergrad") or 0),
+            "junior": int(item.get("junior") or 0),
+            "data_source": "third_party_transcribed",
+            "source_url": url,
+            "note": note,
+        }
+        key = (year, province)
+        row = existing.get(key)
+        if row is None:
+            session.add(VolunteerLimit(year=year, province=province, **payload))
+            stat["inserted"] += 1
+        else:
+            changed = any(getattr(row, k) != v for k, v in payload.items())
+            if changed:
+                for k, v in payload.items():
+                    setattr(row, k, v)
+                stat["updated"] += 1
+            else:
+                stat["skipped"] += 1
+        stat["total"] += 1
+    session.flush()
+    return stat
+
+
 __all__ = [
     "sync_content",
     "sync_content_source",
@@ -288,4 +337,5 @@ __all__ = [
     "sync_major_catalog",
     "sync_questions",
     "sync_school_graph",
+    "sync_volunteer_limits",
 ]

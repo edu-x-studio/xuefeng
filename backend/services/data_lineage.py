@@ -16,6 +16,7 @@ from __future__ import annotations
 
 from typing import Any
 
+from db.datasets import SPECS
 from services import admission as A
 from services import content as C
 from services import control_lines as CL
@@ -66,7 +67,7 @@ def lineage(province: str = "", subject: str = "", year: int | None = None) -> d
         official_provinces = []
 
     prov = (province or "").strip()
-    breakdowns = {name: COV.source_breakdown(name) for name in COV.DATASETS}
+    breakdowns = {name: COV.source_breakdown(name) for name in COV.BREAKDOWN_DATASETS}
     by_source = sc.get("by_source", {}) or {}
     has_official = bool(sc.get("official", 0))
     grade = sc.get("grade", "estimated_real")
@@ -186,15 +187,22 @@ def coverage() -> dict:
     slots = len(matrix) * len(_ALL_PROVINCES)
     dataset_summary = COV.summary()
     dataset_years = COV.years()
-    datasets = {
-        name: {
-            "years": dataset_years,
-            "provinces": _ALL_PROVINCES,
-            "matrix": COV.matrix(name),
-            "summary": dataset_summary[name],
+    # B0：板块清单来自注册表，矩阵只对 slots 板块有意义，其余板块给行数与来源成色
+    datasets: dict[str, Any] = {}
+    for declared in SPECS:
+        item: dict[str, Any] = {
+            "label": declared.label,
+            "domain": declared.domain,
+            "mode": dataset_summary[declared.key].get("mode", "rows"),
+            "year_field": declared.year_field,
+            "year_semantics": declared.year_semantics,
+            "summary": dataset_summary[declared.key],
         }
-        for name in COV.DATASETS
-    }
+        if declared.coverage == "slots":
+            item["years"] = dataset_years
+            item["provinces"] = _ALL_PROVINCES
+            item["matrix"] = COV.matrix(declared.key)
+        datasets[declared.key] = item
     return {
         "ok": True,
         "data_date": C.DATA_DATE,

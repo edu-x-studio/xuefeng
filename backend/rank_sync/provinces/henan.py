@@ -5,7 +5,7 @@
 「经核实的第三方文本转录」：中国教育在线（gaokao.eol.cn）完整发布河南一分一段表，
 表结构为标准 ``<tr><td>``（分数 | 人数 | 累计人数），可由 ``parse_html_table`` 解析。
 
-数据治理：``data_source=third_party_text``（绝不冒充 official），每行带 ``source_url``；
+数据治理：``data_source=third_party_transcribed``（绝不冒充 official），每行带 ``source_url``；
 仅作学习参考，正式填报以河南省教育考试院官方发布为准。
 """
 from __future__ import annotations
@@ -17,7 +17,7 @@ SITE = "https://gaokao.eol.cn"
 SCHEME = "文理分科"
 SUBJECTS = ["文科", "理科"]
 STATUS = "ready"
-DATA_SOURCE = "third_party_text"
+DATA_SOURCE = "third_party_transcribed"
 
 # 各年两个科类的第三方文本页（中国教育在线）。2022–2024 为文理分科。
 # 2022 eol 页为非表格形态（缺累计列），暂不可解析，登记为 KNOWN_GAPS。

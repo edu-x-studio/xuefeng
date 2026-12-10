@@ -478,6 +478,53 @@ function demoVerifyBatch(payload: unknown): Record<string, any> {
   };
 }
 
+// B0：档位与板块清单来自后端注册表（db/datasets.py + data_contract.DISPLAY_TIERS）。
+// 演示数据必须逐字对齐，否则抽屉会读不到档位、契约门禁会静默失效。
+const DEMO_TIERS = [
+  "official", "official_transcribed", "estimated_real", "third_party_transcribed",
+  "estimated", "derived", "demo", "unknown",
+];
+const zeroTiers = () => DEMO_TIERS.reduce((acc: any, k) => ((acc[k] = 0), acc), {});
+const demoBreakdown = (dataset: string) => ({
+  dataset, total: 0, tiers: zeroTiers(), pct: zeroTiers(), raw: {}, unknown_values: {},
+});
+// coverage 与后端 DatasetSpec.coverage 同义：slots（年份×省份矩阵）/ rows（按行统计）；
+// source_field 与 DatasetSpec.source_field 同义：为空表示该板块没有独立来源档位，
+// 不进来源占比（后端 breakdown_keys() 正是按 source_field 过滤）。
+const DEMO_DATASETS = [
+  { key: "rank_segments", label: "一分一段表", domain: "录取", coverage: "slots", source_field: "data_source", year_semantics: "考试年度" },
+  { key: "school_lines", label: "院校投档线", domain: "录取", coverage: "slots", source_field: "data_source", year_semantics: "考试年度" },
+  { key: "admission_baselines", label: "录取基线（省控线）", domain: "录取", coverage: "slots", source_field: "data_source", year_semantics: "考试年度" },
+  { key: "majors", label: "专业图谱", domain: "专业", coverage: "rows", source_field: "data_source", year_semantics: "口径年" },
+  { key: "employment_paths", label: "就业路径", domain: "就业", coverage: "rows", source_field: "data_source", year_semantics: "口径年" },
+  { key: "employment_reports", label: "就业质量报告", domain: "就业", coverage: "rows", source_field: "data_source", year_semantics: "报告年度" },
+  { key: "civil_service_stats", label: "公考招录", domain: "公考", coverage: "rows", source_field: "data_source", year_semantics: "招录年度" },
+  { key: "universities", label: "全国高校名单", domain: "院校", coverage: "rows", source_field: "source", year_semantics: "" },
+  { key: "university_identities", label: "院校统一身份", domain: "院校", coverage: "rows", source_field: "data_source", year_semantics: "口径年" },
+  { key: "school_graph_nodes", label: "学校图谱", domain: "院校", coverage: "rows", source_field: "", year_semantics: "" },
+  { key: "military_scores", label: "军校录取分数", domain: "军校", coverage: "rows", source_field: "", year_semantics: "考试年度" },
+  { key: "volunteer_limits", label: "志愿数上限", domain: "政策", coverage: "rows", source_field: "data_source", year_semantics: "参考年" },
+];
+const demoDatasets = () =>
+  DEMO_DATASETS.reduce(
+    (acc: any, d) => (
+      (acc[d.key] = {
+        ...d,
+        // 后端 datasets 条目的 mode 取 summary.mode（slots / rows），抽屉据此判断是否带矩阵
+        mode: d.coverage,
+        summary: { mode: d.coverage, rows: 0, official_rows: 0, official_pct: 0 },
+      }),
+      acc
+    ),
+    {},
+  );
+// 与后端 breakdown_keys() 同规则：有 source_field 的板块才出档位占比
+const demoBreakdowns = () =>
+  DEMO_DATASETS.filter((d) => !!d.source_field).reduce(
+    (acc: any, d) => ((acc[d.key] = demoBreakdown(d.key)), acc),
+    {},
+  );
+
 export function resolveDemo(method: string, path: string, data?: unknown): unknown {
     const d = (data || {}) as Record<string, any>;
   if (method === "GET" && path === "/api/verdict") {
@@ -604,41 +651,10 @@ export function resolveDemo(method: string, path: string, data?: unknown): unkno
         official: 0,
         estimated_real: 0,
         by_source: {},
-        breakdown: {
-          dataset: "school_lines",
-          total: 0,
-          tiers: { official: 0, estimated_real: 0, third_party_transcribed: 0, estimated: 0, unknown: 0 },
-          pct: { official: 0, estimated_real: 0, third_party_transcribed: 0, estimated: 0, unknown: 0 },
-          raw: {},
-          unknown_values: {},
-        },
+        breakdown: demoBreakdown("school_lines"),
       },
-      breakdowns: {
-        rank_segments: {
-          dataset: "rank_segments",
-          total: 0,
-          tiers: { official: 0, estimated_real: 0, third_party_transcribed: 0, estimated: 0, unknown: 0 },
-          pct: { official: 0, estimated_real: 0, third_party_transcribed: 0, estimated: 0, unknown: 0 },
-          raw: {},
-          unknown_values: {},
-        },
-        school_lines: {
-          dataset: "school_lines",
-          total: 0,
-          tiers: { official: 0, estimated_real: 0, third_party_transcribed: 0, estimated: 0, unknown: 0 },
-          pct: { official: 0, estimated_real: 0, third_party_transcribed: 0, estimated: 0, unknown: 0 },
-          raw: {},
-          unknown_values: {},
-        },
-        admission_baselines: {
-          dataset: "admission_baselines",
-          total: 0,
-          tiers: { official: 0, estimated_real: 0, third_party_transcribed: 0, estimated: 0, unknown: 0 },
-          pct: { official: 0, estimated_real: 0, third_party_transcribed: 0, estimated: 0, unknown: 0 },
-          raw: {},
-          unknown_values: {},
-        },
-      },
+      breakdowns: demoBreakdowns(),
+      datasets: demoDatasets(),
       data_date: "—",
       official_provinces: [],
       province_scope: {

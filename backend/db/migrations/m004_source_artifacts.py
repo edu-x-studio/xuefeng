@@ -28,9 +28,17 @@ def apply(engine, actions: list[str], reseed: list[str]) -> None:
             "ALTER TABLE source_artifacts ADD COLUMN attachment_url VARCHAR(512) DEFAULT ''",
         ),
         ("rel_path", "ALTER TABLE source_artifacts ADD COLUMN rel_path VARCHAR(512) DEFAULT ''"),
-        ("reason_detail", "ALTER TABLE source_artifacts ADD COLUMN reason_detail TEXT DEFAULT ''"),
+        # TEXT 不能带 DEFAULT（MySQL error 1101），加完列再回填空串
+        ("reason_detail", "ALTER TABLE source_artifacts ADD COLUMN reason_detail TEXT"),
     ):
         if col not in cols:
             with engine.begin() as conn:
                 conn.execute(text(ddl))
+                if col == "reason_detail":
+                    conn.execute(
+                        text(
+                            "UPDATE source_artifacts SET reason_detail = '' "
+                            "WHERE reason_detail IS NULL"
+                        )
+                    )
             actions.append(f"source_artifacts 增加 {col} 列")

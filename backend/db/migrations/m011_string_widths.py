@@ -40,10 +40,12 @@ def _current_lengths(engine, table: str) -> dict[str, int]:
 def _alter_sql(dialect: str, table: str, column: str, width: int) -> str | None:
     if dialect == "postgresql":
         return f"ALTER TABLE {table} ALTER COLUMN {column} TYPE VARCHAR({width})"
+    # MySQL 的 MODIFY 是**整体替换列定义**：不写 NOT NULL 就等于把列改成可空
+    # （列的 NOT NULL 会悄悄消失，模型与库从此不一致）。MSSQL 的 ALTER COLUMN 同理。
     if dialect in ("mysql", "mariadb"):
-        return f"ALTER TABLE {table} MODIFY {column} VARCHAR({width})"
+        return f"ALTER TABLE {table} MODIFY {column} VARCHAR({width}) NOT NULL"
     if dialect == "mssql":
-        return f"ALTER TABLE {table} ALTER COLUMN {column} VARCHAR({width})"
+        return f"ALTER TABLE {table} ALTER COLUMN {column} VARCHAR({width}) NOT NULL"
     return None  # sqlite：不校验长度，无需 ALTER
 
 

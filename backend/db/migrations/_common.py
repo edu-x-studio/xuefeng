@@ -11,11 +11,32 @@ from __future__ import annotations
 
 from datetime import UTC, datetime
 
-from sqlalchemy import inspect, text
+from sqlalchemy import (
+    Column,
+    MetaData,
+    String,
+    Table,
+    Text,
+    inspect,
+    select,
+)
 
 from ..database import Base
 
 META_TABLE = "migration_meta"
+
+# 台账表用真实 Table 定义，DDL 由方言生成——不再手写建表语句。
+# 手写版本是 ``name TEXT NOT NULL DEFAULT ''``，而 **MySQL 不允许 TEXT/BLOB 带默认值**
+# （error 1101）:每条迁移都要先建这张表，于是切 MySQL 第一步就整批失败。
+# 顺带解决标识符引用（MySQL 里 key/rank/role 等保留字手写 SQL 会语法错误）。
+_META = Table(
+    META_TABLE,
+    MetaData(),
+    Column("version", String(32), primary_key=True),
+    Column("name", Text, nullable=False),
+    Column("applied_at", String(40), nullable=False),
+    Column("created_at", String(40), nullable=False),
+)
 
 
 def default_year() -> int:
@@ -39,33 +60,31 @@ def baseline_has_year_key(insp) -> bool:
 
 
 def ensure_meta_table(engine) -> None:
-    """幂等创建版本审计表（轻量 DDL，通用 SQLite/PostgreSQL 语法）。"""
-    with engine.begin() as conn:
-        conn.execute(
-            text(
-                f"CREATE TABLE IF NOT EXISTS {META_TABLE} ("
-                "version VARCHAR(32) PRIMARY KEY, "
-                "name TEXT NOT NULL DEFAULT '', "
-                "applied_at TEXT NOT NULL, "
-                "created_at TEXT NOT NULL)"
-            )
-        )
+    """幂等创建版本审计表（DDL 由方言生成，MySQL/SQLite/PG 通用）。"""
+    _META.create(engine, checkfirst=True)
 
 
 def record(engine, version: str, name: str, actions: list[str], reseed: list[str]) -> None:
-    """记录一次版本执行（upsert：重复执行只更新 applied_at/动作数）。"""
+    """记录一次版本执行（upsert：重复执行只更新 applied_at/动作数）。
+
+    历史实现用 ``ON CONFLICT(version) DO UPDATE``：这是 SQLite/PostgreSQL 方言，
+    **MySQL 不认（它只有 ON DUPLICATE KEY UPDATE）**，于是每一条迁移在 MySQL 上
+    都会在此处报语法错误——切库表现为「建表就没成功」。
+    改成「先查后写」，三种方言同一条语句，语义一致。
+    """
     now = datetime.now(UTC).isoformat()
     summary = "; ".join(actions) if actions else "(no-op)"
+    label = f"{name} | reseed={','.join(reseed)} | {summary}"
     with engine.begin() as conn:
-        conn.execute(
-            text(
-                f"INSERT INTO {META_TABLE} (version, name, applied_at, created_at) "
-                "VALUES (:v, :n, :t, :t) "
-                "ON CONFLICT(version) DO UPDATE SET "
-                "name=excluded.name, applied_at=excluded.applied_at"
-            ),
-            {"v": version, "n": f"{name} | reseed={','.join(reseed)} | {summary}", "t": now},
-        )
+        exists = conn.execute(select(_META.c.version).where(_META.c.version == version)).first()
+        if exists:
+            conn.execute(
+                _META.update().where(_META.c.version == version).values(name=label, applied_at=now)
+            )
+        else:
+            conn.execute(
+                _META.insert().values(version=version, name=label, applied_at=now, created_at=now)
+            )
 
 
 def applied_versions(engine) -> set[str]:
@@ -73,7 +92,7 @@ def applied_versions(engine) -> set[str]:
     if not table_exists(inspect(engine), META_TABLE):
         return set()
     with engine.begin() as conn:
-        rows = conn.execute(text(f"SELECT version FROM {META_TABLE}")).all()
+        rows = conn.execute(select(_META.c.version)).all()
     return {r[0] for r in rows}
 
 

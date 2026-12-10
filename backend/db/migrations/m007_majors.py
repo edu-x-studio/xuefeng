@@ -32,7 +32,8 @@ def apply(engine, actions: list[str], reseed: list[str]) -> None:
             "ALTER TABLE majors ADD COLUMN code VARCHAR(16) DEFAULT ''",
             "code（G3b 专业口径）",
         ),
-        ("codes", "ALTER TABLE majors ADD COLUMN codes TEXT DEFAULT '[]'", "codes（G3b 专业口径）"),
+        # TEXT 不能带 DEFAULT（MySQL error 1101），加完列再回填
+        ("codes", "ALTER TABLE majors ADD COLUMN codes TEXT", "codes（G3b 专业口径）"),
         (
             "mapping_type",
             "ALTER TABLE majors ADD COLUMN mapping_type VARCHAR(16) DEFAULT 'unmapped'",
@@ -47,6 +48,8 @@ def apply(engine, actions: list[str], reseed: list[str]) -> None:
         if col not in cols:
             with engine.begin() as conn:
                 conn.execute(text(ddl))
+                if col == "codes":
+                    conn.execute(text("UPDATE majors SET codes = '[]' WHERE codes IS NULL"))
             actions.append(f"majors 增加 {label} 列")
     if any(c not in cols for c in g3b):
         reseed.extend(G3B_RESEED)
@@ -62,7 +65,7 @@ def apply(engine, actions: list[str], reseed: list[str]) -> None:
     )
     for col, ddl in (
         ("source_year", "ALTER TABLE majors ADD COLUMN source_year INTEGER DEFAULT 0"),
-        ("source_note", "ALTER TABLE majors ADD COLUMN source_note TEXT DEFAULT ''"),
+        ("source_note", "ALTER TABLE majors ADD COLUMN source_note TEXT"),
         ("view_source", "ALTER TABLE majors ADD COLUMN view_source VARCHAR(255) DEFAULT ''"),
         ("evidence_grade", "ALTER TABLE majors ADD COLUMN evidence_grade VARCHAR(8) DEFAULT ''"),
         ("source_url", "ALTER TABLE majors ADD COLUMN source_url VARCHAR(255) DEFAULT ''"),
@@ -72,6 +75,10 @@ def apply(engine, actions: list[str], reseed: list[str]) -> None:
         if col not in cols:
             with engine.begin() as conn:
                 conn.execute(text(ddl))
+                if col == "source_note":
+                    conn.execute(
+                        text("UPDATE majors SET source_note = '' WHERE source_note IS NULL")
+                    )
             actions.append(f"majors 增加 {col} 列（内容治理）")
     if any(c not in cols for c in gov):
         reseed.extend(GOV_RESEED)

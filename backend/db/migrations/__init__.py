@@ -10,7 +10,7 @@
 
 from __future__ import annotations
 
-from sqlalchemy import text
+from sqlalchemy import column, inspect, table
 
 from . import (
     m001_admission_rebuild,
@@ -24,6 +24,7 @@ from . import (
     m009_todo_tasks,
     m010_approvals,
     m011_string_widths,
+    m012_artifact_dedupe_key,
 )
 from ._common import (
     META_TABLE,
@@ -46,35 +47,31 @@ STEPS = [
     (m009_todo_tasks.VERSION, m009_todo_tasks.NAME, m009_todo_tasks.apply),
     (m010_approvals.VERSION, m010_approvals.NAME, m010_approvals.apply),
     (m011_string_widths.VERSION, m011_string_widths.NAME, m011_string_widths.apply),
+    (
+        m012_artifact_dedupe_key.VERSION,
+        m012_artifact_dedupe_key.NAME,
+        m012_artifact_dedupe_key.apply,
+    ),
 ]
 
 
 def apply_reseed(engine, reseed: list[str]) -> None:
-    """集中处理 seed 签名失效（迁移不直接写 seed 域的表键）。"""
+    """集中处理 seed 签名失效（迁移不直接写 seed 域的表键）。
+
+    历史实现是 ``DELETE FROM settings WHERE key IN (...)``：``key`` 在 MySQL 里是
+    保留字，未加引号直接语法错误（SQLite/PG 恰好都允许）。改用 Core 表构造，
+    标识符按方言加引号，值走绑定参数。
+    """
     targets = sorted(set(reseed))
     if not targets:
         return
-    keys = ", ".join(f"'seed_sig:{t}'" for t in targets)
+    if "settings" not in inspect(engine).get_table_names():
+        return
+    settings = table("settings", column("key"))
     with engine.begin() as conn:
-        exists = (
-            {
-                r[0]
-                for r in conn.execute(
-                    text("SELECT name FROM sqlite_master WHERE type='table' AND name='settings'")
-                ).all()
-            }
-            if engine.dialect.name == "sqlite"
-            else {
-                r[0]
-                for r in conn.execute(
-                    text(
-                        "SELECT table_name FROM information_schema.tables WHERE table_name='settings'"
-                    )
-                ).all()
-            }
+        conn.execute(
+            settings.delete().where(settings.c.key.in_([f"seed_sig:{t}" for t in targets]))
         )
-        if "settings" in exists:
-            conn.execute(text(f"DELETE FROM settings WHERE key IN ({keys})"))
 
 
 def run_steps(engine) -> dict:

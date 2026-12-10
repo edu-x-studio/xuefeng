@@ -16,6 +16,64 @@ from services.options import PROVINCES
 
 DATASETS = ("rank_segments", "school_lines", "admission_baselines")
 DEFAULT_YEARS = (2022, 2023, 2024, 2025, 2026)
+BREAKDOWN_TIERS = ("official", "estimated_real", "third_party_transcribed", "estimated", "unknown")
+
+_MODELS = {
+    "rank_segments": RankSegment,
+    "school_lines": SchoolLine,
+    "admission_baselines": AdmissionBaseline,
+}
+
+# 四档 + unknown：只登记已知取值，未登记值必须落到 unknown 暴露写入绕过契约。
+_SOURCE_TIER = {
+    "official": "official",
+    "official_table": "official",
+    "official_overlay": "official",
+    "official_transcribed": "official",
+    "transcribed_official": "official",
+    "estimated_real": "estimated_real",
+    "real": "estimated_real",
+    "third_party_transcribed": "third_party_transcribed",
+    "third_party_text": "third_party_transcribed",
+    "third_party": "third_party_transcribed",
+    "third_party_snapshot": "third_party_transcribed",
+    "estimated": "estimated",
+    "estimate": "estimated",
+    "derived": "estimated",
+    "db": "estimated",
+    "school_line": "estimated",
+}
+
+
+def source_breakdown(dataset: str) -> dict:
+    """按 ``data_source`` 行数占比；固定四档 + unknown，空表返回 0 不抛除零。"""
+    if dataset not in DATASETS:
+        raise ValueError(f"unknown dataset: {dataset}")
+    model = _MODELS[dataset]
+    with session_scope() as s:
+        rows = s.execute(select(model.data_source, func.count()).group_by(model.data_source)).all()
+
+    tiers = dict.fromkeys(BREAKDOWN_TIERS, 0)
+    raw: dict[str, int] = {}
+    unknown_values: dict[str, int] = {}
+    for value, count in rows:
+        key = str(value or "").strip().lower()
+        raw[key] = raw.get(key, 0) + int(count)
+        tier = _SOURCE_TIER.get(key, "unknown")
+        tiers[tier] += int(count)
+        if tier == "unknown":
+            unknown_values[key] = unknown_values.get(key, 0) + int(count)
+    total = sum(tiers.values())
+    return {
+        "dataset": dataset,
+        "total": total,
+        "tiers": tiers,
+        "pct": {
+            tier: round(count / total * 100, 1) if total else 0.0 for tier, count in tiers.items()
+        },
+        "raw": raw,
+        "unknown_values": unknown_values,
+    }
 
 
 def years() -> list[int]:

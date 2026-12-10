@@ -48,6 +48,8 @@ L2 服务层 serving/   SQLite/PostgreSQL：admission_baselines（按 year 分�
 - **数据库有行才算覆盖**。`data/rank_tables/` 磁盘文件只用于管理端 `GET /api/admin/data-coverage/debug` 的 `collected_on_disk` 辅助字段，不能反向证明已落库。
 - `GET /api/data-coverage` 新增 `datasets.{rank_segments,school_lines,admission_baselines}`，每格包含 `rows` / `subjects` / `batches` / `official_rows` / `official_pct` / `status` / `gap_reason`；旧 `matrix` 保留一个版本并在 `deprecated` 中登记，供前端渐进迁移。
 - 槽位口径：`slots = len(years) × 31`，且每个板块严格满足 `covered + missing = slots`；年份取库中真实年份与 2022–2026 采集窗口的并集，空库也必须保留 2026 的零覆盖事实。
+- 来源占比固定五键：`official` / `estimated_real` / `third_party_transcribed` / `estimated` / `unknown`，按行数算；`unknown` 表示出现了未登记取值（写入点绕过契约），必须单独暴露而不是折进估算。
+- `GET /api/data-lineage` 同时给 `school_lines.breakdown` 与顶层 `breakdowns`（三板块）；`SL.source_counts()` 走同一聚合，不再把整表读进内存。
 
 ## 3. 年份的两个语义
 

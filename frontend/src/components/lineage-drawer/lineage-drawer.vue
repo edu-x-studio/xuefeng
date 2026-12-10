@@ -17,8 +17,8 @@
 
           <view class="ld-sec">
             <text class="ld-h3">来源分布</text>
-            <view class="ld-kv" v-for="(n, k) in data.school_lines.by_source" :key="k">
-              <text class="ld-k">{{ sourceLabel(k) }}</text><text class="ld-v">{{ n }} 行</text>
+            <view class="ld-kv" v-for="t in breakdownTiers" :key="t.key">
+              <text class="ld-k">{{ t.label }}</text><text class="ld-v">{{ t.rows }} 行 · {{ t.pct }}%</text>
             </view>
           </view>
 
@@ -81,8 +81,25 @@ const err = ref("");
 function sourceLabel(k: string | number) {
   const key = String(k);
   return ({ official: "官方发布", estimated_real: "真实抓取·公开整理",
-           estimated: "模型估算", real: "真实抓取", demo: "演示数据" } as any)[key] || key;
+           third_party_transcribed: "第三方文本转录", estimated: "模型估算",
+           real: "真实抓取", demo: "演示数据", unknown: "未登记来源（需排查）" } as any)[key] || key;
 }
+
+// 固定四档 + unknown：即使某档为 0 也显示，避免「官方 0 行」被静默隐藏。
+const breakdownTiers = computed(() => {
+  const breakdown = data.value?.school_lines?.breakdown;
+  if (breakdown && breakdown.tiers) {
+    return Object.keys(breakdown.tiers).map((key) => ({
+      key,
+      label: sourceLabel(key),
+      rows: breakdown.tiers[key] || 0,
+      pct: breakdown.pct && breakdown.pct[key] != null ? breakdown.pct[key] : 0,
+    }));
+  }
+  return Object.entries(data.value?.school_lines?.by_source || {}).map(([key, rows]) => ({
+    key, label: sourceLabel(key), rows: rows as number, pct: 0,
+  }));
+});
 
 async function load() {
   loading.value = true;

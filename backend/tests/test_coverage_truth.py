@@ -176,6 +176,83 @@ def test_baseline_cells_aggregate_subject_and_tier():
     assert cell["official_pct"] == 100.0
 
 
+def test_source_breakdown_tiers_include_unknown_without_crashing():
+    from services import coverage as COV
+
+    before = COV.source_breakdown("school_lines")
+    tiers = ("official", "estimated_real", "third_party_transcribed", "estimated", "unknown")
+    assert set(before["tiers"]) == set(tiers)
+
+    with session_scope() as s:
+        s.add_all(
+            [
+                SchoolLine(
+                    year=YEAR,
+                    province=PROVINCE,
+                    subject="物理类",
+                    university=f"分档大学{i}",
+                    group_code=str(i),
+                    data_source=source,
+                )
+                for i, source in enumerate(
+                    ("official", "estimated_real", "third_party_transcribed", "estimated", "manual")
+                )
+            ]
+        )
+
+    after = COV.source_breakdown("school_lines")
+    assert after["total"] - before["total"] == 5
+    for tier in tiers[:4]:
+        assert after["tiers"][tier] - before["tiers"][tier] == 1
+    assert after["tiers"]["unknown"] - before["tiers"]["unknown"] == 1
+    assert after["unknown_values"]["manual"] == 1
+    assert sum(after["tiers"].values()) == after["total"]
+    assert abs(sum(after["pct"].values()) - 100) <= 0.1
+
+    for dataset in COV.DATASETS:
+        item = COV.source_breakdown(dataset)
+        assert set(item["tiers"]) == set(tiers)
+        assert sum(item["tiers"].values()) == item["total"]
+        assert abs(sum(item["pct"].values()) - 100) <= 0.1
+
+
+def test_lineage_exposes_school_breakdown_and_other_breakdowns():
+    from services import coverage as COV
+
+    result = DL.lineage()
+    breakdown = result["school_lines"]["breakdown"]
+    assert set(breakdown["tiers"]) == {
+        "official",
+        "estimated_real",
+        "third_party_transcribed",
+        "estimated",
+        "unknown",
+    }
+    assert set(result["breakdowns"]) == set(COV.DATASETS)
+    assert result["breakdowns"]["rank_segments"]["total"] > 0
+
+
+def test_public_api_survives_unknown_source_value():
+    import main
+
+    with session_scope() as s:
+        s.add(
+            SchoolLine(
+                year=YEAR,
+                province=PROVINCE,
+                subject="历史类",
+                university="未知来源大学",
+                group_code="X",
+                data_source="manual",
+            )
+        )
+
+    client = TestClient(main.app)
+    response = client.get("/api/data-lineage")
+    assert response.status_code == 200
+    assert response.json()["breakdowns"]["school_lines"]["unknown_values"]["manual"] == 1
+
+
 def test_public_api_adds_datasets_and_debug_requires_admin(monkeypatch, tmp_path):
     import main
     import rank_sync.common as common

@@ -587,7 +587,45 @@ export function resolveDemo(method: string, path: string, data?: unknown): unkno
     return {
       ok: true,
       data_source: "demo",
-      school_lines: { official: 0, estimated_real: 0, by_source: {} },
+      school_lines: {
+        official: 0,
+        estimated_real: 0,
+        by_source: {},
+        breakdown: {
+          dataset: "school_lines",
+          total: 0,
+          tiers: { official: 0, estimated_real: 0, third_party_transcribed: 0, estimated: 0, unknown: 0 },
+          pct: { official: 0, estimated_real: 0, third_party_transcribed: 0, estimated: 0, unknown: 0 },
+          raw: {},
+          unknown_values: {},
+        },
+      },
+      breakdowns: {
+        rank_segments: {
+          dataset: "rank_segments",
+          total: 0,
+          tiers: { official: 0, estimated_real: 0, third_party_transcribed: 0, estimated: 0, unknown: 0 },
+          pct: { official: 0, estimated_real: 0, third_party_transcribed: 0, estimated: 0, unknown: 0 },
+          raw: {},
+          unknown_values: {},
+        },
+        school_lines: {
+          dataset: "school_lines",
+          total: 0,
+          tiers: { official: 0, estimated_real: 0, third_party_transcribed: 0, estimated: 0, unknown: 0 },
+          pct: { official: 0, estimated_real: 0, third_party_transcribed: 0, estimated: 0, unknown: 0 },
+          raw: {},
+          unknown_values: {},
+        },
+        admission_baselines: {
+          dataset: "admission_baselines",
+          total: 0,
+          tiers: { official: 0, estimated_real: 0, third_party_transcribed: 0, estimated: 0, unknown: 0 },
+          pct: { official: 0, estimated_real: 0, third_party_transcribed: 0, estimated: 0, unknown: 0 },
+          raw: {},
+          unknown_values: {},
+        },
+      },
       data_date: "—",
       official_provinces: [],
       province_scope: {

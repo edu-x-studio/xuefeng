@@ -37,6 +37,7 @@ MAX_SCORE = 750
 MAX_RANK = 2_000_000
 
 # S13：省份目录 Single Source —— 定义在 services/options.py，此处只引用。
+from services import coverage as COV  # noqa: E402
 from services.options import PROVINCES  # noqa: E402
 
 # 表头别名：越多越省事，匹配时统一小写去空格
@@ -826,17 +827,12 @@ def source_counts() -> dict:
     当前全部为 ``estimated_real``（掌上高考 2025 真实抓取）；一旦通过管理端
     「校线导入」上传考试院官方表（``data_source=official``），``official`` 计数即上升。
     """
+    breakdown = COV.source_breakdown("school_lines")
     with session_scope() as s:
-        rows = s.execute(select(SchoolLine.data_source, SchoolLine.province)).all()
-    counts: dict[str, int] = {}
-    provinces: set[str] = set()
-    for ds, prov in rows:
-        key = ds or "unknown"
-        counts[key] = counts.get(key, 0) + 1
-        if prov:
-            provinces.add(prov)
-    official = counts.get("official", 0)
-    estimated = counts.get("estimated_real", 0)
+        provinces = {row[0] for row in s.execute(select(SchoolLine.province).distinct()) if row[0]}
+    counts = breakdown["raw"]
+    official = breakdown["tiers"]["official"]
+    estimated = breakdown["tiers"]["estimated_real"]
     # M07 修复：三态互斥展开（同 verify.py——原短路写法使 mixed 永远不可达）。
     grade = (
         "official"
@@ -846,8 +842,9 @@ def source_counts() -> dict:
         else "estimated_real"
     )
     return {
-        "total": sum(counts.values()),
+        "total": breakdown["total"],
         "by_source": counts,
+        "breakdown": breakdown,
         "official": official,
         "estimated_real": estimated,
         "provinces": sorted(provinces),

@@ -96,6 +96,19 @@ console.log('\n▎数据对应与结构契约（P0/P1/P2）');
   eq(/summary\s*:/.test(coverage), true, 'demo data-coverage 含 summary 结构');
 }
 
+// #9 四档来源占比：抽屉读 breakdown.tiers/pct，demo 必须同结构（缺字段会渲染 0 行）。
+{
+  const demo = read('frontend/src/utils/demoData.ts');
+  const lineage = demo.slice(demo.indexOf('"/api/data-lineage"'), demo.indexOf('"/api/data-coverage"'));
+  eq(/breakdown\s*:\s*\{/.test(lineage), true, 'demo data-lineage 含 school_lines.breakdown');
+  eq(/third_party_transcribed\s*:/.test(lineage), true, 'demo breakdown 含第三方转录档');
+  eq(/unknown\s*:/.test(lineage), true, 'demo breakdown 含 unknown 信号档');
+  eq(/breakdowns\s*:\s*\{/.test(lineage), true, 'demo data-lineage 含其它板块 breakdowns');
+  const drawer = read('frontend/src/components/lineage-drawer/lineage-drawer.vue');
+  eq(/breakdown\.tiers/.test(drawer), true, '抽屉按固定四档渲染，不只遍历 by_source');
+  eq(/breakdown\.pct/.test(drawer), true, '抽屉展示占比，不只展示行数');
+}
+
 // #8 演示推荐来源：demo recommend 必须带 official_hits/source_url（真实后端有）。
 {
   const demo = read('frontend/src/utils/demoData.ts');

@@ -170,6 +170,13 @@ SELECT year, province, COUNT(*), COUNT(DISTINCT university) FROM school_lines GR
 **验收**：校线 `official_pct = 0.0`（当前全 `estimated_real`）；一分一段按官方/第三方分档；
 页面「数据溯源」页四档占比与 SQL 一致。
 
+**实施状态（2026-12-10：已完成）**
+
+- `coverage.source_breakdown(dataset)` 用 `GROUP BY data_source` 聚合，固定 `official / estimated_real / third_party_transcribed / estimated / unknown` 五键，未知取值单独进 `unknown_values`；空表返回 0 不除零。
+- `SL.source_counts()` 不再把整表拉进 Python，改走聚合；`/api/data-lineage` 的 `school_lines.breakdown` 与顶层 `breakdowns` 同时提供三板块分布。
+- 抽屉「来源分布」改为按固定档位渲染行数 + 占比，即使官方 0 行也显示；演示数据同步同结构。
+- 门禁：后端 3 条（四档守恒 / 未知档不 500 / lineage 字段齐全）+ 前端契约 6 条；负向变异把 `unknown` 折进 `estimated` 后确实变红。
+
 ---
 
 ### W3 · 校线导入冲突预检（不再静默覆盖）

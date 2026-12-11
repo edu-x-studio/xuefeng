@@ -45,6 +45,7 @@ from ._common import (  # noqa: F401
     MilitaryEvidencePatch,
     MilitaryScoreIn,
     OfficialImportRequest,
+    ProvinceUpsert,
     PublishRequest,
     Query,
     Question,
@@ -78,6 +79,80 @@ from ._common import (  # noqa: F401
     select,
     session_scope,
 )
+
+
+@router.post("/provinces")
+def admin_province_upsert(
+    req: ProvinceUpsert, admin: dict = Depends(require_action("edit"))
+) -> dict[str, Any]:
+    """行政区划维护（#4）：新增/改名/调整顺序，写权威表 + data_changes 审计。
+
+    只改 provinces 表；services.options.provinces() 从库读，前端下拉与字典随之更新。
+    """
+    from db.models import Province
+    from services import audit as AUD
+    from services import options as OPT
+
+    name = req.name.strip()
+    if not name or len(name) > 32:
+        raise HTTPException(status_code=400, detail="省份名非法（1–32 字符）")
+    with session_scope() as s:
+        row = s.get(Province, name)
+        if row is None:
+            row = Province(name=name, sort=int(req.sort or 999), active=bool(req.active))
+            s.add(row)
+            old = ""
+        else:
+            old = f"sort={row.sort},active={row.active}"
+            row.sort = int(req.sort or row.sort)
+            row.active = bool(req.active)
+        AUD.record_change(
+            s,
+            dataset="provinces",
+            action="province_upsert",
+            entity="province",
+            field=name,
+            old_value=old,
+            new_value=f"sort={row.sort},active={row.active}",
+            reason=req.reason or "行政区划维护",
+            operator=admin["username"],
+        )
+    OPT.invalidate_cache()
+    return {"ok": True, "name": name, "sort": row.sort, "active": row.active}
+
+
+@router.delete("/provinces")
+def admin_province_delete(
+    name: str,
+    reason: str = "",
+    admin: dict = Depends(require_action("edit")),
+) -> dict[str, Any]:
+    """删除自定义省份（种子 31 省不许删，避免把基础数据删空）。"""
+    from db.models import Province
+    from services import audit as AUD
+    from services import options as OPT
+
+    name = name.strip()
+    if name in OPT.PROVINCES:
+        raise HTTPException(status_code=400, detail="种子省份不可删除，请改为禁用")
+    with session_scope() as s:
+        row = s.get(Province, name)
+        if row is None:
+            raise HTTPException(status_code=404, detail=f"未知省份：{name}")
+        s.delete(row)
+        AUD.record_change(
+            s,
+            dataset="provinces",
+            action="province_upsert",
+            entity="province",
+            field=name,
+            old_value=f"sort={row.sort},active={row.active}",
+            new_value="",
+            reason=reason or "删除自定义省份",
+            operator=admin["username"],
+        )
+    OPT.invalidate_cache()
+    return {"ok": True, "name": name}
 
 
 @router.get("/foundation")

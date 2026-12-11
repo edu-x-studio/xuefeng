@@ -193,6 +193,13 @@ class GroundRulePatch(BaseModel):
     reason: str = ""
 
 
+class ProvinceUpsert(BaseModel):
+    name: str
+    sort: int = 0
+    active: bool = True
+    reason: str = ""
+
+
 class MilitaryEvidencePatch(BaseModel):
     url: str = ""  # 补某源实例 URL（空不改）
     role: str = ""  # 源 id，如 S_WX
@@ -322,6 +329,7 @@ def _build_dictionary() -> list[dict]:
     # 字典项 → 可写 namespace 映射：仅这些项提供编辑（复用 ground-rules 写入 + 审计）。
     # 有权威源支撑且写入端点已存在的项才 editable；其余为代码常量/派生展示，只读。
     EDITABLE_NS = {
+        "region.province": "provinces",  # 行表权威源，走 /api/admin/provinces
         "exam.tier": "batch_taxonomy",
         "exam.volunteer_mode": "volunteer_limits",
         "edu.police_type": "police_registry",
@@ -343,10 +351,10 @@ def _build_dictionary() -> list[dict]:
                 (
                     "region.province",
                     "省份",
-                    "31 省列表",
+                    "31 省列表（options.provinces 从库读）",
                     "采集/院校/基线",
-                    False,
-                    "acquisition.PROVINCES（代码常量）",
+                    True,
+                    "provinces 表（权威源，可编辑）",
                 ),
                 (
                     "region.city",

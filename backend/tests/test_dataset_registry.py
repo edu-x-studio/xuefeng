@@ -28,6 +28,7 @@ BACKEND = Path(__file__).resolve().parents[1]
 
 # 非「业务板块」的基础设施表：审计、版本、账号、会话、配置、日志
 INFRA_TABLES = {
+    "provinces",
     "admin_users",
     "login_attempts",
     "settings",

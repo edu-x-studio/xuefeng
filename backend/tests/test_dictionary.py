@@ -52,7 +52,12 @@ def test_editable_items_map_to_ground_rules_namespace():
     # 可编辑项必须有 namespace；只读项必须没有（不留假按钮）
     assert editable, "应有可编辑项（映射已有 ground-rules namespace）"
     for i in editable:
-        assert i["namespace"] in {"batch_taxonomy", "volunteer_limits", "police_registry"}
+        assert i["namespace"] in {
+            "provinces",  # 行政区划行表权威源，走 /api/admin/provinces
+            "batch_taxonomy",
+            "volunteer_limits",
+            "police_registry",
+        }
     for g in groups:
         for i in g["items"]:
             if not i["editable"]:

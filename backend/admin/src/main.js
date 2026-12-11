@@ -39,6 +39,14 @@ const app = createApp({
     const loginForm = reactive({ username: "admin", password: "" });
     const loginLoading = ref(false);
     const loading = ref(false);
+    const mainScroll = ref(null);  // 右侧内容滚动容器：切页只重置它，侧栏/顶栏保持不动
+    // 切页回顶：只滚右侧容器，不再使用整页滚动（那样侧栏会一起跳）。
+    function resetMainScroll() {
+      const el = mainScroll.value;
+      const box = el && el.$el ? el.$el : el;
+      if (box && typeof box.scrollTo === 'function') box.scrollTo({ top: 0 });
+      else if (box) box.scrollTop = 0;
+    }
     const page = ref("todos");   // 默认落地「今日待办」：打开即知道今天该做什么
     const releaseTab = ref("versions");
     const entityKey = ref("university");   // 当前对象（侧栏 entity:<key> 驱动）
@@ -289,7 +297,7 @@ const app = createApp({
         if (mode === "drafts") entityPreset.value = { status: "draft" };
         page.value = "entity";
       }
-      window.scrollTo({ top: 0, behavior: "smooth" });
+      resetMainScroll();
     }
 
     function go(key) {
@@ -324,7 +332,7 @@ const app = createApp({
       if (real === "official-assets") oa.loadOfficialAssets();
       if (real === "accounts") accounts.reload();
       if (real === "approvals") approvals.loadApprovals();
-      window.scrollTo({ top: 0, behavior: "smooth" });
+      resetMainScroll();
     }
 
     function goTodo(item) {
@@ -339,7 +347,7 @@ const app = createApp({
         page.value = "todos";
         todos.todoTab.value = "files";
         sa.loadSourceArchive();
-        window.scrollTo({ top: 0, behavior: "smooth" });
+        resetMainScroll();
         return;
       }
       let target = resolvePage(action.page || "todos");
@@ -361,7 +369,7 @@ const app = createApp({
       if (target === "school-lines" && !tab) schoolLines.intakeTab.value = "upload";
       page.value = target;
       todos.todoTab.value = "list";
-      window.scrollTo({ top: 0, behavior: "smooth" });
+      resetMainScroll();
     }
 
     async function doLogin() {
@@ -525,6 +533,7 @@ const app = createApp({
     return {
       // 全局共享
       token, user, profile, permissions, loginForm, loginLoading, loading, page, navItems, navGroups, visibleNavGroups,
+      mainScroll, resetMainScroll,
       currentTitle, currentDesc, activeNavKey, doLogin, logout, onUserCommand, refreshAll, go, goTodo,
       exportCsv, fmtTime, jobTag, jobLabel, alignLabel, auditActionLabel, auditDatasetLabel,
       auditEntityLabel, baseName,

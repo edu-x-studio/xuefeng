@@ -2,6 +2,7 @@
 // 形态严格对齐确认原型：选来源 → 上传/同步 → 预览不写库 → 生成草稿。
 import { defineComponent, ref, computed } from '../vue.js';
 import { ElMessage } from '../vue.js';
+import { api } from '../api.js';
 import { useDrafts } from '../composables/useDrafts.js';
 
 export const ImportWizard = defineComponent({
@@ -15,9 +16,21 @@ export const ImportWizard = defineComponent({
   setup(props, { emit }) {
     const D = useDrafts();
     const step = ref(1);
-    const form = ref({ province: '河南省', source: '河南省教育考试院 · 官方', source_url: '', year: 2025, subject: '理科' });
+    // #2/#5：省份/科类从统一选项源拉取，不再手抄河南/山东/湖南（且带"省"后缀与全站口径不一致）
+    const metaOptions = ref({ provinces: [], subjects: [] });
+    const form = ref({ province: '', source: '', source_url: '', year: 2025, subject: '' });
     const file = ref(null);
     const fileName = ref('');
+
+    async function loadOptions() {
+      try {
+        const opt = await api('/api/meta/options');
+        metaOptions.value = { provinces: opt.provinces || [], subjects: opt.subjects || [] };
+        if (!form.value.province && metaOptions.value.provinces.length) form.value.province = metaOptions.value.provinces[0];
+        if (!form.value.subject && metaOptions.value.subjects.length) form.value.subject = metaOptions.value.subjects[0];
+      } catch (e) { ElMessage.error('选项加载失败：' + (e.message || e)); }
+    }
+    loadOptions();
 
     const steps = [
       { n: 1, label: '① 选来源' }, { n: 2, label: '② 上传/同步' },
@@ -62,7 +75,7 @@ export const ImportWizard = defineComponent({
       close();
     }
 
-    return { D, step, steps, form, file, fileName, matched, unmatched, close, go, onFile, next, gotoUniversity };
+    return { D, step, steps, form, metaOptions, file, fileName, matched, unmatched, close, go, onFile, next, gotoUniversity };
   },
   template: `
     <el-dialog :model-value="modelValue" @update:model-value="$emit('update:modelValue', $event)"
@@ -74,18 +87,17 @@ export const ImportWizard = defineComponent({
       <div v-if="step === 1">
         <p class="hint">登记来源与可信等级，官方优先；来源写进每条草稿的 source_url。</p>
         <div class="wz-row"><label>省份</label>
-          <el-select v-model="form.province" size="small" style="width:220px">
-            <el-option label="河南省" value="河南省"></el-option>
-            <el-option label="山东省" value="山东省"></el-option>
-            <el-option label="湖南省" value="湖南省"></el-option>
+          <el-select v-model="form.province" size="small" filterable style="width:220px">
+            <el-option v-for="p in metaOptions.provinces" :key="p" :label="p" :value="p"></el-option>
+          </el-select>
+        </div>
+        <div class="wz-row"><label>科类</label>
+          <el-select v-model="form.subject" size="small" style="width:220px">
+            <el-option v-for="s in metaOptions.subjects" :key="s" :label="s" :value="s"></el-option>
           </el-select>
         </div>
         <div class="wz-row"><label>来源</label>
-          <el-select v-model="form.source" size="small" style="width:280px">
-            <el-option label="河南省教育考试院 · 官方" value="河南省教育考试院 · 官方"></el-option>
-            <el-option label="阳光高考 · 官方" value="阳光高考 · 官方"></el-option>
-            <el-option label="学校官网 · 官方" value="学校官网 · 官方"></el-option>
-          </el-select>
+          <el-input v-model="form.source" size="small" placeholder="如：河南省教育考试院 · 官方；含「官方」才标官方档" style="width:340px"></el-input>
         </div>
         <div class="wz-row"><label>来源链接</label>
           <el-input v-model="form.source_url" size="small" placeholder="https://…（必须是官方原表链接）" style="width:340px"></el-input>

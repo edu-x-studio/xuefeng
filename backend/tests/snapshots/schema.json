@@ -1762,6 +1762,43 @@
    ],
    "uniques": []
   },
+  "provinces": {
+   "columns": [
+    {
+     "name": "active",
+     "nullable": false,
+     "type": "BOOLEAN"
+    },
+    {
+     "name": "name",
+     "nullable": false,
+     "type": "VARCHAR(32)"
+    },
+    {
+     "name": "sort",
+     "nullable": false,
+     "type": "INTEGER"
+    },
+    {
+     "name": "updated_at",
+     "nullable": false,
+     "type": "DATETIME"
+    }
+   ],
+   "indexes": [
+    {
+     "columns": [
+      "sort"
+     ],
+     "name": "ix_provinces_sort",
+     "unique": false
+    }
+   ],
+   "primary_key": [
+    "name"
+   ],
+   "uniques": []
+  },
   "query_events": {
    "columns": [
     {

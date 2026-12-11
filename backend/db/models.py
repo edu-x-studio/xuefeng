@@ -13,6 +13,22 @@ def _now() -> datetime:
     return datetime.now(UTC)
 
 
+class Province(Base):
+    """行政区划权威表：31 省，sort 即前端下拉顺序。
+
+    S13 原本只在 options.py 里放代码常量，管理端 UI 又手抄了多份副本，
+    导致八连问/批量导入/数据字典各自一套。此表是运行期唯一真源，
+    options.provinces() 从库读；种子初值仍来自 options.PROVINCES（建库时）。
+    """
+
+    __tablename__ = "provinces"
+
+    name: Mapped[str] = mapped_column(String(32), primary_key=True)
+    sort: Mapped[int] = mapped_column(Integer, nullable=False, index=True)
+    active: Mapped[bool] = mapped_column(Boolean, default=True)
+    updated_at: Mapped[datetime] = mapped_column(DateTime, default=_now, onupdate=_now)
+
+
 class University(Base):
     """全国普通高等学校（教育部官方名单，2868 所）。"""
 

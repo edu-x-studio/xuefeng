@@ -300,15 +300,12 @@ def overview(admin: dict = Depends(auth.require_admin)) -> dict[str, Any]:
 
 @router.get("/meta")
 def meta(admin: dict = Depends(auth.require_admin)) -> dict[str, Any]:
+    # 省份取行政区划权威表（经 options.provinces，从库读），不用
+    # AdmissionBaseline.distinct —— 那只是"有基线的省"，会让导入下拉缺省。
+    from services import options as OPT
+
+    provinces = OPT.provinces()
     with session_scope() as s:
-        provinces = [
-            r[0]
-            for r in s.execute(
-                select(repo.AdmissionBaseline.province)
-                .distinct()
-                .order_by(repo.AdmissionBaseline.province)
-            ).all()
-        ]
         nature = [
             r[0]
             for r in s.execute(

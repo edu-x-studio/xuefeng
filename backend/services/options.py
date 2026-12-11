@@ -80,7 +80,38 @@ def batch_priority(batch: str) -> int:
         return len(BATCH_PRIORITY)
 
 
+# 运行期省份从 provinces 表读（S13-D：行政区划入库），PROVINCES 只是建库种子初值。
+# 延迟 import 避开 db.models ↔ services 的循环依赖；无库/空库时回落到常量，
+# 保证 import 无副作用、健康检查未就绪时前端仍拿得到完整下拉。
+_PROVINCE_CACHE: list[str] | None = None
+
+
+def invalidate_cache() -> None:
+    global _PROVINCE_CACHE
+    _PROVINCE_CACHE = None
+
+
 def provinces() -> list[str]:
+    global _PROVINCE_CACHE
+    if _PROVINCE_CACHE is not None:
+        return list(_PROVINCE_CACHE)
+    try:
+        from sqlalchemy import inspect, select
+
+        from db.database import _engine, session_scope
+        from db.models import Province
+
+        engine = _engine
+        if engine is not None and "provinces" in inspect(engine).get_table_names():
+            with session_scope() as s:
+                rows = s.scalars(
+                    select(Province.name).where(Province.active.is_(True)).order_by(Province.sort)
+                ).all()
+            if rows:
+                _PROVINCE_CACHE = list(rows)
+                return list(_PROVINCE_CACHE)
+    except Exception:
+        pass
     return list(PROVINCES)
 
 

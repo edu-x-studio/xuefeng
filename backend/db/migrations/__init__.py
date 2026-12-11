@@ -27,6 +27,7 @@ from . import (
     m012_artifact_dedupe_key,
     m013_governance_columns,
     m014_normalize_source_tier,
+    m015_provinces,
 )
 from ._common import (
     META_TABLE,
@@ -63,6 +64,11 @@ STEPS = [
         m014_normalize_source_tier.VERSION,
         m014_normalize_source_tier.NAME,
         m014_normalize_source_tier.apply,
+    ),
+    (
+        m015_provinces.VERSION,
+        m015_provinces.NAME,
+        m015_provinces.apply,
     ),
 ]
 

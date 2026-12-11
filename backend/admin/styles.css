@@ -145,7 +145,7 @@ html, body {
 .login-foot { position: relative; font-size: 12px; color: var(--faint); }
 
 /* ---------- 布局 ---------- */
-.shell { min-height: 100vh; }
+.shell { height: 100vh; min-height: 100vh; }
 .side {
   background: #fff;
   border-right: 1px solid var(--line);
@@ -226,7 +226,12 @@ html, body {
   display: inline-flex; align-items: center; justify-content: center;
   font-style: normal; font-size: 12px; font-weight: 600;
 }
-.main { padding: 20px 28px 48px; }
+/* 导航固定、右侧独立滚动（测试驳回项 #1）：切页只重置 .main 的滚动位置，
+   侧栏与顶栏不随内容滚走，也不整页 window.scrollTo。 */
+.shell { height: 100vh; min-height: 100vh; overflow: hidden; }
+.shell > .side { height: 100vh; overflow-y: auto; flex-shrink: 0; }
+.shell > .el-container { height: 100vh; overflow: hidden; }
+.main { padding: 20px 28px 48px; height: 100%; overflow-y: auto; overscroll-behavior: contain; }
 .pwd-alert { margin-bottom: 16px; }
 
 /* ---------- 通用面板 ---------- */

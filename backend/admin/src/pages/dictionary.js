@@ -26,12 +26,50 @@ export function useDictionary() {
 
   function pick(key) { activeGroup.value = key; }
 
-  // 编辑可编辑项：读该 namespace 的 ground-rule 文档，弹 JSON 编辑，保存走 POST + 审计。
+  // 行政区划：从 /api/meta/options 取当前省份，选择「改名 / 新增 / 删除」，
+  // 全部走省份写端点（带审计），不落到 ground-rules 的 JSON 文档里。
+  async function editProvince(item) {
+    let opts = [];
+    try { opts = (await api("/api/meta/options")).provinces || []; }
+    catch (e) { ElMessage.error(e.message); return; }
+    let action;
+    try {
+      action = await ElMessageBox.prompt(
+        "当前省份：" + opts.join("、") + "\n输入操作：new:省份名 / rename:旧名>新名 / del:省份名",
+        "维护行政区划（写入权威表并留审计）",
+        { inputPlaceholder: "new:test / rename:old>new / del:test", confirmButtonText: "确认写库", cancelButtonText: "取消" },
+      );
+    } catch (_) { return; }
+    const cmd = (action.value || "").trim();
+    try {
+      if (cmd.startsWith("new:")) {
+        const name = cmd.slice(4).trim();
+        if (!name) { ElMessage.warning("省份名不能为空"); return; }
+        await api("/api/admin/provinces", { method: "POST", body: JSON.stringify({ name, sort: 99, reason: "数据字典新增省份" }) });
+      } else if (cmd.startsWith("del:")) {
+        const name = cmd.slice(4).trim();
+        await api("/api/admin/provinces?name=" + encodeURIComponent(name), { method: "DELETE" });
+      } else if (cmd.startsWith("rename:")) {
+        const [oldName, newName] = cmd.slice(7).split(">").map((x) => (x || "").trim());
+        if (!oldName || !newName) { ElMessage.warning("格式：rename:旧名>新名"); return; }
+        await api("/api/admin/provinces", { method: "POST", body: JSON.stringify({ name: newName, reason: `重命名 ${oldName}` }) });
+        await api("/api/admin/provinces?name=" + encodeURIComponent(oldName), { method: "DELETE" });
+      } else {
+        ElMessage.warning("未识别的操作，格式：new:/rename:/del:"); return;
+      }
+      ElMessage.success("已写入权威表并留审计");
+      await load();
+    } catch (e) { ElMessage.error(e.message || "保存失败"); }
+  }
+
+  // 编辑可编辑项：行政区划是行表权威源，走 /api/admin/provinces；
+  // 其余读 ground-rule 文档，弹 JSON 编辑，保存走 POST + 审计。
   async function editItem(item) {
     if (!item.editable || !item.namespace) {
       ElMessage.info("该项为代码级常量/派生展示，只读；来源：" + (item.source || "—"));
       return;
     }
+    if (item.namespace === "provinces") return editProvince(item);
     let payload0 = {};
     try {
       const detail = await api(`/api/admin/ground-rules/${encodeURIComponent(item.namespace)}`);

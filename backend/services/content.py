@@ -67,12 +67,19 @@ def _rows_from_tables() -> dict | None:
             }
             for r in resources
         ]
+        # 八连问「高考省份」题的选项必须跟行政区划权威源联动，
+        # 不用 content.json 播种时手抄的那份（测试驳回项 #3）。
+        from services import options as OPT
+
+        province_options = OPT.provinces()
         questions_out = [
             {
                 "id": q.id,
                 "label": q.label,
                 "type": q.type,
-                "options": json.loads(q.options or "[]"),
+                "options": (
+                    province_options if q.id == "province" else json.loads(q.options or "[]")
+                ),
                 "hint": q.hint,
             }
             for q in questions

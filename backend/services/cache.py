@@ -45,6 +45,7 @@ _CACHED_MODULES = (
     "glossary",
     "major_catalog",
     "major_groups",
+    "options",  # 省份从 provinces 表读；切库/建库后必须失效，不能永久固化 fallback 常量
     "school_graph",
     "school_lines",
     "special_admission",

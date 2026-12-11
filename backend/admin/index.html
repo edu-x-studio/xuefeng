@@ -106,7 +106,7 @@
         </div>
       </el-header>
 
-      <el-main class="main">
+      <el-main class="main" ref="mainScroll">
         <el-alert v-if="user && user.must_change_password" type="warning" show-icon :closable="false"
                   class="pwd-alert" title="当前仍在使用初始密码"
                   description="为保障数据安全，请前往「系统设置」修改管理员密码。"></el-alert>
@@ -1057,7 +1057,7 @@
                   </el-form-item>
                   <el-form-item label="省份">
                     <el-select v-model="lineForm.province" placeholder="选择或输入省份" filterable allow-create default-first-option style="width:100%">
-                      <el-option v-for="p in rankProvs" :key="p.province" :label="p.province" :value="p.province"></el-option>
+                      <el-option v-for="p in (meta ? meta.provinces : [])" :key="p" :label="p" :value="p"></el-option>
                     </el-select>
                   </el-form-item>
                   <el-form-item label="科类">
@@ -1307,7 +1307,7 @@
                   </el-form-item>
                   <el-form-item label="省份">
                     <el-select v-model="officialForm.province" placeholder="选择或输入省份" filterable allow-create default-first-option style="width:100%">
-                      <el-option v-for="p in rankProvs" :key="p.province" :label="p.province" :value="p.province"></el-option>
+                      <el-option v-for="p in (meta ? meta.provinces : [])" :key="p" :label="p" :value="p"></el-option>
                     </el-select>
                   </el-form-item>
                   <el-form-item label="科类">

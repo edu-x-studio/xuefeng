@@ -4,7 +4,7 @@
 `university_identities` / 两份院校 JSON 快照 / 内容快照），导致管理端看板 2868
 与院校浏览器 2893 同屏矛盾。本模块是**唯一**统计出口，其他模块不再各自 `count()`。
 
-口径（见 `docs/roadmap-S13-2026-12-09.md` D1–D5）：
+口径（见仓库外文档集 `xuefeng-docs/03-数据字典.md` §4.4）：
 
 - ``total``：身份表全量，含军校、虚拟集团、合并别名（2893）。
 - ``national_count``：取 ``meta.national_count``（2868）。**不等于**
